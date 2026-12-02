@@ -1,9 +1,34 @@
-/dist
-/package-lock.json
-/.pnp.js
-/.yarn/
-/.vscode/
-/.idea
-.vite-cache/**
-**/*.md
-/src/packs
+# Generated files and local configuration.
+node_modules/
+.generated/
+package-lock.json
+dist/
+artifacts/
+.release-stage/
+.vite-cache/
+coverage/
+.test-tmp/
+foundryconfig.json
+.env
+.env.*
+.vscode/
+.idea/
+
+# Preserve the attributed third-party shim's layout during upstream comparison.
+src/scripts/lib/libwrapper-shim.js
+
+# Preserve imported gameplay, compendium data, existing translations and wiki.
+packs-src/
+wiki/
+src/rolltables/**
+!src/rolltables/lifecycle.js
+!src/rolltables/socket.js
+src/lang/
+src/styles/brt*
+src/styles/rich-edit.scss
+src/styles/rolltable-sheet.scss
+src/styles/sortable.scss
+src/templates/card/
+src/templates/sheet/
+src/templates/select-table-type.hbs
+.github/ISSUE_TEMPLATE/

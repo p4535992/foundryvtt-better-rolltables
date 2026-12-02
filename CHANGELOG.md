@@ -1,3 +1,13 @@
+# Changelog
+
+## [Unreleased]
+
+### Changed
+
+- Begin beta testing of the Foundry 12 template migration, including local development, compendium compilation, checks and release packaging.
+
+## Previous releases
+
 TODO
 - Add confirm dialog on reset button ???
 - Add flags for cost/price like already done for the quantity is possible now with item piles support

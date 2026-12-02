@@ -1,5 +1,7 @@
 # Better Rolltables (Powered by item Piles)
 
+**Beta:** The template migration on `master` targets Foundry VTT 12 and is available for testing from source.
+
 ![Latest Release Download Count](https://img.shields.io/github/downloads/p4535992/foundryvtt-better-rolltables/latest/module.zip?color=2b82fc&label=DOWNLOADS&style=for-the-badge)
 
 [![Forge Installs](https://img.shields.io/badge/dynamic/json?label=Forge%20Installs&query=package.installs&suffix=%25&url=https%3A%2F%2Fforge-vtt.com%2Fapi%2Fbazaar%2Fpackage%2Fbetter-rolltables&colorB=006400&style=for-the-badge)](https://forge-vtt.com/bazaar#package=better-rolltables)
@@ -21,7 +23,7 @@ Implementing for example the Treasure Hoard" Tables from the Dungeon master manu
 
 For every BRT Rolltable there is a specific sheet for manage the many use cases, so make sure to check if you see these before open any issues.
 
-![](wiki/img/brt_screen.png)
+![](https://github.com/p4535992/foundryvtt-better-rolltables/blob/master/wiki/img/brt_screen.png)
 
 ## Features
 
@@ -41,7 +43,7 @@ For every BRT Rolltable there is a specific sheet for manage the many use cases,
 
 ### Add some contextual action on the compendium directory
 
-![](wiki/img/context_menu_compendium.png)
+![](https://github.com/p4535992/foundryvtt-better-rolltables/blob/master/wiki/img/context_menu_compendium.png)
 
 ## Integration with the module [Better Harvesting and Looting](https://github.com/OhhLoz/Harvester)
 
@@ -61,7 +63,7 @@ In the BRT Harvest Rolltable sheet, the "Source Reference" field is the one used
 
 At the moment the documentation is in progress, any help on this front is more than welcomed, the module is intuitive enough.
 
-[**Wiki**](./wiki/Home.md)
+[**Wiki**](https://github.com/p4535992/foundryvtt-better-rolltables/blob/master/wiki/Home.md)
 
 ## FAQ
 
@@ -71,63 +73,15 @@ The use case you told me is very general, but to roll an inner (or child ) rollt
 
 ## Api
 
-All informations about the api can be found here [API](./wiki/api/api.md)
+All informations about the api can be found here [API](https://github.com/p4535992/foundryvtt-better-rolltables/blob/master/wiki/api/api.md)
 
-# Build
+## Development
 
-## Install all packages
+Use Node.js 24 and run `npm ci`. Build the module with `npm run build` and compile its four compendiums with `npm run pack`. The installable directory is `dist/better-rolltables/`. During development, `npm run watch` preserves existing compendium databases. To launch a local world, copy `foundryconfig.example.json` to `foundryconfig.json`, fill in your Foundry 12 paths and run `npm run link`.
 
-```bash
-npm install
-```
+`npm run check` runs the same checks as GitHub Actions. Release packaging compiles clean compendiums from `packs-src/` and writes `module.zip` and `module.json` in isolation. Add a dated entry for the requested version to `CHANGELOG.md` before using the release workflow. The [build guide](build/README.md) lists the available development commands.
 
-### dev
-
-`dev` will let you develop you own code with hot reloading on the browser
-
-```bash
-npm run dev
-```
-
-### build
-
-`build` will build and set up a symlink between `dist` and your `dataPath`.
-
-```bash
-npm run build
-```
-
-### build:watch
-
-`build:watch` will build and watch for changes, rebuilding automatically.
-
-```bash
-npm run build:watch
-```
-
-### prettier-format
-
-`prettier-format` launch the prettier plugin based on the configuration [here](./.prettierrc)
-
-```bash
-npm run-script prettier-format
-```
-
-### lint
-
-`lint` launch the eslint process based on the configuration [here](./.eslintrc.json)
-
-```bash
-npm run-script lint
-```
-
-### lint:fix
-
-`lint:fix` launch the eslint process with the fix argument
-
-```bash
-npm run-script lint:fix
-```
+The module currently targets Foundry 12 and requires socketlib and Item Piles. Existing macros use `game.modules.get("better-rolltables").api`, `game.modules.get("better-rolltables").public.API` or `game.betterTables`. The gameplay socket is provided by socketlib at `game.modules.get("better-rolltables").socket`.
 
 ## [Changelog](./CHANGELOG.md)
 

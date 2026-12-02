@@ -1,0 +1,15 @@
+{
+  "entryPoints": ["src/scripts", "build", "vite.config.js", "eslint.config.js", "tests/*.test.js"],
+  "entryPointStrategy": "expand",
+  "tsconfig": "jsconfig.json",
+  "out": ".generated/reference",
+  "name": "Better Roll Tables developer reference",
+  "readme": "README.md",
+  "githubPages": false,
+  "treatWarningsAsErrors": true,
+  "disableSources": true,
+  "validation": {
+    "notDocumented": true
+  },
+  "requiredToBeDocumented": ["Class", "Function", "Method", "Accessor"]
+}

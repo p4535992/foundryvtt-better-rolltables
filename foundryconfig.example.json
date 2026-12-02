@@ -1,0 +1,12 @@
+{
+  "dataPath": "/absolute/path/to/FoundryVTT/Data",
+  "foundryUrl": "http://127.0.0.1:30000",
+  "vitePort": 30001,
+  "defaultVersion": "12",
+  "versions": {
+    "12": {
+      "entry": "/absolute/path/to/foundryvtt-12/main.js",
+      "args": []
+    }
+  }
+}
