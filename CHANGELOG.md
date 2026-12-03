@@ -4,6 +4,8 @@
 
 ### Added
 
+- A BRT table can use a recipe check total to select item rewards in Beaver’s Crafting (D&D 5e) and Mastercrafted. Set the check number in the table’s Summary tab (#19). Verified on Foundry 14.371 with D&D 5e 6.1.2, Beaver’s Crafting 4.20.0 and Mastercrafted 7.0.4.
+
 - The world setting **Use Roll+ for table draws** enables Roll+ for single and multiple draws by macros and other modules. Silent draws return their results to the caller.
 
 ### Changed

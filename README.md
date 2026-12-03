@@ -86,6 +86,15 @@ All informations about the api can be found here [API](https://github.com/p45359
 
 On a Harvest table with a configured DC, click **Roll+** and enter the total of your character's skill check, including modifiers. A total equal to the DC succeeds. A lower total yields no item. Macros can supply the total as `options.dc` and the D&D 5e skill identifier as `options.skill`, for example `nat` for Nature.
 
+### Crafting rewards by check total
+
+With Beaver’s Crafting or Mastercrafted active, edit a BRT table and open **Summary**. Set **Crafting check for item rewards** to the step to use (1 for the first check, 2 for the second). Set it to 0 to disable the option. Give the table direct Item results with inclusive ranges. For example, link a common potion at 1–14 and a greater potion at 15–25. The recipe uses the selected check’s total, including modifiers, without rolling the table again.
+
+- **Beaver’s Crafting (D&D 5e)** — Add the table as a recipe output. The selected step can use a skill, ability or tool check. A reroll uses the final total, and a crafting attempt saved for later retains its result.
+- **Mastercrafted** — Configure the checks on the recipe. In the recipe book’s edit mode, drag the enabled BRT table into a product slot. Regular items and currencies can share that product. Mastercrafted applies its quantity modifiers and batch size to the selected items.
+
+A failed recipe grants no items. A successful recipe grants all available Item rows matching the total, using their BRT quantities. A gap in the ranges grants nothing from that table. Looking up the reward leaves the rows available for future crafts.
+
 ## Development
 
 Use Node.js 24 and run `npm ci`. Build the module with `npm run build` and compile its four compendiums with `npm run pack`. The installable directory is `dist/better-rolltables/`. During development, `npm run watch` preserves existing compendium databases. To launch a local world, copy `foundryconfig.example.json` to `foundryconfig.json`, fill in your Foundry 14 paths and run `npm run link`.

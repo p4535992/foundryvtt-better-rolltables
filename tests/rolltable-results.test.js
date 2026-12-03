@@ -1273,3 +1273,39 @@ test("the v14 adapter sends a player's private draw to the GM using native queri
   await assert.rejects(requestChatCardAsGM(doc, [{ uuid: row.uuid }], "gmroll", null, "better"), /not authorized/);
   assert.equal(messages.length, 3);
 });
+
+test("crafting rewards select the available matching Item rows and respect zero and formula quantities", async (t) => {
+  const { craftingRewards, craftingStep } = await import(
+    new URL("../src/rolltables/crafting/tables.js", import.meta.url).href
+  );
+  for (const [value, expected] of [
+    [undefined, 0],
+    ["", 0],
+    [-1, 0],
+    [1.5, 0],
+    ["2", 2],
+  ]) {
+    assert.equal(craftingStep({ getFlag: () => value }), expected);
+  }
+  const item = { documentName: "Item" };
+  const entry = (doc, custom, fallback) => ({
+    doc,
+    getFlag: (_module, key) => (key === FLAGS.GENERIC_RESULT_CUSTOM_QUANTITY ? custom : fallback),
+  });
+  const rows = [entry(item, 0, "4"), entry({ documentName: "Actor" }, 1), entry(item, "", "1d4"), entry(item)];
+  t.mock.method(BRTBetterHelpers, "resolveResultLink", async (row) => ({ document: row.doc }));
+  const totals = [];
+  const quality = {
+    getResultsForRoll(total) {
+      totals.push(total);
+      return total === 15 ? rows : [];
+    },
+  };
+  assert.deepEqual(await craftingRewards(quality, 15), [
+    { item, quantity: 3 },
+    { item, quantity: 1 },
+  ]);
+  assert.deepEqual(await craftingRewards(quality, 14), []);
+  assert.deepEqual(await craftingRewards(quality, null), []);
+  assert.deepEqual(totals, [15, 14]);
+});

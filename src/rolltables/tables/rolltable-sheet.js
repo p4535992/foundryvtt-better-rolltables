@@ -1,5 +1,6 @@
 import { CONSTANTS } from "../constants/constants.js";
 import Logger from "../lib/Logger.js";
+import { addCraftingControl } from "../crafting/tables.js";
 import { addPercentageControls } from "./percentage-controls.js";
 import { addJournalPageResult, scrollPastResults, syncRollButton } from "./sheet-actions.js";
 
@@ -39,6 +40,7 @@ export class BetterRollTableSheet extends foundry.applications.sheets.RollTableS
     async _renderHTML(context, options) {
         const parts = await super._renderHTML(context, options);
         // Include the controls before Foundry restores the focused field and the results scroll position.
+        if (parts.summary) addCraftingControl(parts.summary, this.document);
         if (parts.results) addPercentageControls(parts.results, this.document);
         return parts;
     }

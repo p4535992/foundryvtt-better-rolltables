@@ -1,5 +1,13 @@
 {
   "__MODULE_ID__": {
+    "Crafting": {
+      "Step": "Crafting check for item rewards",
+      "Hint": "Set to 0 to disable. Enter 1 for the first recipe check, 2 for the second, and so on. Its total selects the matching Item rows.",
+      "MissingCheck": "{name}: the configured crafting check is unavailable. Check the step number and recipe.",
+      "Disabled": "{name}: select a crafting check on the BRT table before using it as a Mastercrafted product.",
+      "MissingTool": "The crafting actor does not have the selected tool.",
+      "MissingTotal": "{name}: this crafting check did not supply a numeric total."
+    },
     "api": {
       "msg": {
         "compendiumEmpty": "Compendium named {title} ({name}) is empty.`",
