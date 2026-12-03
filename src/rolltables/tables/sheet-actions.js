@@ -1,4 +1,5 @@
 import { CONSTANTS } from "../constants/constants.js";
+import { BRTBetterHelpers } from "./better/brt-helper.js";
 
 const rollingSheets = new WeakSet();
 
@@ -44,4 +45,55 @@ export async function addJournalPageResult(sheet, data) {
             [CONSTANTS.FLAGS.GENERIC_RESULT_CUSTOM_NAME]: page.name,
         } },
     }]);
+}
+
+/** Synchronize edited links and their display defaults in the same submission as the rest of the sheet. */
+export async function prepareResultLinks(table, formData) {
+    const rows = formData.results ?? foundry.utils.expandObject(formData).results ?? {};
+    const { FLAGS, MODULE_ID } = CONSTANTS;
+    const prefix = `flags.${MODULE_ID}.`;
+    for (const [index, row] of Object.entries(rows)) {
+        const saved = table.results.get(row._id);
+        const target = row.text?.trim();
+        if (!saved || !target || target === saved.text || !row.documentCollection) continue;
+        if (String(row.type) === String(CONST.TABLE_RESULT_TYPES.TEXT)) continue;
+
+        const doc = await BRTBetterHelpers.findResultTarget(row.documentCollection, target);
+        if (!doc) {
+            const message = game.i18n.format(`${MODULE_ID}.label.unresolvedResultTarget`, {
+                target, collection: row.documentCollection,
+            });
+            ui.notifications.warn(message);
+            throw new Error(message);
+        }
+        const previous = saved.flags?.[MODULE_ID] ?? {};
+        const submitted = row.flags?.[MODULE_ID] ?? {};
+        const alias = submitted[FLAGS.GENERIC_RESULT_CUSTOM_NAME] ?? previous[FLAGS.GENERIC_RESULT_CUSTOM_NAME];
+        const image = submitted[FLAGS.GENERIC_RESULT_CUSTOM_ICON] ?? previous[FLAGS.GENERIC_RESULT_CUSTOM_ICON];
+        const changes = {
+            text: doc.name,
+            documentId: doc.id,
+            [prefix + FLAGS.GENERIC_RESULT_UUID]: doc.uuid,
+            [prefix + FLAGS.GENERIC_RESULT_ORIGINAL_NAME]: doc.name,
+        };
+        if (!alias || alias === saved.text || alias === previous[FLAGS.GENERIC_RESULT_ORIGINAL_NAME]) {
+            changes[prefix + FLAGS.GENERIC_RESULT_CUSTOM_NAME] = doc.name;
+        }
+        if (doc.img) {
+            changes.img = doc.img;
+            changes[prefix + FLAGS.GENERIC_RESULT_ORIGINAL_ICON] = doc.img;
+            if (!image || image === saved.img || image === previous[FLAGS.GENERIC_RESULT_ORIGINAL_ICON]) {
+                changes[prefix + FLAGS.GENERIC_RESULT_CUSTOM_ICON] = doc.img;
+            }
+        }
+        if (saved.documentUuid) changes.documentUuid = doc.uuid;
+        if (previous[FLAGS.GENERIC_RESULT_JOURNAL_PAGE_UUID] && (doc.id !== saved.documentId || row.documentCollection !== saved.documentCollection)) {
+            changes[prefix + FLAGS.GENERIC_RESULT_JOURNAL_PAGE_UUID] = "";
+        }
+        for (const [key, value] of Object.entries(changes)) {
+            if (formData.results) foundry.utils.setProperty(row, key, value);
+            else formData[`results.${index}.${key}`] = value;
+        }
+    }
+    return formData;
 }

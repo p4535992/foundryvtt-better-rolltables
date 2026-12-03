@@ -8,6 +8,7 @@
 
 ### Fixed
 
+- Changing a linked result from one compendium item to another updates its ID and chat link. Editing the display name keeps the same item.
 - Roll+ handles repeated clicks and lets observers draw from tables with replacement. Journal page drops preserve the selected page.
 - Compendium results keep their individual document IDs. Nested table quantities, harvest thresholds, inline rolls and D&D currency formulas are applied to the drawn results.
 - Visible Better, Loot and Harvest chat messages carry their roll data. The Story Generator guide and NPC examples use journal text pages.

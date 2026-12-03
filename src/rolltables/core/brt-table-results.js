@@ -24,7 +24,7 @@ export class BetterResults {
         this.currencyData = await ItemPilesHelpers.retrieveCurrenciesSimpleFromString(currencyString);
         for (const source of this.tableResults) {
             const data = source.toObject ? source.toObject(false) : foundry.utils.deepClone(source);
-            const { result } = await BRTBetterHelpers.updateTableResult(data);
+            const { result, linkChanges } = await BRTBetterHelpers.updateTableResult(data);
             if (result.isText) {
                 const text = result.innerText;
                 if (text.startsWith(CONSTANTS.PRE_RESULT_TEXT_ROLL)) {
@@ -44,7 +44,8 @@ export class BetterResults {
                 }
             }
             if (source.clone) {
-                const copy = source.clone({ text: result.text, img: result.img, flags: result.flags }, { keepId: true });
+                const changes = { ...linkChanges, text: result.text, img: result.img, flags: result.flags };
+                const copy = source.clone(changes, { keepId: true });
                 for (const [key, value] of Object.entries(result)) {
                     if (!(key in copy)) copy[key] = value;
                 }

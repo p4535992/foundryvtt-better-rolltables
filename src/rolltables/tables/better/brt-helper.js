@@ -102,28 +102,76 @@ export class BRTBetterHelpers {
         return BRTBetterHelpers.retrieveDocumentFromResult(result, throwError);
     }
 
+    /** Resolve a linked-name field within its chosen collection. A pasted document ID disambiguates namesakes. */
+    static async findResultTarget(collectionId, target) {
+        if (!collectionId || !target) return null;
+        const pack = game.packs.get(collectionId);
+        const index = pack ? await pack.getIndex() : game.collections.get(collectionId);
+        if (!index) return null;
+        let entry = index.get?.(target);
+        if (!entry) {
+            const matches = Array.from(index.values()).filter((candidate) => candidate.name === target);
+            if (matches.length !== 1) return null;
+            [entry] = matches;
+        }
+        return pack ? pack.getDocument(entry._id) : entry;
+    }
+
     static async retrieveDocumentFromResult(result, throwError) {
-        if (result.type === CONST.TABLE_RESULT_TYPES.TEXT || result.type === "text") return null;
+        const { document } = await BRTBetterHelpers.resolveResultLink(result);
+        if (!document && throwError && result.type !== CONST.TABLE_RESULT_TYPES.TEXT && result.type !== "text") {
+            throw Logger.error(`Cannot resolve table result "${result.text ?? result.name}".`);
+        }
+        return document;
+    }
+
+    /** Resolve the target and the fields needed to carry that same document through a draw. */
+    static async resolveResultLink(result) {
+        if (result.type === CONST.TABLE_RESULT_TYPES.TEXT || result.type === "text") return { document: null, changes: {} };
         const collectionId = result.documentCollection || result.collection;
         const pack = game.packs.get(collectionId);
         const collection = pack ?? game.collections.get(collectionId);
         const id = result.documentId ?? result.resultId;
+        const flags = result.flags?.[CONSTANTS.MODULE_ID];
         let doc = null;
         if (result.documentUuid) {
             doc = await fromUuid(result.documentUuid);
         } else if (collection && id) {
             doc = pack ? await pack.getDocument(id) : collection.get(id);
-        } else if (collection && result.text) {
-            // Older generated tables stored only a name and a collection.
-            const matches = (pack ? await pack.getIndex() : collection).filter((entry) => entry.name === result.text);
-            if (matches.length === 1) doc = pack ? await pack.getDocument(matches[0]._id) : matches[0];
-        } else {
-            const uuid = result.getFlag?.(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.GENERIC_RESULT_UUID)
-                ?? foundry.utils.getProperty(result, `flags.${CONSTANTS.MODULE_ID}.${CONSTANTS.FLAGS.GENERIC_RESULT_UUID}`);
+        } else if (!collection || !result.text) {
+            const uuid = flags?.[CONSTANTS.FLAGS.GENERIC_RESULT_UUID]
+                ?? result.getFlag?.(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.GENERIC_RESULT_UUID);
             if (uuid) doc = await fromUuid(uuid);
         }
-        if (!doc && throwError) throw Logger.error(`Cannot resolve table result "${result.text ?? result.name}".`);
-        return doc;
+        const previous = doc;
+        const target = result.text?.trim();
+        const originalName = flags?.[CONSTANTS.FLAGS.GENERIC_RESULT_ORIGINAL_NAME];
+        // Preserve IDs when the source document was renamed, and journal links that display a selected page name.
+        const source = doc?.pack ?? doc?.documentName;
+        const mayRetarget = !doc || ((!source || source === collectionId) && (!originalName || originalName === doc.name)
+            && !flags?.[CONSTANTS.FLAGS.GENERIC_RESULT_JOURNAL_PAGE_UUID]);
+        if (collection && target && target !== doc?.name && mayRetarget) {
+            doc = (await BRTBetterHelpers.findResultTarget(collectionId, target)) ?? doc;
+        }
+        const changes = {};
+        if (doc?.id) {
+            if (collectionId && doc.id !== result.documentId) changes.documentId = doc.id;
+            if (Object.hasOwn(result, "resultId") && result.resultId !== doc.id) changes.resultId = doc.id;
+            if (result.documentUuid && result.documentUuid !== doc.uuid) changes.documentUuid = doc.uuid;
+        }
+        if (previous && doc !== previous) {
+            const updated = {
+                ...flags,
+                [CONSTANTS.FLAGS.GENERIC_RESULT_UUID]: doc.uuid,
+                [CONSTANTS.FLAGS.GENERIC_RESULT_ORIGINAL_NAME]: doc.name,
+            };
+            const alias = flags?.[CONSTANTS.FLAGS.GENERIC_RESULT_CUSTOM_NAME];
+            if (!alias || alias === previous.name) {
+                updated[CONSTANTS.FLAGS.GENERIC_RESULT_CUSTOM_NAME] = doc.name;
+            }
+            changes.flags = { ...result.flags, [CONSTANTS.MODULE_ID]: updated };
+        }
+        return { document: doc, changes };
     }
 
     static async updateTableResult(resultToUpdate) {
@@ -145,7 +193,8 @@ export class BRTBetterHelpers {
         result.html = result.text;
         result.textOriginal = result.text;
         result.uuid = resultToUpdate.uuid ?? "";
-        const resultDoc = await BRTBetterHelpers.retrieveDocumentFromResultOnlyUuid(result, false);
+        const { document: resultDoc, changes: linkChanges } = await BRTBetterHelpers.resolveResultLink(result);
+        Object.assign(result, linkChanges);
         result.uuidDoc = resultDoc?.uuid ?? "";
         result.isStackable = false;
 
@@ -337,8 +386,9 @@ export class BRTBetterHelpers {
         }
 
         return {
-            result: result,
-            isUpdate: isUpdate,
+            result,
+            linkChanges,
+            isUpdate: isUpdate || Object.keys(linkChanges).length > 0,
         };
     }
 

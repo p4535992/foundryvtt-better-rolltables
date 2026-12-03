@@ -1,4 +1,4 @@
-import { addJournalPageResult, rollFromSheet } from "../sheet-actions.js";
+import { addJournalPageResult, prepareResultLinks, rollFromSheet } from "../sheet-actions.js";
 import { BRTHarvestHelpers } from "./harvest-helpers.js";
 import API from "../../API.js";
 import { CONSTANTS } from "../../constants/constants.js";
@@ -647,6 +647,10 @@ export class BetterRollTableHarvestConfig extends RollTableConfig {
         const editor = html.querySelector(".description-editor");
         editor?.replaceChildren(simpleEditor);
         this.editors = {}; // Bust rich edit
+    }
+
+    async _updateObject(event, formData) {
+        return super._updateObject(event, await prepareResultLinks(this.document, formData));
     }
 
     _getSubmitData(updateData) {

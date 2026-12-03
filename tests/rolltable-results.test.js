@@ -383,3 +383,207 @@ test("rolled document copies retain the TableResult API and identity without cha
   assert.equal(copy.isText, true);
   assert.equal(row.getChatText(), "/roll 0");
 });
+
+test("an edited +1 result yields the +2 compendium document in Roll+, chat and actor item data", async (t) => {
+  const { BetterChatCard } = await import(
+    new URL("../src/rolltables/tables/better/brt-chat-card.js", import.meta.url).href
+  );
+  const { RollTableToActorHelpers } = await import(
+    new URL("../src/rolltables/apps/rolltable-to-actor/rolltable-to-actor-helpers.js", import.meta.url).href
+  );
+  const pack = "world.enchanted-weapons";
+  class Weapon {
+    constructor(bonus) {
+      Object.assign(this, {
+        id: `sword${bonus}`,
+        name: `Sword +${bonus}`,
+        img: `sword${bonus}.webp`,
+        documentName: "Item",
+        pack,
+        uuid: `Compendium.${pack}.Item.sword${bonus}`,
+        system: { magicalBonus: bonus },
+      });
+    }
+    toObject() {
+      return structuredClone({ ...this });
+    }
+  }
+  const [one, two] = [new Weapon(1), new Weapon(2)];
+  const items = [one, two];
+  globalThis.Item = Weapon;
+  globalThis.JournalEntry = class {};
+  globalThis.fromUuid = async (uuid) => items.find((d) => d.uuid === uuid);
+  globalThis.game.packs.set(pack, {
+    getDocument: async (id) => items.find((d) => d.id === id),
+    getIndex: async () => items.map((d) => ({ _id: d.id, name: d.name })),
+  });
+  const links = flags({
+    [FLAGS.GENERIC_RESULT_UUID]: one.uuid,
+    [FLAGS.GENERIC_RESULT_ORIGINAL_NAME]: one.name,
+    [FLAGS.GENERIC_RESULT_CUSTOM_NAME]: one.name,
+  });
+  const source = {
+    _id: "tableResult",
+    type: 2,
+    documentCollection: pack,
+    documentId: one.id,
+    text: two.name,
+    flags: links,
+  };
+  const before = structuredClone(source);
+  const roller = new BetterRollTable(table, { rollAsTableType: "better" });
+  t.mock.method(roller, "drawMany", async () => ({ roll: { total: 1 }, results: [source] }));
+  const draw = await roller.rollManyOnTable(1);
+  assert.equal(draw.results[0].documentId, two.id);
+  const results = await new BetterResults(table, draw.results, false, "better").buildResults();
+  const card = new BetterChatCard(results, "publicroll", draw.roll);
+  await card.findOrCreateItems();
+  assert.equal(card.itemsData[0].item.name, two.name);
+  assert.equal(card.itemsData[0].item.uuid, two.uuid);
+  const inventory = await RollTableToActorHelpers.resultToItemData(structuredClone(source));
+  assert.equal(inventory.uuid, two.uuid);
+  assert.equal(inventory.name, two.name);
+  assert.equal(inventory.system.magicalBonus, 2);
+  assert.equal(inventory.flags[MODULE_ID][FLAGS.GENERIC_RESULT_UUID], two.uuid);
+  assert.deepEqual(source, before);
+  const aliasOnly = {
+    ...source,
+    text: one.name,
+    flags: flags({ ...links[MODULE_ID], [FLAGS.GENERIC_RESULT_CUSTOM_NAME]: two.name }),
+  };
+  assert.equal(await BRTBetterHelpers.retrieveDocumentFromResult(aliasOnly), one);
+  const customAlias = {
+    ...source,
+    flags: flags({ ...links[MODULE_ID], [FLAGS.GENERIC_RESULT_CUSTOM_NAME]: "Dawnblade" }),
+  };
+  const customItem = await RollTableToActorHelpers.resultToItemData(customAlias);
+  assert.equal(customItem.uuid, two.uuid);
+  assert.equal(customItem.name, "Dawnblade");
+  const withoutHistory = structuredClone(source);
+  delete withoutHistory.flags[MODULE_ID][FLAGS.GENERIC_RESULT_ORIGINAL_NAME];
+  const [repaired] = await new BetterResults(table, [withoutHistory], false, "better").buildResults();
+  assert.equal(repaired.documentId, two.id);
+  assert.equal(repaired.flags[MODULE_ID][FLAGS.GENERIC_RESULT_CUSTOM_NAME], two.name);
+  const nativeUuid = { ...source, documentUuid: one.uuid };
+  const [corrected] = await new BetterResults(table, [nativeUuid], false, "better").buildResults();
+  assert.equal(corrected.documentUuid, two.uuid);
+  assert.equal(corrected.documentId, two.id);
+  const legacy = { ...source, collection: pack, resultId: one.id };
+  delete legacy.documentId;
+  delete legacy.documentCollection;
+  assert.equal(await BRTBetterHelpers.retrieveDocumentFromResult(legacy), two);
+  // If the source itself was renamed, an unchanged linked-name field still denotes the same ID.
+  const renamed = { ...source, text: two.name, flags: flags({ [FLAGS.GENERIC_RESULT_ORIGINAL_NAME]: two.name }) };
+  assert.equal(await BRTBetterHelpers.retrieveDocumentFromResult(renamed), one);
+});
+
+test("BRT sheet submissions persist the linked weapon and preserve explicit display names", async (t) => {
+  const { BetterRollTableBetterConfig } = await import(
+    new URL("../src/rolltables/tables/better/brt-rolltable-config.js", import.meta.url).href
+  );
+  const { BetterRollTableLootConfig } = await import(
+    new URL("../src/rolltables/tables/loot/loot-rolltable-config.js", import.meta.url).href
+  );
+  const { BetterRollTableHarvestConfig } = await import(
+    new URL("../src/rolltables/tables/harvest/harvest-rolltable-config.js", import.meta.url).href
+  );
+  const { BetterRollTableStoryConfig } = await import(
+    new URL("../src/rolltables/tables/story/story-rolltable-config.js", import.meta.url).href
+  );
+  const parent = globalThis.RollTableConfig.prototype;
+  parent._updateObject = (_event, data) => data;
+  t.after(() => {
+    delete parent._updateObject;
+  });
+  const pack = "world.test-blades";
+  const [one, two] = [1, 2].map((n) => ({
+    id: `blade${n}`,
+    name: `Sword +${n}`,
+    img: `blade${n}.webp`,
+    uuid: `Compendium.${pack}.Item.blade${n}`,
+  }));
+  const index = new Map([one, two].map((d) => [d.id, { _id: d.id, name: d.name }]));
+  globalThis.game.packs.set(pack, {
+    getIndex: async () => index,
+    getDocument: async (id) => [one, two].find((d) => d.id === id),
+  });
+  const saved = {
+    _id: "row",
+    text: one.name,
+    type: 2,
+    documentId: one.id,
+    documentCollection: pack,
+    img: one.img,
+    flags: flags({
+      [FLAGS.GENERIC_RESULT_UUID]: one.uuid,
+      [FLAGS.GENERIC_RESULT_ORIGINAL_NAME]: one.name,
+      [FLAGS.GENERIC_RESULT_CUSTOM_NAME]: one.name,
+      [FLAGS.GENERIC_RESULT_CUSTOM_ICON]: one.img,
+    }),
+  };
+  const sheet = { document: { results: new Map([[saved._id, saved]]) } };
+  const form = (updates = {}) => ({ ...structuredClone(saved), text: two.name, ...updates });
+  for (const Sheet of [
+    BetterRollTableBetterConfig,
+    BetterRollTableLootConfig,
+    BetterRollTableHarvestConfig,
+    BetterRollTableStoryConfig,
+  ]) {
+    const {
+      results: [row],
+    } = await Sheet.prototype._updateObject.call(sheet, null, { results: [form()] });
+    assert.equal(row.documentId, two.id);
+    assert.equal(row.img, two.img);
+    for (const [flag, value] of [
+      [FLAGS.GENERIC_RESULT_UUID, two.uuid],
+      [FLAGS.GENERIC_RESULT_CUSTOM_NAME, two.name],
+      [FLAGS.GENERIC_RESULT_ORIGINAL_NAME, two.name],
+      [FLAGS.GENERIC_RESULT_CUSTOM_ICON, two.img],
+    ])
+      assert.equal(row.flags[MODULE_ID][flag], value);
+  }
+  const worldDocs = new Map(
+    [one, two].map((doc) => [doc.id, { ...doc, pack: null, documentName: "Item", uuid: `Item.${doc.id}` }]),
+  );
+  globalThis.game.collections.set("Item", worldDocs);
+  const worldRow = form({ documentCollection: "Item" });
+  const worldSheet = { document: { results: new Map([[saved._id, { ...saved, documentCollection: "Item" }]]) } };
+  const world = await BetterRollTableBetterConfig.prototype._updateObject.call(worldSheet, null, {
+    results: [worldRow],
+  });
+  assert.equal(world.results[0].flags[MODULE_ID][FLAGS.GENERIC_RESULT_UUID], `Item.${two.id}`);
+  const flat = {
+    "results.0._id": "row",
+    "results.0.type": "2",
+    "results.0.documentId": one.id,
+    "results.0.documentCollection": pack,
+    "results.0.text": two.name,
+    [`results.0.flags.${MODULE_ID}.${FLAGS.GENERIC_RESULT_CUSTOM_NAME}`]: "Dawnblade",
+  };
+  globalThis.foundry.utils.expandObject = (flat) => {
+    const out = {};
+    for (const [key, value] of Object.entries(flat)) setProperty(out, key, value);
+    return out;
+  };
+  const data = await BetterRollTableBetterConfig.prototype._updateObject.call(sheet, null, flat);
+  assert.equal(data["results.0.documentId"], two.id);
+  assert.equal(data[`results.0.flags.${MODULE_ID}.${FLAGS.GENERIC_RESULT_UUID}`], two.uuid);
+  assert.equal(data[`results.0.flags.${MODULE_ID}.${FLAGS.GENERIC_RESULT_CUSTOM_NAME}`], "Dawnblade");
+  const alias = form({ text: one.name, flags: flags({ [FLAGS.GENERIC_RESULT_CUSTOM_NAME]: two.name }) });
+  const aliasForm = await BetterRollTableBetterConfig.prototype._updateObject.call(sheet, null, { results: [alias] });
+  assert.equal(aliasForm.results[0].documentId, one.id);
+  index.set("namesake", { _id: "namesake", name: two.name });
+  globalThis.ui = { notifications: { warn: () => {} } };
+  for (const target of [two.name, "Missing sword"]) {
+    await assert.rejects(
+      BetterRollTableBetterConfig.prototype._updateObject.call(sheet, null, { results: [form({ text: target })] }),
+      /unresolvedResultTarget/,
+    );
+  }
+  const disambiguated = await BetterRollTableBetterConfig.prototype._updateObject.call(sheet, null, {
+    results: [form({ text: two.id })],
+  });
+  assert.equal(disambiguated.results[0].text, two.name);
+  assert.equal(disambiguated.results[0].documentId, two.id);
+  assert.equal(saved.documentId, one.id);
+});

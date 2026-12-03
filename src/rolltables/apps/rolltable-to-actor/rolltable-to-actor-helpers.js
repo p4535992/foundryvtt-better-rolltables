@@ -5,7 +5,6 @@ import SETTINGS from "../../constants/settings.js";
 import { BRTBetterHelpers } from "../../tables/better/brt-helper.js";
 import { BRTUtils } from "../../core/utils.js";
 import Logger from "../../lib/Logger.js";
-import { RetrieveHelpers } from "../../lib/retrieve-helpers.js";
 import ItemPilesHelpers from "../../lib/item-piles-helpers.js";
 import { isEmptyObject } from "../../lib/lib.js";
 
@@ -186,49 +185,21 @@ export class RollTableToActorHelpers {
      * @return {Promise<{ItemData}>} item data
      */
     static async resultToItemData(r) {
-        let document = null;
-        if (!r.documentId || r.type === CONST.TABLE_RESULT_TYPES.TEXT) {
-            if (foundry.utils.getProperty(r, `flags.${CONSTANTS.MODULE_ID}.${CONSTANTS.FLAGS.GENERIC_RESULT_UUID}`)) {
-                document = await fromUuid(
-                    foundry.utils.getProperty(r, `flags.${CONSTANTS.MODULE_ID}.${CONSTANTS.FLAGS.GENERIC_RESULT_UUID}`),
-                );
-            }
-            if (!document) {
-                return null;
-            }
-        }
-        // if (result.documentCollection === "Item") {
-        //   existingItem = game.items.get(result.documentId);
-        // } else {
-        //   const compendium = game.packs.get(result.documentCollection);
-        //   if (compendium) {
-        //     existingItem = await compendium.getDocument(result.documentId);
-        //   }
-        // }
-        // NOTE: The formulaAmount calculation is already done on the betterRoll Method
-        if (foundry.utils.getProperty(r, `flags.${CONSTANTS.MODULE_ID}.${CONSTANTS.FLAGS.GENERIC_RESULT_UUID}`)) {
-            document = await fromUuid(
-                foundry.utils.getProperty(r, `flags.${CONSTANTS.MODULE_ID}.${CONSTANTS.FLAGS.GENERIC_RESULT_UUID}`),
-            );
-            if (!document) {
-                try {
-                    const collection =
-                        game.collections.get(r.documentCollection) ??
-                        (await RetrieveHelpers.getCompendiumCollectionAsync(r.documentCollection, true, false));
-                    document = (await collection?.get(r.documentId)) ?? (await collection?.getDocument(r.documentId));
-                } catch (e) {
-                    // DO NOTHING
-                }
-            }
+        let document;
+        const resultFlags = r.flags?.[CONSTANTS.MODULE_ID] ?? {};
+        if (r.type === CONST.TABLE_RESULT_TYPES.TEXT) {
+            // Legacy text results can carry an explicit item link.
+            const uuid = resultFlags[CONSTANTS.FLAGS.GENERIC_RESULT_UUID];
+            document = uuid ? await fromUuid(uuid) : null;
+            if (!document) return null;
         } else {
-            try {
-                const collection =
-                    game.collections.get(r.documentCollection) ??
-                    (await RetrieveHelpers.getCompendiumCollectionAsync(r.documentCollection, true, false));
-                document = (await collection?.get(r.documentId)) ?? (await collection?.getDocument(r.documentId));
-            } catch (e) {
-                // DO NOTHING
+            const link = await BRTBetterHelpers.resolveResultLink(r);
+            document = link.document;
+            if (link.changes.flags) r = { ...(r.toObject?.(false) ?? r), ...link.changes };
+            if (!document && resultFlags[CONSTANTS.FLAGS.GENERIC_RESULT_UUID]) {
+                document = await fromUuid(resultFlags[CONSTANTS.FLAGS.GENERIC_RESULT_UUID]);
             }
+            if (!document && !r.documentId && !r.resultId) return null;
         }
 
         // Maybe i can remove these double checks...
@@ -273,6 +244,9 @@ export class RollTableToActorHelpers {
             r,
             `flags.${CONSTANTS.MODULE_ID}.${CONSTANTS.FLAGS.GENERIC_RESULT_CUSTOM_NAME}`,
         );
+        if (customName === resultFlags[CONSTANTS.FLAGS.GENERIC_RESULT_ORIGINAL_NAME] && document.name === r.text) {
+            customName = document.name;
+        }
         let customImage = foundry.utils.getProperty(
             r,
             `flags.${CONSTANTS.MODULE_ID}.${CONSTANTS.FLAGS.GENERIC_RESULT_CUSTOM_ICON}`,
@@ -365,6 +339,7 @@ export class RollTableToActorHelpers {
             itemTmp.flags[CONSTANTS.MODULE_ID],
             foundry.utils.getProperty(r, `flags.${CONSTANTS.MODULE_ID}`),
         );
+        if (document.uuid) itemTmp.flags[CONSTANTS.MODULE_ID][CONSTANTS.FLAGS.GENERIC_RESULT_UUID] = document.uuid;
         // itemsData.push(itemTmp);
         return itemTmp;
     }

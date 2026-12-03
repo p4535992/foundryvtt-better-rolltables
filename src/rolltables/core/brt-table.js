@@ -991,9 +991,11 @@ export class BetterRollTable {
 
         const resultsTmp = [];
         for (const result of drawnResults) {
-            const data = result.clone ? result.clone({}, { keepId: true }) : foundry.utils.deepClone(result);
+            const { document, changes } = await BRTBetterHelpers.resolveResultLink(result);
+            const data = result.clone
+                ? result.clone(changes, { keepId: true })
+                : Object.assign(foundry.utils.deepClone(result), changes);
             if (data.type !== CONST.TABLE_RESULT_TYPES.TEXT) {
-                const document = await BRTBetterHelpers.retrieveDocumentFromResult(result, false);
                 const flags = `flags.${CONSTANTS.MODULE_ID}`;
                 if (document?.uuid) foundry.utils.setProperty(data, `${flags}.${CONSTANTS.FLAGS.GENERIC_RESULT_UUID}`, document.uuid);
                 if (!data.flags?.[CONSTANTS.MODULE_ID]?.[CONSTANTS.FLAGS.GENERIC_RESULT_ORIGINAL_NAME]) {

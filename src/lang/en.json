@@ -223,6 +223,7 @@
       "editResult": "Edit Result",
       "harvestCheck": "Harvest check",
       "harvestCheckTotal": "Enter the total of your skill check, including modifiers.",
+      "unresolvedResultTarget": "Could not identify a single document named {target} in {collection}. Enter its exact name or document ID.",
       "resultTarget": "Linked document name",
       "resultAlias": "Display name",
       "dcHint": "DC: minimum value of the DC if present and > 0",
