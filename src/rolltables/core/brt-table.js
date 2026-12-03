@@ -1,7 +1,6 @@
 import { drawObserverRow } from "../observer-draw.js";
 import { NATIVE_TABLE_DRAW } from "../default-roll-plus.js";
 import { CONSTANTS } from "../constants/constants.js";
-import { isRealNumber } from "../lib/lib.js";
 import { BRTBetterHelpers } from "../tables/better/brt-helper.js";
 import { BetterResults } from "./brt-table-results.js";
 import { BRTUtils } from "./utils.js";
@@ -12,6 +11,22 @@ import { BetterChatCard } from "../tables/better/brt-chat-card.js";
 import Logger from "../lib/Logger.js";
 import { RetrieveHelpers } from "../lib/retrieve-helpers.js";
 import { BRTHarvestHelpers } from "../tables/harvest/harvest-helpers.js";
+
+/** Foundry cannot serialize an empty dice pool as a valid dice formula. */
+function poolTableRolls(rolls) {
+    if (!rolls.length) return Roll.create("0").evaluate();
+    const pool = (CONFIG.Dice?.termTypes?.PoolTerm ?? globalThis.PoolTerm).fromRolls(rolls);
+    const roll = Roll.defaultImplementation.fromTerms([pool]);
+    if (rolls.every(r => r.options?.[CONSTANTS.MODULE_ID]?.percentageMiss)) {
+        roll.options[CONSTANTS.MODULE_ID] = { percentageMiss: true };
+    }
+    return roll;
+}
+
+function percentageBound(value, fallback) {
+    if (typeof value === "string" && value.trim()) value = Number(value);
+    return Number.isFinite(value) ? value : fallback;
+}
 
 export class BetterRollTable {
     // extends RollTable {
@@ -277,10 +292,16 @@ export class BetterRollTable {
         // Roll the requested number of times, marking results as drawn
         for (let n = 0; n < number; n++) {
             const draw = observerDraw ? await drawObserverRow(this, roll, _depth) : await this.roll({ roll, recursive, _depth });
-            if (draw.results.length) {
-                rolls.push(draw.roll);
-                results = results.concat(draw.results);
-            } else break;
+            if (!draw.results.length) {
+                // A percentage roll can legitimately miss every interval. It still counts as a roll.
+                if (this.options.usePercentage && draw.roll) {
+                    rolls.push(draw.roll);
+                    continue;
+                }
+                break;
+            }
+            rolls.push(draw.roll);
+            results = results.concat(draw.results);
 
             // Mark results as drawn, if replacement is not used, and we are not in a Compendium pack
             if (!observerDraw && !this.table.replacement && !this.table.pack) {
@@ -293,9 +314,7 @@ export class BetterRollTable {
             }
         }
 
-        // Construct a Roll object using the constructed pool
-        const pool = (CONFIG.Dice?.termTypes?.PoolTerm ?? globalThis.PoolTerm).fromRolls(rolls);
-        roll = Roll.defaultImplementation.fromTerms([pool]);
+        roll = await poolTableRolls(rolls);
 
         // Commit updates to child results
         if (updates.length) {
@@ -433,72 +452,18 @@ export class BetterRollTable {
             );
         }
 
-        // If there is no formula, automatically calculate an even distribution
-        if (!this.table.formula && allowTableUpdates) {
-            await this.table.normalize();
-        }
-
         let results = [];
-
-        // // Ensure that at least one non-drawn result remains
-        // const available = this.table.results.filter((r) => !r.drawn);
-        // if (!available.length) {
-        //   Logger.warn(game.i18n.localize("TABLE.NoAvailableResults"), true);
-        //   return { roll, results };
-        // }
-
         if (this.options.usePercentage) {
-            // Reference the provided roll formula
-            roll = Roll.create(`1d1000`);
-
-            // Ensure that at least one non-drawn result remains
-            const available = this.table.results.filter((r) => this.isResultAvailable(r));
-            if (!available.length) {
+            if (!this.table.results.some(row => this.isResultAvailable(row))) {
                 Logger.warn(game.i18n.localize("TABLE.NoAvailableResults"), true);
-                return { roll, results };
+                return { roll: null, results };
             }
-
-            // Ensure that results are available within the minimum/maximum range
-            const minRoll = 1;
-            const maxRoll = 1000;
-            const availableRange = available.reduce(
-                (range, result) => {
-                    const percentageValueLFlag =
-                        foundry.utils.getProperty(
-                            result,
-                            `flags.${CONSTANTS.MODULE_ID}.${CONSTANTS.FLAGS.GENERIC_RESULT_PERCENTAGE_LOW_VALUE}`,
-                        ) ?? null;
-                    let percentageValueLTmp = isRealNumber(percentageValueLFlag) ? percentageValueLFlag : 0;
-                    percentageValueLTmp = percentageValueLTmp * 10;
-
-                    const percentageValueHFlag =
-                        foundry.utils.getProperty(
-                            result,
-                            `flags.${CONSTANTS.MODULE_ID}.${CONSTANTS.FLAGS.GENERIC_RESULT_PERCENTAGE_HIGH_VALUE}`,
-                        ) ?? null;
-                    let percentageValueHTmp = isRealNumber(percentageValueHFlag) ? percentageValueHFlag : 100;
-                    percentageValueHTmp = percentageValueHTmp * 10;
-
-                    const r = [percentageValueLTmp, percentageValueHTmp];
-                    if (!range[0] || r[0] < range[0]) range[0] = r[0];
-                    if (!range[1] || r[1] > range[1]) range[1] = r[1];
-                    return range;
-                },
-                [null, null],
-            );
-            if (availableRange[0] > maxRoll || availableRange[1] < minRoll) {
-                // Logger.warn("No results can possibly be drawn from this table and formula.", true);
-                return { roll, results };
-            }
-
-            roll = await roll.reroll();
-            // results = this.getResultsForRoll(roll.total);
-            let resultsTmp = this.getResultsForRoll(roll.total);
-            if (resultsTmp?.length > 0) {
-                let resultTmp = resultsTmp[Math.floor(Math.random() * resultsTmp.length)];
-                results = [resultTmp];
-            }
+            roll = await Roll.create("1d1000").evaluate();
+            const matches = this.getResultsForRoll(roll.total);
+            if (matches.length) results = [matches[Math.floor(Math.random() * matches.length)]];
+            else roll.options[CONSTANTS.MODULE_ID] = { percentageMiss: true };
         } else {
+            if (!this.table.formula && allowTableUpdates) await this.table.normalize();
             if (this.options.roll) {
                 roll = this.options.roll instanceof Roll ? this.options.roll : Roll.create(this.options.roll);
             }
@@ -685,22 +650,10 @@ export class BetterRollTable {
         let resultsUpdate = [];
         if (this.options.usePercentage) {
             resultsUpdate = this.table.results.filter((r) => {
-                const percentageValueLFlag =
-                    foundry.utils.getProperty(
-                        r,
-                        `flags.${CONSTANTS.MODULE_ID}.${CONSTANTS.FLAGS.GENERIC_RESULT_PERCENTAGE_LOW_VALUE}`,
-                    ) ?? null;
-                let percentageValueLTmp = isRealNumber(percentageValueLFlag) ? percentageValueLFlag : 0;
-                percentageValueLTmp = percentageValueLTmp * 10;
-
-                const percentageValueHFlag =
-                    foundry.utils.getProperty(
-                        r,
-                        `flags.${CONSTANTS.MODULE_ID}.${CONSTANTS.FLAGS.GENERIC_RESULT_PERCENTAGE_HIGH_VALUE}`,
-                    ) ?? null;
-                let percentageValueHTmp = isRealNumber(percentageValueHFlag) ? percentageValueHFlag : 100;
-                percentageValueHTmp = percentageValueHTmp * 10;
-                return this.isResultAvailable(r) && value >= percentageValueLTmp && value <= percentageValueHTmp;
+                const flags = r.flags?.[CONSTANTS.MODULE_ID] ?? {};
+                const low = percentageBound(flags[CONSTANTS.FLAGS.GENERIC_RESULT_PERCENTAGE_LOW_VALUE], 0);
+                const high = percentageBound(flags[CONSTANTS.FLAGS.GENERIC_RESULT_PERCENTAGE_HIGH_VALUE], 100);
+                return this.isResultAvailable(r) && value >= low * 10 && value <= high * 10;
             });
         } else {
             resultsUpdate = this.table.results.filter((r) => {
@@ -871,13 +824,10 @@ export class BetterRollTable {
             displayChat: this.options.displayChat,
             _depth: 0,
         };
-        const rolls = poolRolls ? [] : null;
+        const rolls = poolRolls || (this.options.usePercentage && amount > 1) ? [] : null;
         const { results: resultsTmp } = await this.rollManyOnTable(amount, firstResults, rolls);
-        if (rolls) {
-            const pool = (CONFIG.Dice?.termTypes?.PoolTerm ?? globalThis.PoolTerm).fromRolls(rolls);
-            this.mainRoll = Roll.defaultImplementation.fromTerms([pool]);
-        }
-        if (resultsTmp.length === 0) {
+        if (rolls) this.mainRoll = await poolTableRolls(rolls);
+        if (!resultsTmp.length && !this.mainRoll?.options?.[CONSTANTS.MODULE_ID]?.percentageMiss) {
             Logger.warn(
                 `No results are be drawn with this table and with these options`,
                 true,
@@ -944,14 +894,14 @@ export class BetterRollTable {
                 // resultToDraw = Math.min(resultsLeft, amount);
             }
 
-            if (!this.table.formula && this.table.isOwner) {
+            if (!this.options.usePercentage && !this.table.formula && this.table.isOwner) {
                 await this.table.normalize();
                 if (!this.table.formula) break;
             }
 
             const draw = await this.drawMany(1, { roll, recursive: false, displayChat: false, _depth });
 
-            if (rolls && draw.results.length) rolls.push(...draw.roll.terms[0].rolls);
+            if (rolls) rolls.push(...(draw.roll.terms[0].rolls ?? []));
             if (!this.mainRoll) {
                 this.mainRoll = draw.roll;
             }

@@ -68,7 +68,7 @@ const { BRTBetterHelpers } = await import(
   new URL("../src/rolltables/tables/better/brt-helper.js", import.meta.url).href
 );
 const { StoryBuilder } = await import(new URL("../src/rolltables/tables/story/story-builder.js", import.meta.url).href);
-const { addJournalPageResult, rollFromSheet } = await import(
+const { addJournalPageResult, rollFromSheet, syncRollButton } = await import(
   new URL("../src/rolltables/tables/sheet-actions.js", import.meta.url).href
 );
 const flags = (values) => ({ [MODULE_ID]: values });
@@ -187,11 +187,84 @@ test("harvest checks can fail a DC of 99, accept equality, and use the selected 
   assert.deepEqual(harvest.getResultsForRoll(1), [row]);
 });
 
-test("Roll+ ignores duplicate clicks, releases the button after failure, and an observer never edits the table", async () => {
+test("percentage draws keep hits and misses in the dice pool and never construct an empty formula", async (t) => {
+  const sequence = [850, 350, 900, 850, 850, 101, 401];
+  const config = globalThis.CONFIG;
+  const previous = config.Dice;
+  t.after(() => {
+    config.Dice = previous;
+    globalThis.Roll = TestRoll;
+  });
+  config.Dice = {
+    termTypes: {
+      PoolTerm: {
+        fromRolls(rolls) {
+          assert.ok(rolls.length, "an empty pool produces the invalid formula {}");
+          return { rolls };
+        },
+      },
+    },
+  };
+  globalThis.Roll = class extends TestRoll {
+    static get defaultImplementation() {
+      return this;
+    }
+    static create(formula) {
+      if (formula === "0") return { evaluate: async () => ({ formula, total: 0, terms: [{}], options: {} }) };
+      assert.equal(formula, "1d1000");
+      return {
+        evaluate: async () => {
+          assert.ok(sequence.length, "unexpected reroll");
+          return { formula, total: sequence.shift(), options: {} };
+        },
+      };
+    }
+    static fromTerms([pool]) {
+      return { terms: [pool], options: {}, total: pool.rolls.reduce((sum, roll) => sum + roll.total, 0) };
+    }
+  };
+  const row = {
+    id: "spell",
+    type: 0,
+    flags: flags({
+      [FLAGS.GENERIC_RESULT_PERCENTAGE_LOW_VALUE]: "10.1",
+      [FLAGS.GENERIC_RESULT_PERCENTAGE_HIGH_VALUE]: 40,
+    }),
+  };
+  const roller = new BetterRollTable({ ...table, results: [row] }, { usePercentage: true, rollsAmount: 3 });
+  const mixed = await roller.betterRoll();
+  assert.deepEqual(
+    mixed.roll.terms[0].rolls.map((r) => r.total),
+    [850, 350, 900],
+  );
+  assert.deepEqual(
+    mixed.results.map((r) => r.id),
+    ["spell"],
+  );
+  assert.equal(mixed.roll.options[MODULE_ID], undefined);
+  const miss = await roller.betterRoll(1, { poolRolls: true });
+  assert.equal(miss.roll.total, 850);
+  assert.equal(miss.roll.options[MODULE_ID].percentageMiss, true);
+  assert.deepEqual(miss.results, []);
+  const batch = await roller.drawMany(3, { recursive: false });
+  assert.deepEqual(
+    batch.roll.terms[0].rolls.map((r) => r.total),
+    [850, 101, 401],
+  );
+  assert.deepEqual(
+    batch.results.map((r) => r.id),
+    ["spell"],
+  );
+  assert.equal((await roller.drawMany(0)).roll.formula, "0");
+  assert.equal(sequence.length, 0);
+});
+
+test("Roll+ ignores duplicate clicks, releases the replacement footer after failure, and an observer never edits the table", async () => {
   const button = { disabled: false };
+  let currentButton = button;
   const event = { preventDefault() {}, currentTarget: button };
   const doc = { testUserPermission: (_user, p) => p === "OBSERVER" };
-  const sheet = { document: doc, isEditable: false };
+  const sheet = { document: doc, isEditable: false, element: { querySelector: () => currentButton } };
   const gate = Promise.withResolvers();
   let draws = 0;
   const draw = () => {
@@ -200,11 +273,15 @@ test("Roll+ ignores duplicate clicks, releases the button after failure, and an 
   };
   const first = rollFromSheet(sheet, event, "better", draw);
   await rollFromSheet(sheet, event, "better", draw);
-  await rollFromSheet(sheet, { ...event, currentTarget: { disabled: false } }, "better", draw);
+  currentButton = { disabled: false };
+  syncRollButton(sheet);
+  assert.equal(currentButton.disabled, true);
+  await rollFromSheet(sheet, { ...event, currentTarget: currentButton }, "better", draw);
   assert.equal(draws, 1);
   gate.reject(new Error("roll failed"));
   await assert.rejects(first, /roll failed/);
   assert.equal(button.disabled, false);
+  assert.equal(currentButton.disabled, false);
   assert.equal(await rollFromSheet(sheet, event, "better", () => 7), 7);
   doc.testUserPermission = () => false;
   await rollFromSheet(sheet, event, "better", draw);
@@ -312,6 +389,7 @@ test("simultaneous observer draws consume the last shared row once and retry cle
   const gm = { id: "gm", active: true, isGM: true };
   const row = { id: "r", drawn: false };
   let fail = true;
+  let miss = true;
   let saved = 0;
   const table = {
     id: "t",
@@ -335,14 +413,20 @@ test("simultaneous observer draws consume the last shared row once and retry cle
   t.mock.method(BetterRollTable.prototype, "initialize", async function () {
     assert.equal(this.options.resetTable, false);
     assert.equal(this.options.normalizeTable, false);
+    this.options.usePercentage = true;
   });
   t.mock.method(BetterRollTable.prototype, "roll", async (options) => {
     assert.deepEqual(options, { recursive: false, allowTableUpdates: false });
+    if (miss) return { roll: { total: 850, formula: "1d1000" }, results: [] };
     return { roll: { total: 1 }, results: [row] };
   });
   const request = { tableId: table.id };
   assert.equal(authorize(observer, request), true);
   assert.equal(authorize({ id: "limited" }, request), false);
+  assert.deepEqual(await receive(request, { user: observer }), { roll: { total: 850, formula: "1d1000" }, ids: [] });
+  assert.equal(saved, 0);
+  assert.equal(row.drawn, false);
+  miss = false;
   await assert.rejects(receive(request, { user: observer }), /failed save/);
   assert.equal(row.drawn, false);
   fail = false;
@@ -391,6 +475,51 @@ test("a solo Observer previews remaining rows once per draw without consuming an
   assert.equal(info.mock.callCount(), 1);
   table.testUserPermission = () => false;
   await assert.rejects(drawObserverRow(roller, null, 0), /UpdateDenied/);
+});
+
+test("a missed percentage draw reports the roll and respects hidden tables and roll mode", async (t) => {
+  const { publishRollCard } = await import(new URL("../src/rolltables/tables/chat-card.js", import.meta.url).href);
+  const game = globalThis.game;
+  const old = { users: game.users, user: game.user, userId: game.userId };
+  const oldChat = globalThis.ChatMessage;
+  const utils = globalThis.foundry.utils;
+  const oldEscape = utils.escapeHTML;
+  t.after(() => {
+    Object.assign(game, old);
+    globalThis.ChatMessage = oldChat;
+    utils.escapeHTML = oldEscape;
+  });
+  utils.escapeHTML = (s) => s.replaceAll("<", "&lt;");
+  t.mock.method(game.i18n, "format", (key, { name }) => key + " " + name);
+  game.user = { id: "p", isGM: false };
+  game.userId = game.user.id;
+  game.users = [game.user, { id: "gm", isGM: true }];
+  const create = t.mock.fn();
+  globalThis.ChatMessage = { create };
+  const roll = { total: 850, options: flags({ percentageMiss: true }) };
+  const card = {
+    itemsData: [],
+    betterResults: [],
+    roll,
+    rollMode: "selfroll",
+    findOrCreateItems() {},
+    prepareCharCart: () => ({ rolls: [roll] }),
+  };
+  const table = { name: "<spells>", getFlag: () => false };
+  await publishRollCard(card, table, "better");
+  assert.deepEqual(create.mock.calls[0].arguments[0], {
+    rolls: [roll],
+    whisper: ["p"],
+    flavor: MODULE_ID + ".DrawNoMatch &lt;spells>",
+  });
+  table.getFlag = () => true;
+  await publishRollCard(card, table, "better");
+  assert.equal(create.mock.calls[1].arguments[0].blind, true);
+  assert.deepEqual(create.mock.calls[1].arguments[0].whisper, ["gm"]);
+  game.user = { id: "gm", isGM: true };
+  card.roll = { options: {}, total: 4 };
+  await publishRollCard(card, table, "better");
+  assert.equal(create.mock.callCount(), 2);
 });
 
 test("hidden offline cards are blind to their player author and addressed to the world’s GM accounts", async (t) => {

@@ -3,6 +3,12 @@ import { BRTBetterHelpers } from "./better/brt-helper.js";
 
 const rollingSheets = new WeakSet();
 
+/** A render can replace the footer while a draw is still in flight. */
+export function syncRollButton(sheet) {
+    const button = sheet.element?.querySelector('[data-action="brtRollPlus"]');
+    if (button) button.disabled = rollingSheets.has(sheet) || (!sheet.document.replacement && !!sheet.document.pack);
+}
+
 /** Keep repeated clicks and failed rolls from leaving Roll+ in an inconsistent state. */
 export async function rollFromSheet(sheet, event, tableType, draw, button = event.currentTarget ?? event.target) {
     event.preventDefault();
@@ -20,6 +26,7 @@ export async function rollFromSheet(sheet, event, tableType, draw, button = even
     } finally {
         rollingSheets.delete(sheet);
         button.disabled = false;
+        syncRollButton(sheet);
     }
 }
 

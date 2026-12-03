@@ -1,6 +1,7 @@
 import { CONSTANTS } from "../constants/constants.js";
 import Logger from "../lib/Logger.js";
-import { addJournalPageResult } from "./sheet-actions.js";
+import { addPercentageControls } from "./percentage-controls.js";
+import { addJournalPageResult, syncRollButton } from "./sheet-actions.js";
 
 /** Foundry 14 sheet actions shared by the four Better Roll Tables sheets. */
 export class BetterRollTableSheet extends foundry.applications.sheets.RollTableSheet {
@@ -27,9 +28,8 @@ export class BetterRollTableSheet extends foundry.applications.sheets.RollTableS
 
     async _onRender(context, options) {
         await super._onRender(context, options);
-        if (!options.parts.includes("footer")) return;
-        const rollPlus = this.element.querySelector('[data-action="brtRollPlus"]');
-        if (rollPlus) rollPlus.disabled = !this.document.replacement && !!this.document.pack;
+        if (this.isEditMode && options.parts.includes("results")) addPercentageControls(this);
+        if (options.parts.includes("footer")) syncRollButton(this);
     }
 
     async _prepareResult(result) {

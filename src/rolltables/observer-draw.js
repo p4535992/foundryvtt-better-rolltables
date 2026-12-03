@@ -33,7 +33,10 @@ async function consumeRow(request, user) {
     await roller.initialize();
     const { roll, results } = await roller.roll({ recursive: false, allowTableUpdates: false });
     if (!mayDraw(user, request)) throw new Error(game.i18n.localize("DOCUMENT.UpdateDenied"));
-    if (!results.length || results.some(row => table.results.get(row.id)?.drawn !== false)) {
+    if (!results.length) {
+        return { roll: roller.options.usePercentage && roll ? JSON.parse(JSON.stringify(roll)) : null, ids: [] };
+    }
+    if (results.some(row => table.results.get(row.id)?.drawn !== false)) {
         return { roll: null, ids: [] };
     }
     const ids = results.map(row => row.id);

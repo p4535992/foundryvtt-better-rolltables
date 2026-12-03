@@ -38,7 +38,7 @@ For every BRT Rolltable there is a specific sheet for manage the many use cases,
 - Adds an option to change the table roll to GM only.
 - Adds the option to automatically import rolled items in controlled actors
 - Red colored background for broken references to a document on the specific row of the results table
-- Use percentages instead of the mechanism with the range and weight to retrieve objects from a rolltable. Values range from 1 to 100 with a step of 0.1, so values such as 27.1 or 0.5 are accepted.
+- To roll by percentage, edit a Better Rolltables sheet, open **Results**, and enable **Use percentages for Roll+**. Enter a minimum and maximum for each row in steps of 0.1%. Roll+ rolls 1d1000 and selects one of the rows whose interval includes the roll. If no interval matches, the draw ends with no result and the chat card reports the miss.
 - Inline roll for text table result with the prefix `/roll` (e.g. `/roll (1d4)+5`)
 
 ### Add some contextual action on the compendium directory

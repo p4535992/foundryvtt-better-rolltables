@@ -13,6 +13,7 @@
 
 ### Fixed
 
+- Roll+ preserves the d1000 when a percentage draw falls outside every row’s interval, including during multiple draws. The Foundry 14 sheet supports editing percentage bounds and keeps the Roll+ button available after each completed draw (#45).
 - Restore Roll+ in the Foundry 14 table directory and on read-only sheets for observers. A connected GM or table owner can consume a result on an observer’s behalf. With neither connected, Roll+ draws from the remaining rows in preview and leaves the shared deck unchanged.
 
 - Changing a linked result from one compendium item to another updates its ID and chat link. Editing the display name keeps the same item.
