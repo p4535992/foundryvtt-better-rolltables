@@ -11,7 +11,6 @@ import { BetterResults } from "./core/brt-table-results.js";
 import { LootChatCard } from "./tables/loot/loot-chat-card.js";
 import { HarvestChatCard } from "./tables/harvest/harvest-chat-card.js";
 import { StoryChatCard } from "./tables/story/story-chat-card.js";
-import { betterRolltablesSocket } from "./socket.js";
 import { isRealBoolean, parseAsArray } from "./lib/lib.js";
 import { BetterRollTable } from "./core/brt-table.js";
 import Logger from "./lib/Logger.js";
@@ -105,16 +104,6 @@ const API = {
         }
         const table = await RetrieveHelpers.getRollTableAsync(tableEntity);
         return await this.betterTables.betterTableRoll(table, options);
-        // TODO
-        // if(game.user.isGM) {
-        //   return await this.betterTables.betterTableRoll(tableEntity, options);
-        // } else {
-        //   return await betterRolltablesSocket.executeAsGM(
-        // 		"invokeBetterTableRollArr",
-        // 		tableEntity.uuid,
-        // 		options
-        // 	);
-        // }
     },
 
     /**
@@ -143,16 +132,6 @@ const API = {
         }
         const table = await RetrieveHelpers.getRollTableAsync(tableEntity);
         return await this.betterTables.betterTableRollV2(table, options);
-        // TODO
-        // if(game.user.isGM) {
-        //   return await this.betterTables.betterTableRoll(tableEntity, options);
-        // } else {
-        //   return await betterRolltablesSocket.executeAsGM(
-        // 		"invokeBetterTableRollArr",
-        // 		tableEntity.uuid,
-        // 		options
-        // 	);
-        // }
     },
 
     // async updateSpellCache(pack = null) {
@@ -736,7 +715,7 @@ const API = {
         const br = new BetterResults(tableEntity, results, stackResultsWithBRTLogic, rollAsTableType); // NOTE: Stack is always false here
         const betterResults = await br.buildResults();
 
-        const brtTypeToCheck = BRTUtils.retrieveBRTType(tableEntity, options?.rollAsTableType);
+        const brtTypeToCheck = BRTUtils.retrieveBRTType(tableEntity, rollAsTableType);
 
         if (brtTypeToCheck === CONSTANTS.TABLE_TYPE_BETTER) {
             const betterChatCard = new BetterChatCard(betterResults, rollMode, roll);
@@ -752,7 +731,9 @@ const API = {
             const harvestChatCard = new HarvestChatCard(betterResults, rollMode, roll);
             await harvestChatCard.createChatCard(tableEntity);
         } else {
-            await brtTable.createChatCard(results, rollMode, roll);
+            const brtTable = new BetterRollTable(tableEntity, { rollMode });
+            brtTable.mainRoll = roll;
+            await brtTable.createChatCard(betterResults, rollMode);
         }
     },
 

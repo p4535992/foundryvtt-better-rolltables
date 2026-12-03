@@ -5,33 +5,6 @@
   "version": "14.0.0-beta.1",
   "authors": [
     {
-      "name": "Ultrakorne",
-      "url": "https://github.com/ultrakorne/",
-      "discord": "Ultrakorne#6240",
-      "flags": {}
-    },
-    {
-      "name": "Daniel Böttner",
-      "url": "https://github.com/DanielBoettner/",
-      "discord": "JackPrince#0494",
-      "flags": {}
-    },
-    {
-      "name": "Daimakaicho",
-      "url": "https://github.com/Daimakaicho",
-      "flags": {}
-    },
-    {
-      "name": "elizeuangelo",
-      "url": "https://github.com/elizeuangelo",
-      "flags": {}
-    },
-    {
-      "name": "sasquach45932",
-      "url": "https://github.com/sasquach45932",
-      "flags": {}
-    },
-    {
       "name": "p4535992",
       "url": "https://github.com/p4535992",
       "discord": "",
@@ -156,7 +129,7 @@
     }
   ],
   "compatibility": {
-    "minimum": 12,
+    "minimum": 14,
     "verified": 14,
     "maximum": 14
   },
@@ -170,12 +143,6 @@
   "relationships": {
     "systems": [],
     "requires": [
-      {
-        "id": "socketlib",
-        "type": "module",
-        "manifest": "https://raw.githubusercontent.com/manuelVo/foundryvtt-socketlib/develop/module.json",
-        "compatibility": {}
-      },
       {
         "id": "item-piles",
         "type": "module"

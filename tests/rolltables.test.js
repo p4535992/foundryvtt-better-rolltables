@@ -1,32 +1,24 @@
 /**
- * Exercise the shipped Better Roll Tables lifecycle with the Foundry 12 globals it consumes.
+ * Exercise the shipped Better Roll Tables lifecycle with the Foundry 14 services it consumes.
  * @module
  */
 
 import assert from "node:assert/strict";
 import test from "node:test";
 
-test("Foundry 12 registers the four sheets, one debug setting, macro aliases and socketlib handlers", async (t) => {
+test("Foundry 14 registers the sheets, macro aliases and native gameplay queries without external socketlib", async (t) => {
   const id = "better-rolltables";
-  const source = { socket: true, version: "12.0.1" };
+  const source = { socket: true, version: "14.0.0-beta.1" };
   const record = { ...source, active: true, toObject: () => ({ ...source }), toJSON: () => ({ ...source }) };
   const hooks = new Map();
   const sheets = [];
   const settings = new Map();
-  const handlers = new Map();
+  const queries = {};
   const templates = [];
   const helpers = new Map();
-  const socket = {
-    executeAsGM: (name, ...args) => handlers.get(name)(...args),
-    register(name, handler) {
-      assert.equal(handlers.has(name), false);
-      handlers.set(name, handler);
-    },
-  };
   const game = {
     modules: new Map([
       [id, record],
-      ["socketlib", { active: true }],
       ["item-piles", { active: true }],
     ]),
     user: { isGM: true },
@@ -49,14 +41,13 @@ test("Foundry 12 registers the four sheets, one debug setting, macro aliases and
     },
     Handlebars: { registerHelper: (name, callback) => helpers.set(name, callback) },
     RollTables: { registerSheet: (namespace, sheet) => sheets.push([namespace, sheet.name]) },
-    socketlib: {
-      registerModule(namespace) {
-        assert.equal(namespace, id);
-        return socket;
+    CONFIG: { queries },
+    foundry: {
+      applications: {
+        sheets: { RollTableSheet: class {} },
+        handlebars: { loadTemplates: async (paths) => templates.push(...paths) },
       },
     },
-    loadTemplates: async (paths) => templates.push(...paths),
-    RollTableConfig: class {},
     DocumentSheet: class {},
     FormApplication: class {},
     Dialog: class {},
@@ -71,11 +62,14 @@ test("Foundry 12 registers the four sheets, one debug setting, macro aliases and
   const { registerRolltablesHooks } = await import(new URL("../src/rolltables/lifecycle.js", import.meta.url).href);
   registerRolltablesHooks();
   await hooks.get("init")();
-  hooks.get("socketlib.ready")();
+  assert.equal(hooks.has("socketlib.ready"), false);
   await hooks.get("setup")();
   assert.equal(record.api, record.public.API);
   assert.equal(game.betterTables, record.api.betterTables);
-  assert.deepEqual(sheets.map(([namespace]) => namespace), [id, id, id, id]);
+  assert.deepEqual(
+    sheets.map(([namespace]) => namespace),
+    [id, id, id, id],
+  );
   assert.equal(new Set(sheets.map(([, sheet]) => sheet)).size, 4);
   assert.equal(settings.get("debug"), false);
   assert.equal(record.api.getTags(), true);
@@ -83,13 +77,20 @@ test("Foundry 12 registers the four sheets, one debug setting, macro aliases and
   assert.equal(typeof record.api.generateLoot, "function");
   assert.equal(typeof record.api.generateHarvest, "function");
   assert.equal(typeof record.api.getStoryResults, "function");
-  assert.deepEqual([...handlers.keys()].sort(), ["invokeBetterTableRollArr", "invokeGenericChatCardCreateArr"]);
+  for (const action of [
+    "getStatus",
+    "compat-getStatus",
+    "compat-invokeBetterTableRollArr",
+    "compat-invokeGenericChatCardCreateArr",
+  ]) {
+    assert.equal(typeof queries[`${id}.${action}`], "function");
+  }
   await hooks.get("ready")();
   assert.equal(await record.api.whenReady, record.api);
-  assert.equal(record.socket, socket);
-  assert.equal(record.api.socket, socket);
+  assert.strictEqual(record.socket, record.api.socket);
+  assert.equal(record.socket.active, true);
   assert.equal(record.toJSON().socket, true);
-  assert.equal(record.api.getStatus().socketProvider, "socketlib");
+  assert.equal(record.api.getStatus().socketProvider, "foundry");
   assert.deepEqual(templates, [`modules/${id}/templates/module-settings.hbs`]);
   assert.ok(helpers.has("format-currencies"));
   assert.ok(hooks.has("renderChatMessage"));

@@ -30,13 +30,12 @@ export function registerModuleApi(api) {
 
 /**
  * Expose the runtime socket while preserving the serialized boolean flag. Return the restoration callback.
- * @param {typeof import("./socket/module-socket.js").moduleSocket | import("./types.js").RolltablesSocket} socket
+ * @param {typeof import("./socket/module-socket.js").moduleSocket} socket
  * @returns {() => void}
  */
 export function registerModuleSocket(socket) {
   const module = getModule();
-  const active = socket && ("active" in socket ? socket.active : typeof socket.executeAsGM === "function");
-  if (!active) throw new Error("The module socket must be active before it is exposed.");
+  if (!socket?.active) throw new Error("The module socket must be active before it is exposed.");
   const descriptor = Object.getOwnPropertyDescriptor(module, "socket");
   if (descriptor && "value" in descriptor && descriptor.value === socket) return () => {};
   if (!descriptor || !("value" in descriptor) || !descriptor.writable || typeof descriptor.value !== "boolean") {

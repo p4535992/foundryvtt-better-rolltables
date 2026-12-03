@@ -13,9 +13,9 @@
 - Use English for documentation, comments, workflow labels, and source translations.
 - Keep existing module documentation and store Node.js development, build, and release scripts in `build/`. The template wiki is excluded.
 - Keep package, source-manifest, and literal constant versions synchronized; the initial project version follows the Better Roll Tables manifest.
-- Preserve the ModuleApi readiness contract and public paths `game.modules.get(MODULE_ID).api` and, after readiness, `game.modules.get(MODULE_ID).socket`. The canonical service is `.api.socket`; on Foundry 12 it is the existing socketlib instance.
+- Preserve the ModuleApi readiness contract and public paths `game.modules.get(MODULE_ID).api` and, after readiness, `game.modules.get(MODULE_ID).socket`. The canonical service is `.api.socket` and its positional adapter is `.compat`.
 - Guard the runtime socket alias and preserve the boolean core manifest flag in source and serialization. Never overwrite an unknown accessor; record a real Foundry smoke test before claiming compatibility.
-- The beta permits Foundry 12 through 14. Keep its socketlib transport and the existing macro API and aliases. The template's native query service is for Foundry 14 and has separate tests.
+- Target Foundry 14. Use the template's native user queries and positional adapter for gameplay and preserve the macro API and aliases.
 - Keep Better Roll Tables gameplay code under `src/rolltables/` and pack sources under `packs-src/`. Preserve compendium names, document IDs, setting keys and flag names.
 
 ## Build and release

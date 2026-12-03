@@ -20,8 +20,6 @@ export class ModuleApi {
   #opening = null;
   #openApplication;
   #socket;
-  /** @type {import("./types.js").RolltablesSocket | null} */
-  #socketlib = null;
 
   /**
    * Create the lifecycle controller and its readiness promise.
@@ -96,19 +94,10 @@ export class ModuleApi {
 
   /**
    * The socket service available on the current Foundry client.
-   * @returns {typeof moduleSocket | import("./types.js").RolltablesSocket}
+   * @returns {typeof moduleSocket}
    */
   get socket() {
-    return this.#socketlib ?? this.#socket;
-  }
-
-  /**
-   * Expose the registered Foundry 12 gameplay transport.
-   * @param {import("./types.js").RolltablesSocket} socket
-   * @internal
-   */
-  _useSocketlib(socket) {
-    this.#socketlib = socket;
+    return this.#socket;
   }
 
   /**
@@ -122,8 +111,8 @@ export class ModuleApi {
       version: this.version,
       ready: this.ready,
       status: this.status,
-      socketActive: !!this.#socketlib || (this.#socket?.active ?? false),
-      socketProvider: this.#socketlib ? "socketlib" : this.#socket?.active ? this.#socket.provider : null,
+      socketActive: this.#socket?.active ?? false,
+      socketProvider: this.#socket?.active ? this.#socket.provider : null,
     };
   }
 

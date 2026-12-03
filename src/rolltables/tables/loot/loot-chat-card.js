@@ -1,4 +1,4 @@
-import { betterRolltablesSocket } from "../../socket.js";
+import { requestChatCardAsGM } from "../../socket.js";
 import { CONSTANTS } from "../../constants/constants.js";
 import { BRTUtils } from "../../core/utils.js";
 import Logger from "../../lib/Logger.js";
@@ -487,20 +487,12 @@ export class LootChatCard {
     async createChatCard(table) {
         if (!game.user.isGM) {
             if (this.atLeastOneRollIsHidden || this.rollMode === "gmroll") {
-                await betterRolltablesSocket.executeAsGM(
-                    "invokeGenericChatCardCreateArr",
-                    table.uuid,
-                    this.betterResults,
-                    this.rollMode,
-                    this.roll,
-                    false,
-                    CONSTANTS.TABLE_TYPE_LOOT,
-                );
+                await requestChatCardAsGM(table, this.betterResults, this.rollMode, this.roll, CONSTANTS.TABLE_TYPE_LOOT);
             } else {
                 await this.findOrCreateItems();
                 const chatData = await this.prepareCharCart(table);
                 BRTUtils.addRollModeToChatData(chatData, this.rollMode);
-                ChatMessage.create(chatData);
+                await ChatMessage.create(chatData);
             }
         } else {
             // IF IS GM
@@ -509,13 +501,13 @@ export class LootChatCard {
             if (this.itemsData?.length > 0) {
                 const chatData = await this.prepareCharCart(table);
                 BRTUtils.addRollModeToChatData(chatData, this.rollMode);
-                ChatMessage.create(chatData);
+                await ChatMessage.create(chatData);
             }
 
             if (this.atLeastOneRollIsHidden) {
                 const chatDataGM = await this.prepareCharCartGM(table);
                 BRTUtils.addRollModeToChatData(chatDataGM, "gmroll");
-                ChatMessage.create(chatDataGM);
+                await ChatMessage.create(chatDataGM);
             }
         }
     }

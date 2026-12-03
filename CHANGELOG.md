@@ -8,13 +8,14 @@
 
 ### Changed
 
-- Set the module version to 14.0.0-beta.1 and mark Foundry 14 as verified in the manifest. The opt-in Roll+ integration was tested on Foundry 14.371 with D&D 5e 6.1.2, Monk’s Active Tile Triggers 14.01, and Hexplorer 3.0.5.
+- Target Foundry 14 exclusively in 14.0.0-beta.1 and use native Foundry user queries for GM actions. The manifest lists p4535992 as the current maintainer. The opt-in Roll+ integration was tested on Foundry 14.371 with D&D 5e 6.1.2, Monk’s Active Tile Triggers 14.01, and Hexplorer 3.0.5.
 - Begin beta testing of the Foundry 12 template migration, including local development, compendium compilation, checks and release packaging.
 
 ### Fixed
 
 - Changing a linked result from one compendium item to another updates its ID and chat link. Editing the display name keeps the same item.
-- Roll+ handles repeated clicks and lets observers draw from tables with replacement. Journal page drops preserve the selected page.
+- Restore the Roll+ button on Foundry 14 roll table sheets. Journal page drops show the selected page in the sheet and chat, including pages from compendiums. Verified on Foundry 14.371 with Forbidden Lands 14.0.4.
+- Roll+ handles repeated clicks and lets observers draw from tables with replacement. A two-client Forbidden Lands test confirmed that a hidden draw uses a native Foundry query and produces a GM-only chat card.
 - Compendium results keep their individual document IDs. Nested table quantities, harvest thresholds, inline rolls and D&D currency formulas are applied to the drawn results.
 - Visible Better, Loot and Harvest chat messages carry their roll data. The Story Generator guide and NPC examples use journal text pages.
 

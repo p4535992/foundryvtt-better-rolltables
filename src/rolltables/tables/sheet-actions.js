@@ -4,15 +4,14 @@ import { BRTBetterHelpers } from "./better/brt-helper.js";
 const rollingSheets = new WeakSet();
 
 /** Keep repeated clicks and failed rolls from leaving Roll+ in an inconsistent state. */
-export async function rollFromSheet(sheet, event, tableType, draw) {
+export async function rollFromSheet(sheet, event, tableType, draw, button = event.currentTarget ?? event.target) {
     event.preventDefault();
-    const button = event.currentTarget ?? event.target;
     if (button.disabled || rollingSheets.has(sheet) || !sheet.document.testUserPermission(game.user, "OBSERVER")) return;
     rollingSheets.add(sheet);
     button.disabled = true;
     try {
         if (sheet.isEditable) {
-            await sheet.submit({ preventClose: true, preventRender: true });
+            await sheet.submit({ operation: { render: false } });
             if (sheet.document.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.TABLE_TYPE_KEY) !== tableType) {
                 await sheet.document.setFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.TABLE_TYPE_KEY, tableType);
             }
@@ -33,10 +32,10 @@ export async function addJournalPageResult(sheet, data) {
     if (Hooks.call("dropRollTableSheetData", sheet.document, sheet, data) === false) return;
     const upperBound = sheet.document.results.reduce((n, result) => Math.max(n, result.range[1]), 0) + 1;
     return sheet.document.createEmbeddedDocuments("TableResult", [{
-        type: journal.pack ? CONST.TABLE_RESULT_TYPES.COMPENDIUM : CONST.TABLE_RESULT_TYPES.DOCUMENT,
-        documentCollection: journal.pack ?? journal.documentName,
-        documentId: journal.id,
-        text: journal.name,
+        // Foundry resolves result UUIDs synchronously, including compendium journals.
+        type: CONST.TABLE_RESULT_TYPES.DOCUMENT,
+        documentUuid: journal.uuid,
+        name: page.name,
         img: page.src ?? journal.img,
         weight: 1,
         range: [upperBound, upperBound],

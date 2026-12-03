@@ -1,6 +1,6 @@
 # Better Rolltables (Powered by item Piles)
 
-**Beta:** The template migration on `master` targets Foundry VTT 12 and is available for testing from source.
+**Beta.** This version targets Foundry VTT 14 and can be tested from source.
 
 ![Latest Release Download Count](https://img.shields.io/github/downloads/p4535992/foundryvtt-better-rolltables/latest/module.zip?color=2b82fc&label=DOWNLOADS&style=for-the-badge)
 
@@ -88,11 +88,11 @@ On a Harvest table with a configured DC, click **Roll+** and enter the total of 
 
 ## Development
 
-Use Node.js 24 and run `npm ci`. Build the module with `npm run build` and compile its four compendiums with `npm run pack`. The installable directory is `dist/better-rolltables/`. During development, `npm run watch` preserves existing compendium databases. To launch a local world, copy `foundryconfig.example.json` to `foundryconfig.json`, fill in your Foundry 12 paths and run `npm run link`.
+Use Node.js 24 and run `npm ci`. Build the module with `npm run build` and compile its four compendiums with `npm run pack`. The installable directory is `dist/better-rolltables/`. During development, `npm run watch` preserves existing compendium databases. To launch a local world, copy `foundryconfig.example.json` to `foundryconfig.json`, fill in your Foundry 14 paths and run `npm run link`.
 
 `npm run check` runs the same checks as GitHub Actions. Release packaging compiles clean compendiums from `packs-src/` and writes `module.zip` and `module.json` in isolation. Add a dated entry for the requested version to `CHANGELOG.md` before using the release workflow. The [build guide](build/README.md) lists the available development commands.
 
-The module requires socketlib and Item Piles. The 14.0.0-beta.1 manifest supports installation on Foundry 12–14. The Roll+ integration was verified on Foundry 14.371 with D&D 5e 6.1.2. Existing macros use `game.modules.get("better-rolltables").api`, `game.modules.get("better-rolltables").public.API` or `game.betterTables`. The gameplay socket is provided by socketlib at `game.modules.get("better-rolltables").socket`.
+Better Roll Tables requires Foundry 14 and Item Piles. BRT uses Foundry's native user queries for GM actions. Item Piles 3.3.4 declares its own dependencies on socketlib and libWrapper. Existing macros use `game.modules.get("better-rolltables").api`, `game.modules.get("better-rolltables").public.API` or `game.betterTables`. The native socket is available at `.api.socket` and `.socket` on the module record. Its `.compat` adapter accepts positional calls.
 
 A GM can enable **Use Roll+ for table draws** in the module's world settings and reload the world. Hexplorer's exploration events then use Roll+ chat visibility, including GM-only hidden results. Monk's Active Tile Triggers receives the processed results and its **Chat Message** option controls whether it posts its own card.
 

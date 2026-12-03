@@ -1,40 +1,37 @@
 /**
- * Connect the shared lifecycle to the Foundry 12 sheets, API and socketlib transport.
+ * Connect the shared lifecycle to the roll table sheets, API and native Foundry 14 queries.
  * @module
  */
 
 import { moduleApi } from "../scripts/api.js";
-import { MODULE_ID, MODULE_PATH } from "../scripts/constants.js";
+import { MODULE_ID } from "../scripts/constants.js";
 import { registerHooks } from "../scripts/hooks/index.js";
 import { onInit } from "../scripts/hooks/init.js";
-import { announceReady } from "../scripts/hooks/ready.js";
+import { onReady } from "../scripts/hooks/ready.js";
 import { onSetup } from "../scripts/hooks/setup.js";
 import API from "./API.js";
 import { BetterRolltableHooks } from "./hooks/init.js";
-import { registerSocket } from "./socket.js";
+import { registerGameplayQueries } from "./socket.js";
 
 /** Register the module and its optional developer-mode integration. */
 export function registerRolltablesHooks() {
   Hooks.once("devModeReady", ({ registerPackageDebugFlag }) => registerPackageDebugFlag(MODULE_ID));
-  Hooks.once("socketlib.ready", registerSocket);
 
   registerHooks({
     init() {
       Object.assign(moduleApi, API);
-      onInit(BetterRolltableHooks.foundryInit);
+      onInit();
+      BetterRolltableHooks.foundryInit();
+      registerGameplayQueries();
     },
     setup() {
       onSetup();
       BetterRolltableHooks.foundrySetup(moduleApi);
     },
     async ready() {
-      for (const id of ["socketlib", "item-piles"]) {
-        if (!game.modules.get(id)?.active) throw new Error(`Enable the required module: ${id}.`);
-      }
-      registerSocket();
-      await globalThis.loadTemplates([`${MODULE_PATH}/templates/module-settings.hbs`]);
+      if (!game.modules.get("item-piles")?.active) throw new Error("Enable the required module: item-piles.");
       await BetterRolltableHooks.foundryReady();
-      announceReady();
+      await onReady();
     },
   });
 }

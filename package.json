@@ -6,7 +6,7 @@
   "type": "module",
   "main": "module.js",
   "license": "SEE LICENSE IN LICENSE",
-  "author": "Ultrakorne and Better Roll Tables contributors",
+  "author": "p4535992",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/p4535992/foundryvtt-better-rolltables.git"

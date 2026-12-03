@@ -26,7 +26,6 @@ class TestRoll {
 }
 Object.assign(globalThis, {
   Roll: TestRoll,
-  RollTableConfig: class {},
   DocumentSheet: class {},
   FormApplication: class {},
   Dialog: class {},
@@ -47,6 +46,7 @@ Object.assign(globalThis, {
   TextEditor: { decodeHTML: (text) => text, enrichHTML: async (text) => text },
   Hooks: { call: () => true },
   foundry: {
+    applications: { sheets: { RollTableSheet: class {} } },
     utils: {
       getProperty,
       setProperty,
@@ -211,8 +211,60 @@ test("Roll+ ignores duplicate clicks, releases the button after failure, and an 
   assert.equal(draws, 1);
 });
 
+test("the Foundry 14 footer dispatches Roll+ from the actual button and renders existing journal page links", async (t) => {
+  const { BetterRollTableSheet: Sheet } = await import(
+    new URL("../src/rolltables/tables/rolltable-sheet.js", import.meta.url).href
+  );
+  const parent = globalThis.foundry.applications.sheets.RollTableSheet.prototype;
+  parent._preparePartContext = (_id, context) => context;
+  parent._prepareResult = () => ({ documentLink: "parent link" });
+  t.after(() => {
+    delete parent._preparePartContext;
+    delete parent._prepareResult;
+  });
+  const button = { disabled: false };
+  const doc = { testUserPermission: (_user, level) => level === "OBSERVER" };
+  const sheet = Object.assign(new Sheet(), {
+    document: doc,
+    isEditable: false,
+    _onBetterRollTablesRoll(event, target) {
+      return rollFromSheet(this, event, "better", () => target.disabled, target);
+    },
+  });
+  const footer = await sheet._preparePartContext("footer", { buttons: [{ action: "drawResult" }] }, {});
+  assert.deepEqual(
+    footer.buttons.map((b) => b.action),
+    ["drawResult", "brtRollPlus"],
+  );
+  const event = { preventDefault() {}, currentTarget: { disabled: true } };
+  assert.equal(await Sheet.DEFAULT_OPTIONS.actions.brtRollPlus.call(sheet, event, button), true);
+  assert.equal(button.disabled, false);
+  doc.testUserPermission = () => false;
+  assert.deepEqual((await sheet._preparePartContext("footer", { buttons: [] }, {})).buttons, []);
+
+  const journal = { uuid: "JournalEntry.j" };
+  const page = { documentName: "JournalEntryPage", parent: journal, toAnchor: () => ({ outerHTML: "page link" }) };
+  const previous = globalThis.fromUuid;
+  t.after(() => {
+    globalThis.fromUuid = previous;
+  });
+  globalThis.fromUuid = async (uuid) => (uuid === "JournalEntry.j.JournalEntryPage.p" ? page : null);
+  const result = { documentUuid: journal.uuid, getFlag: () => "JournalEntry.j.JournalEntryPage.p" };
+  assert.equal((await sheet._prepareResult(result)).documentLink, "page link");
+  result.documentUuid = "JournalEntry.other";
+  assert.equal((await sheet._prepareResult(result)).documentLink, "parent link");
+  result.getFlag = () => "JournalEntry.j.JournalEntryPage.missing";
+  assert.equal((await sheet._prepareResult(result)).documentLink, "parent link");
+});
+
 test("a dropped compendium journal page retains its parent link and page UUID and starts after the last result", async () => {
-  const journal = { documentName: "JournalEntry", id: "j", name: "Campaign journal", pack: "world.journals" };
+  const journal = {
+    documentName: "JournalEntry",
+    id: "j",
+    name: "Campaign journal",
+    uuid: "Compendium.world.journals.JournalEntry.j",
+    pack: "world.journals",
+  };
   const page = {
     documentName: "JournalEntryPage",
     parent: journal,
@@ -233,10 +285,10 @@ test("a dropped compendium journal page retains its parent link and page UUID an
   } = await addJournalPageResult(sheet, { uuid: page.uuid });
   assert.equal(type, "TableResult");
   assert.deepEqual(row.range, [8, 8]);
-  assert.equal(row.documentId, "j");
-  assert.equal(row.text, "Campaign journal");
+  assert.equal(row.documentUuid, journal.uuid);
+  assert.equal(row.type, globalThis.CONST.TABLE_RESULT_TYPES.DOCUMENT);
+  assert.equal(row.name, page.name);
   assert.equal(row.flags[MODULE_ID][FLAGS.GENERIC_RESULT_CUSTOM_NAME], "Encounter");
-  assert.equal(row.documentCollection, "world.journals");
   assert.equal(row.flags[MODULE_ID][FLAGS.GENERIC_RESULT_JOURNAL_PAGE_UUID], page.uuid);
 });
 
@@ -490,7 +542,7 @@ test("BRT sheet submissions persist the linked weapon and preserve explicit disp
   const { BetterRollTableStoryConfig } = await import(
     new URL("../src/rolltables/tables/story/story-rolltable-config.js", import.meta.url).href
   );
-  const parent = globalThis.RollTableConfig.prototype;
+  const parent = globalThis.foundry.applications.sheets.RollTableSheet.prototype;
   parent._updateObject = (_event, data) => data;
   t.after(() => {
     delete parent._updateObject;
@@ -681,4 +733,122 @@ test("external draws stop at exhaustion and leave resetting to the caller", asyn
   const exhausted = { ...table, results: [{ drawn: true }], replacement: false, isOwner: true };
   const roller = new BetterRollTable(exhausted, { resetTable: false });
   assert.deepEqual((await roller.rollManyOnTable(2)).results, []);
+});
+
+test("the v14 adapter sends a player's private draw to the GM using native queries and document references", async (t) => {
+  const { game, CONFIG } = globalThis;
+  const { registerGameplayQueries, requestChatCardAsGM } = await import(
+    new URL("../src/rolltables/socket.js", import.meta.url).href
+  );
+  const { moduleSocket } = await import(new URL("../src/scripts/socket/module-socket.js", import.meta.url).href);
+  const { BetterChatCard } = await import(
+    new URL("../src/rolltables/tables/better/brt-chat-card.js", import.meta.url).href
+  );
+  const saved = { user: game.user, users: game.users, queries: CONFIG.queries, fromUuid: globalThis.fromUuid };
+  const sender = { id: "player", active: true, isGM: false, can: (key) => key === "QUERY_USER" };
+  const gm = {
+    id: "gm",
+    active: true,
+    isGM: true,
+    async query(action, payload) {
+      assert.equal(game.user, sender);
+      game.user = gm;
+      try {
+        return await CONFIG.queries[action](structuredClone(payload), { user: sender });
+      } finally {
+        game.user = sender;
+      }
+    },
+  };
+  CONFIG.queries = {};
+  game.user = sender;
+  game.users = {
+    get: (id) => [gm, sender].find((u) => u.id === id),
+    activeGM: gm,
+    filter: (fn) => [gm, sender].filter(fn),
+  };
+  t.after(() => {
+    moduleSocket.dispose();
+    game.user = saved.user;
+    game.users = saved.users;
+    if (saved.queries === undefined) delete CONFIG.queries;
+    else CONFIG.queries = saved.queries;
+    if (saved.fromUuid === undefined) delete globalThis.fromUuid;
+    else globalThis.fromUuid = saved.fromUuid;
+    delete TestRoll.fromData;
+  });
+  const doc = {
+    documentName: "RollTable",
+    uuid: "RollTable.t",
+    getFlag: () => undefined,
+    testUserPermission: (user, level) => user === sender && level === "OBSERVER",
+  };
+  const row = {
+    uuid: "RollTable.t.TableResult.r",
+    documentName: "TableResult",
+    parent: doc,
+    type: 0,
+    description: "<p>/roll 1d4</p>",
+    toObject: () => ({
+      type: 0,
+      name: "Reward",
+      description: "<p>/roll 1d4</p>",
+      flags: flags({ [FLAGS.GENERIC_RESULT_HIDDEN_TABLE]: true }),
+    }),
+  };
+  globalThis.fromUuid = async (id) => ({ [doc.uuid]: doc, [row.uuid]: row })[id];
+  class SentRoll {
+    toJSON() {
+      return { formula: "1d4", total: 3 };
+    }
+  }
+  TestRoll.fromData = (data) => Object.assign(new SentRoll(), data);
+  registerGameplayQueries();
+  moduleSocket.activate();
+  const messages = [];
+  const { LootChatCard } = await import(
+    new URL("../src/rolltables/tables/loot/loot-chat-card.js", import.meta.url).href
+  );
+  const { HarvestChatCard } = await import(
+    new URL("../src/rolltables/tables/harvest/harvest-chat-card.js", import.meta.url).href
+  );
+  for (const [type, Card] of [
+    ["better", BetterChatCard],
+    ["loot", LootChatCard],
+    ["harvest", HarvestChatCard],
+  ]) {
+    t.mock.method(Card.prototype, "createChatCard", function (table) {
+      messages.push({
+        type,
+        table,
+        author: game.user,
+        text: this.betterResults[0].text,
+        hidden: this.atLeastOneRollIsHidden,
+        quantity: this.betterResults[0].quantity,
+        total: this.roll.total,
+        rollMode: this.rollMode,
+      });
+    });
+    await requestChatCardAsGM(
+      doc,
+      [{ uuid: row.uuid, description: "Rolled: 3", quantity: 2 }],
+      "gmroll",
+      new SentRoll(),
+      type,
+    );
+    assert.deepEqual(messages.at(-1), {
+      type,
+      table: doc,
+      author: gm,
+      text: "Rolled: 3",
+      hidden: true,
+      quantity: 2,
+      total: 3,
+      rollMode: "gmroll",
+    });
+  }
+  await assert.rejects(moduleSocket.compat.executeAsGM("invokeBetterTableRollArr", doc.uuid, {}), /not authorized/);
+  doc.testUserPermission = () => false;
+  await assert.rejects(requestChatCardAsGM(doc, [{ uuid: row.uuid }], "gmroll", null, "better"), /not authorized/);
+  assert.equal(messages.length, 3);
 });

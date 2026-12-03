@@ -4,11 +4,6 @@
  */
 
 /**
- * Socketlib instance used by the Foundry 12 gameplay API.
- * @typedef {{register: (name: string, handler: (...args: any[]) => any) => void, executeAsGM: (name: string, ...args: any[]) => Promise<any>}} RolltablesSocket
- */
-
-/**
  * Status of the module lifecycle.
  * @typedef {"initializing" | "ready" | "failed"} LifecycleStatus
  */

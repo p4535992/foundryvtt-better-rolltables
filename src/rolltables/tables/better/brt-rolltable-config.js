@@ -1,4 +1,5 @@
-import { addJournalPageResult, prepareResultLinks, rollFromSheet } from "../sheet-actions.js";
+import { BetterRollTableSheet } from "../rolltable-sheet.js";
+import { prepareResultLinks, rollFromSheet } from "../sheet-actions.js";
 import API from "../../API.js";
 import { CONSTANTS } from "../../constants/constants.js";
 import { BRTBetterHelpers } from "./brt-helper.js";
@@ -11,7 +12,7 @@ import { BRTUtils } from "../../core/utils.js";
  * @param {RollTable} table                 The RollTable document being configured
  * @param {DocumentSheetOptions} [options]  Additional application configuration options
  */
-export class BetterRollTableBetterConfig extends RollTableConfig {
+export class BetterRollTableBetterConfig extends BetterRollTableSheet {
     /** @inheritdoc */
     static get defaultOptions() {
         return foundry.utils.mergeObject(super.defaultOptions, {
@@ -242,28 +243,6 @@ export class BetterRollTableBetterConfig extends RollTableConfig {
         const li = event.currentTarget.closest(".table-result");
         const result = this.object.results.get(li.dataset.resultId);
         return result.delete();
-    }
-
-    /* -------------------------------------------- */
-
-    /** @inheritdoc */
-    async _onDrop(event) {
-        const json = TextEditor.getDragEventData(event);
-        if (json.event === "sort") {
-            const eel = event.target;
-            const el = eel.dataset.resultId ? eel : eel.closest(".table-result[data-result-id]");
-            if (!el) {
-                Logger.warn("Drop target not found.", true);
-                return;
-            }
-            return this.reorderIndex(event, json.result, el.dataset.resultId);
-        } else {
-            if (json.type === "JournalEntryPage") {
-                return addJournalPageResult(this, json);
-            } else {
-                return super._onDrop(event);
-            }
-        }
     }
 
     /* -------------------------------------------- */
@@ -688,8 +667,8 @@ export class BetterRollTableBetterConfig extends RollTableConfig {
      * @param {Event} event
      * @private
      */
-    async _onBetterRollTablesRoll(event) {
-        return rollFromSheet(this, event, CONSTANTS.TABLE_TYPE_BETTER, table => API.betterTableRoll(table));
+    async _onBetterRollTablesRoll(event, button) {
+        return rollFromSheet(this, event, CONSTANTS.TABLE_TYPE_BETTER, table => API.betterTableRoll(table), button);
     }
 
     /* -------------------------------------------- */

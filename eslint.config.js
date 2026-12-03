@@ -63,7 +63,7 @@ export default [
             "Actor", "ActorSheet", "ChatMessage", "CompendiumCollection", "Dialog", "Document", "DocumentSheet",
             "FilePicker", "Folder", "FormApplication", "Item", "JournalEntry", "JournalEntryPage", "Macro",
             "Roll", "RollTable", "RollTableConfig", "RollTables", "SearchFilter", "TableResult", "TextEditor",
-            "Token", "fromUuid", "fromUuidSync", "getDocumentClass", "renderTemplate", "saveDataToFile", "socketlib",
+            "Token", "fromUuid", "fromUuidSync", "getDocumentClass", "renderTemplate", "saveDataToFile",
           ].map((name) => [name, "readonly"]),
         ),
       },

@@ -11,12 +11,11 @@ import { registerSocketHandlers } from "../socket/handlers.js";
 
 /**
  * Register the API, client settings, Handlebars helpers and query handlers.
- * @param {() => void} [registerTransport] Configure the transport for this Foundry generation.
  * @returns {void}
  */
-export function onInit(registerTransport = registerSocketHandlers) {
+export function onInit() {
   registerModuleApi(moduleApi);
   registerSettings();
   HandlebarsHelpers.register();
-  registerTransport();
+  registerSocketHandlers();
 }
