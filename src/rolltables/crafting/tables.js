@@ -4,11 +4,13 @@ import { BRTBetterHelpers } from "../tables/better/brt-helper.js";
 const { MODULE_ID, FLAGS } = CONSTANTS;
 export const CRAFTING_STEP = "crafting-check-step";
 
+/** Read the one-based recipe check number, or zero when disabled. */
 export function craftingStep(table) {
   const step = Number(table?.getFlag(MODULE_ID, CRAFTING_STEP));
   return Number.isSafeInteger(step) && step > 0 ? step : 0;
 }
 
+/** Show the localized crafting warning for the affected table. */
 export function craftingNotice(key, table) {
   ui.notifications.warn(game.i18n.format(`${MODULE_ID}.Crafting.${key}`, { name: table.name }));
 }
@@ -29,6 +31,7 @@ export async function craftingRewards(table, total) {
   return rewards;
 }
 
+/** Add the check-number field to the summary when a supported crafting module is active. */
 export function addCraftingControl(summary, table) {
   const beaver = game.system?.id === "dnd5e" && game.modules.get("beavers-crafting")?.active;
   if (!beaver && !game.modules.get("mastercrafted")?.active) return;

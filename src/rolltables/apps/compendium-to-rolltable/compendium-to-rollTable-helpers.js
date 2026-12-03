@@ -5,16 +5,16 @@ import { CompendiumToRollTableDialog } from "./compendium-to-rollTable-dialog.js
 import { CompendiumToRollTableSpecialHarvestDialog } from "./compendium-to-rollTable-dialog-special-harvest-.js";
 
 /**
- * @href https://gist.github.com/crazycalya/0cd20cd12b1a344d21302a794cb229ff
- * @href https://gist.github.com/p4535992/3151778781055a6f68281a0bfd8da1a2
- * @href https://www.reddit.com/r/FoundryVTT/comments/11lbjln/converting_a_compendium_into_a_rollable_table/
+ * @see https://gist.github.com/crazycalya/0cd20cd12b1a344d21302a794cb229ff
+ * @see https://gist.github.com/p4535992/3151778781055a6f68281a0bfd8da1a2
+ * @see https://www.reddit.com/r/FoundryVTT/comments/11lbjln/converting_a_compendium_into_a_rollable_table/
  */
 export class CompendiumToRollTableHelpers {
     /**
      * Tested to work with FoundryVTT V11, direct compatibility with DnD5e & SFRPG. Thorough testing still required.
      */
     static async compendiumToRollTableWithDialog(compendiumName, { weightPredicate = null } = {}) {
-        let allCompendiums = [];
+        let allCompendiums;
         if (compendiumName) {
             const myPack = await RetrieveHelpers.getCompendiumCollectionAsync(compendiumName, true, false);
             if (!myPack) {
@@ -46,11 +46,12 @@ export class CompendiumToRollTableHelpers {
         const documents = new CompendiumToRollTableSpecialHarvestDialog(
             allCompendiums,
             itemTypes,
-            ({ weightPredicate = null } = {}),
+            { weightPredicate },
         );
         return documents;
     }
 
+    /** Create and normalize a weighted roll table from a pack's entries. */
     static async compendiumToRollTable(compendiumName, tableName, { weightPredicate = null } = {}) {
         const myPack = await RetrieveHelpers.getCompendiumCollectionAsync(compendiumName, true, false);
         const compendium = myPack;

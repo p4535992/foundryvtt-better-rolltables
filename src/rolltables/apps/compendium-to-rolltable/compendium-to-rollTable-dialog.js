@@ -3,9 +3,9 @@ import Logger from "../../lib/Logger.js";
 import { RetrieveHelpers } from "../../lib/retrieve-helpers.js";
 
 /**
- * @href https://gist.github.com/crazycalya/0cd20cd12b1a344d21302a794cb229ff
- * @href https://gist.github.com/p4535992/3151778781055a6f68281a0bfd8da1a2
- * @href https://www.reddit.com/r/FoundryVTT/comments/11lbjln/converting_a_compendium_into_a_rollable_table/
+ * @see https://gist.github.com/crazycalya/0cd20cd12b1a344d21302a794cb229ff
+ * @see https://gist.github.com/p4535992/3151778781055a6f68281a0bfd8da1a2
+ * @see https://www.reddit.com/r/FoundryVTT/comments/11lbjln/converting_a_compendium_into_a_rollable_table/
  */
 export class CompendiumToRollTableDialog extends Dialog {
     constructor(allCompendiums, itemTypes, { weightPredicate = null } = {}) {
@@ -271,6 +271,7 @@ export class CompendiumToRollTableDialog extends Dialog {
         );
     }
 
+    /** Bind the actions and change handlers for the rendered form. */
     activateListeners(html) {
         // // TODO Implement a filter to only display relevant item types per compendium. Should uncheck and hide irrelevant options.
         // html.find('select[name="compendiumSelect"]').on('change', async (e) => {
@@ -344,6 +345,7 @@ export class CompendiumToRollTableDialog extends Dialog {
     //   return string;
     // }
 
+    /** Read a nested property for a compendium filter. */
     getValueByPath(obj, path) {
         let parts = path.split(".");
         let current = obj;
@@ -358,6 +360,7 @@ export class CompendiumToRollTableDialog extends Dialog {
         return current;
     }
 
+    /** Add controls for matching compendium entries by a custom property. */
     createCustomFilterSection() {
         const section = document.createElement("div");
         section.className = "customFilterSection";
@@ -378,6 +381,7 @@ export class CompendiumToRollTableDialog extends Dialog {
         return section;
     }
 
+    /** Add a name filter to the compendium conversion dialog. */
     createNameFilterSection() {
         const section = document.createElement("div");
         section.className = "nameFilterSection";
@@ -393,10 +397,12 @@ export class CompendiumToRollTableDialog extends Dialog {
         return section;
     }
 
+    /** Match a filter against a name without regard to case. */
     caseInsensitiveIncludes(needle, haystack) {
         return haystack.toLowerCase().includes(needle.toLowerCase());
     }
 
+    /** Create a table from the pack using the simple conversion options. */
     async fromCompendiumSimple(compendium, options = {}) {
         // Ported from Foundry's existing RollTable.fromFolder()
         const results = await compendium.index.map((e, i) => {
@@ -418,6 +424,7 @@ export class CompendiumToRollTableDialog extends Dialog {
         return await this.createCompendiumFromData(compendium.metadata.label, results, `1d${results.length}`, options);
     }
 
+    /** Convert entries selected by the dialog's filters into table results. */
     async fromCompendium(
         customFilters,
         nameFilters,
@@ -511,6 +518,7 @@ export class CompendiumToRollTableDialog extends Dialog {
         return await this.createCompendiumFromData(compendium.metadata.label, results, `1d${results.length}`, options);
     }
 
+    /** Build a roll table from filtered compendium entries. */
     async createCompendiumFromData(compendiumName, results, formula, options = {}) {
         options.renderSheet = options.renderSheet ?? true;
         const documents = [];

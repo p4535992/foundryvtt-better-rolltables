@@ -1,12 +1,13 @@
+/** @import { RollTable } from "../../types.js" */
 import { CONSTANTS } from "../../constants/constants.js";
 import { BRTUtils } from "../../core/utils.js";
 import { getRollMode } from "../../lib/lib.js";
 import { StoryBuilder } from "./story-builder.js";
 
+/** Render a generated story using the table's chat visibility. */
 export class StoryChatCard {
     /**
      * @param {object} betterResults
-     * @param {object} currencyData
      */
     constructor(betterResults, rollMode, roll) {
         this.betterResults = betterResults;
@@ -16,7 +17,7 @@ export class StoryChatCard {
 
     /**
      * Create a chat card to display the story string
-     * @param {string} story the html string of the story to display in chat
+     * @param {RollTable} table Source of the story.
      * @param {Object} options set of options, if gmOnly = true then the card will be set to shown only to GM regardless of the chat preferences
      */
     async createChatCard(table, options = {}) {

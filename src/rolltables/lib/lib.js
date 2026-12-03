@@ -1,3 +1,5 @@
+/** @import { RollTable } from "../types.js" */
+
 import { CONSTANTS } from "../constants/constants.js";
 import { BRTBetterHelpers } from "../tables/better/brt-helper.js";
 import Logger from "./Logger.js";
@@ -12,7 +14,7 @@ import Logger from "./Logger.js";
  * let s = "teSt";
  * let t1 = a.test(s); // true
  * let t2 = b.test(s); // false
- * @href https://stackoverflow.com/questions/17250815/how-to-check-if-the-input-string-is-a-valid-regular-expression
+ * @see https://stackoverflow.com/questions/17250815/how-to-check-if-the-input-string-is-a-valid-regular-expression
  * @param {string} stringToCheck The string passed to check
  * @param {string} [pattern=""] The regular expression to use on the string passed.
  * @param {boolean} [enableExactMatch=false] Enable Exact Match.
@@ -84,14 +86,15 @@ export function testRegexTable(stringToCheck, document, options) {
         isFound = testWithRegex(
             stringToCheck,
             standardSourceReference,
-            enableExactMatchForSourceReference,
-            enableAnySuffixMatchForSourceReference,
+            enableExactMatch,
+            enableAnySuffixMatch,
         );
     }
 
     return isFound;
 }
 
+/** Check whether the value has any enumerable data. */
 export function isEmptyObject(obj) {
     // because Object.keys(new Date()).length === 0;
     // we have to do some additional check
@@ -113,18 +116,22 @@ export function isEmptyObject(obj) {
     return false;
 }
 
+/** Check for a finite numeric value. */
 export function isRealNumber(inNumber) {
     return !isNaN(inNumber) && typeof inNumber === "number" && isFinite(inNumber);
 }
 
+/** Recognize a boolean or its string representation. */
 export function isRealBoolean(inBoolean) {
     return String(inBoolean) === "true" || String(inBoolean) === "false";
 }
 
+/** Return a recognized boolean value or null. */
 export function isRealBooleanOrElseNull(inBoolean) {
     return isRealBoolean(inBoolean) ? inBoolean : null;
 }
 
+/** Extract the text between the supplied delimiter characters. */
 export function getSubstring(string, char1, char2) {
     return string.slice(string.indexOf(char1) + 1, string.lastIndexOf(char2));
 }
@@ -141,7 +148,7 @@ export function parseAsArray(obj) {
     if (!obj) {
         return [];
     }
-    let arr = [];
+    let arr;
     if (typeof obj === "string" || obj instanceof String) {
         arr = obj.split(",");
     } else if (obj.constructor === Array) {
@@ -198,7 +205,9 @@ export async function tryToConvertToNumber(elementToConvertToNumber) {
             let elementI = null;
             try {
                 elementI = Number(elementToConvertToNumber);
-            } catch (e) {}
+            } catch {
+            // Fall back to the original value when evaluation fails.
+        }
             if (elementI && isRealNumber(elementI)) {
                 elementToConvertToNumber = elementI;
             } else {
@@ -226,7 +235,9 @@ export function tryToConvertToNumberSync(elementToConvertToNumber) {
             let elementI = null;
             try {
                 elementI = Number(elementToConvertToNumber);
-            } catch (e) {}
+            } catch {
+            // Fall back to the original value when evaluation fails.
+        }
             if (elementI && isRealNumber(elementI)) {
                 elementToConvertToNumber = elementI;
             } else {

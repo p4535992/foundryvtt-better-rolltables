@@ -1,3 +1,5 @@
+/** @import { Actor, CompendiumCollection, Folder, RollTable, UUID } from "../../types.js" */
+
 import { CONSTANTS } from "../../constants/constants.js";
 import Logger from "../../lib/Logger.js";
 import ItemPilesHelpers from "../../lib/item-piles-helpers.js";
@@ -6,7 +8,9 @@ import API from "../../API.js";
 import { BRTUtils } from "../../core/utils.js";
 import { parseAsArray, testRegexTable } from "../../lib/lib.js";
 
+/** Edit the roll tables and quantities assigned to an actor. */
 export default class BRTActorList extends FormApplication {
+    /** Add the table list action to an eligible actor sheet. */
     static initializeActorList(app, array) {
         if (!game.user.isGM) {
             return;
@@ -30,17 +34,17 @@ export default class BRTActorList extends FormApplication {
         this.clone = actor.clone({}, { keepId: true });
     }
 
-    /** @override */
+    /** Return the actor list window title. */
     get title() {
         return game.i18n.format(`${CONSTANTS.MODULE_ID}.label.TitleActorList`, { name: this.actor.name });
     }
 
-    /** @override */
+    /** Identify the actor list window. */
     get id() {
         return `${CONSTANTS.MODULE_ID}-${this.actor.uuid.replaceAll(".", "-")}`;
     }
 
-    /** @override */
+    /** Configure the actor list form. */
     static get defaultOptions() {
         return foundry.utils.mergeObject(super.defaultOptions, {
             classes: [CONSTANTS.MODULE_ID],
@@ -53,19 +57,20 @@ export default class BRTActorList extends FormApplication {
     }
 
     /**
-     * Get the roll table types that can have quantity and type.
+     * Return the BRT modes accepted by the actor table list.
      * @returns {Set<string>}     The valid roll table types.
      */
     static get validRollTableTypes() {
         return new Set(CONSTANTS.TYPES);
     }
 
+    /** Expose the supported modes to this sheet instance. */
     get validRollTableTypes() {
         return this.constructor.validRollTableTypes;
     }
 
-    /** @override */
-    async getData(options = {}) {
+    /** Prepare the editable table list. */
+    async getData(_options = {}) {
         const currencies = this._gatherCurrencies();
 
         const rollTableList = this._gatherTables()
@@ -116,7 +121,7 @@ export default class BRTActorList extends FormApplication {
      * @param {object} updateData     Additional data that should be merged with the form data
      * @returns {object}               The prepared update data
      * @protected
-     * @override
+     * Apply changes to the actor list form.
      */
     _getSubmitData(updateData = {}) {
         let dataTmp = super._getSubmitData(updateData);
@@ -134,7 +139,7 @@ export default class BRTActorList extends FormApplication {
 
         const rollTableList = [];
         if (rollTableListToPatch) {
-            for (const [key, value] of Object.entries(rollTableListToPatch)) {
+            for (const value of Object.values(rollTableListToPatch)) {
                 rollTableList.push(value);
             }
         }
@@ -162,7 +167,7 @@ export default class BRTActorList extends FormApplication {
         return dataTmp;
     }
 
-    /** @override */
+    /** Accept a table dropped onto the list. */
     async _onDrop(event) {
         event.stopPropagation();
         event.target.closest("[data-action='drop']").classList.remove("drag-over");
@@ -173,7 +178,6 @@ export default class BRTActorList extends FormApplication {
         }
         for (const rollTable of rollTables) {
             const uuid = rollTable.uuid;
-            const name = rollTable.name;
             this._updateQuantity(
                 uuid,
                 BRTUtils.retrieveBRTRollAmount(rollTable) || "1",
@@ -215,18 +219,18 @@ export default class BRTActorList extends FormApplication {
         });
     }
 
-    /** @override */
+    /** Handle dragging over the list. */
     async _onDragOver(event) {
         event.target.closest("[data-action='drop']")?.classList.add("drag-over");
     }
 
-    /** @override */
+    /** Save the edited actor list. */
     async _updateObject() {
         const update = this.clone.flags[CONSTANTS.MODULE_ID];
         return this.actor.update({ [`flags.${CONSTANTS.MODULE_ID}`]: update });
     }
 
-    /** @override */
+    /** Bind table actions to the rendered form. */
     activateListeners(html) {
         super.activateListeners(html);
         html[0].querySelectorAll("[data-action]").forEach((n) => {
@@ -268,10 +272,10 @@ export default class BRTActorList extends FormApplication {
 
     /**
      * Grant the loot and currency list to the targeted token's actor.
-     * @param {PointerEvent} event      The initiating click event.
+     * @param {PointerEvent} _event      The initiating click event.
      * @returns {Promise<void>}
      */
-    async _onClickGrant(event) {
+    async _onClickGrant(_event) {
         const rollTablesArrayBase = this._gatherTables();
         const currencies = this._gatherCurrencies();
         const target = game.user.targets.first()?.actor;
@@ -280,7 +284,6 @@ export default class BRTActorList extends FormApplication {
             return;
         }
 
-        const data = target.getRollData();
 
         const rollTables = [];
         const rollTableArray = await Promise.all(
@@ -369,9 +372,9 @@ export default class BRTActorList extends FormApplication {
 
     /**
      * Remove all roll tables on the sheet. This does not stick unless saved.
-     * @param {PointerEvent} event      The initiating click event.
+     * @param {PointerEvent} _event      The initiating click event.
      */
-    _onClickClear(event) {
+    _onClickClear(_event) {
         this.clone.updateSource({
             [`flags.${CONSTANTS.MODULE_ID}`]: {
                 [`${CONSTANTS.FLAGS.ACTOR_LIST.ROLL_TABLES_LIST}`]: [],
@@ -383,18 +386,18 @@ export default class BRTActorList extends FormApplication {
 
     /**
      * Populate actor with roll tables on the sheet. This does not stick unless saved.
-     * @param {PointerEvent} event      The initiating click event.
+     * @param {PointerEvent} _event      The initiating click event.
      */
-    async _onClickPopulate(event) {
+    async _onClickPopulate(_event) {
         await BRTActorList.tryToUpdateActorWithBRTActorListPreFilled(this.clone);
         this.render();
     }
 
     /**
      * Remove all roll tables on the sheet and populate. This does not stick unless saved.
-     * @param {PointerEvent} event      The initiating click event.
+     * @param {PointerEvent} _event      The initiating click event.
      */
-    async _onClickClearAndPopulate(event) {
+    async _onClickClearAndPopulate(_event) {
         this.clone.updateSource({
             [`flags.${CONSTANTS.MODULE_ID}`]: {
                 [`${CONSTANTS.FLAGS.ACTOR_LIST.ROLL_TABLES_LIST}`]: [],
@@ -620,10 +623,10 @@ export default class BRTActorList extends FormApplication {
      * Method to add some rolltables to the actor list
      * @param {Actor|UUID|string} actor
      * @param {RollTable|Folder|CompendiumCollection} data
-     * @param {Object} [options={}]
+     * @param {Object} [_options={}]
      * @returns {Promise<RollTable[]>}
      */
-    static async addRollTablesToActorList(actor, data, options = {}) {
+    static async addRollTablesToActorList(actor, data, _options = {}) {
         let dataTmp = null;
         if (!dataTmp) {
             dataTmp = await RetrieveHelpers.getRollTableAsync(data, true);
@@ -688,7 +691,6 @@ export default class BRTActorList extends FormApplication {
 
         for (const rollTable of rollTables) {
             const uuid = rollTable.uuid;
-            const name = rollTable.name;
 
             const quantity = BRTUtils.retrieveBRTRollAmount(rollTable) || "1";
             const brtType = BRTUtils.retrieveBRTType(rollTable);
@@ -740,7 +742,7 @@ export default class BRTActorList extends FormApplication {
             foundry.utils.getProperty(actor, `flags.${CONSTANTS.MODULE_ID}.${CONSTANTS.FLAGS.ACTOR_LIST.CURRENCIES}`) ??
             "";
 
-        let listTmp = [];
+        let listTmp;
         if (brtTypes?.length > 0) {
             listTmp = list.filter((rl) => {
                 const brtType = rl.brtType; //BRTUtils.retrieveBRTType(rl, false, true);
@@ -793,7 +795,7 @@ export default class BRTActorList extends FormApplication {
         }
         for (const rollTable of game.tables.contents) {
             if (rollTable.name?.trim().startsWith("BRT")) {
-                explicitRollTables.push(folder.name);
+                explicitRollTables.push(rollTable.name);
             }
         }
 
@@ -914,8 +916,8 @@ export default class BRTActorList extends FormApplication {
             const doc = await RetrieveHelpers.getRollTableAsync(rollTableRef, true, false);
             if (doc) {
                 Logger.info(`tryToUpdateActorWithBRTActorList | Added explicit rollTable '${doc.name}|${doc.uuid}'`);
-                rollTableDocumentsToCheckMap[rollTable.name] ??= [];
-                rollTableDocumentsToCheckMap[rollTable.name].push(doc);
+                rollTableDocumentsToCheckMap[doc.name] ??= [];
+                rollTableDocumentsToCheckMap[doc.name].push(doc);
             } else {
                 Logger.warn(`tryToUpdateActorWithBRTActorList | Cannot find explicit rollTable '${rollTableRef}'`);
             }

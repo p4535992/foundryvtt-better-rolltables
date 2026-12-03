@@ -1309,3 +1309,20 @@ test("crafting rewards select the available matching Item rows and respect zero 
   assert.deepEqual(await craftingRewards(quality, null), []);
   assert.deepEqual(totals, [15, 14]);
 });
+
+test("registered Item Piles currencies come from each primary and secondary record", (t) => {
+  const { game } = globalThis;
+  const primary = { primary: true, name: "Gold", abbreviation: "{#}GP", exchange: 1, data: {}, img: "gold.png" };
+  const secondary = { primary: false, name: "Gems", abbreviation: "{#}GEM", exchange: 5, data: {}, img: "gem.png" };
+  const previous = game.itempiles.API;
+  game.itempiles.API = { ...previous, CURRENCIES: [primary], SECONDARY_CURRENCIES: [secondary] };
+  t.after(() => {
+    game.itempiles.API = previous;
+  });
+  assert.deepEqual(ItemPiles.retrieveCurrenciesRegistered(), [primary, { ...secondary, abbreviation: "gem" }]);
+});
+
+test("an exhausted table has no available range and does not roll", async () => {
+  const range = await BRTBetterHelpers.retrieveAvailableRange({ results: [{ drawn: true, range: [1, 4] }] });
+  assert.deepEqual(range, [null, null]);
+});

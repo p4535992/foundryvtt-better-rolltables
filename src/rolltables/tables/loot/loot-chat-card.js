@@ -1,3 +1,4 @@
+import { MODULE_ID } from "../../../scripts/constants.js";
 import { publishRollCard } from "../chat-card.js";
 import { CONSTANTS } from "../../constants/constants.js";
 import Logger from "../../lib/Logger.js";
@@ -34,13 +35,14 @@ export class LootChatCard {
         }
     }
 
+    /** Prepare the drawn items and their quantities for the chat card. */
     async findOrCreateItems() {
         // we will scale down the font size if an item name is too long
         // TODO transfer this property on the better result data ?
         for (const result of ItemPilesHelpers.stackTableResults(this.betterResults)) {
             this.numberOfDraws++;
             const quantity = result.quantity;
-            let type = undefined;
+            let type;
             if (result.isText || result.type === CONST.TABLE_RESULT_TYPES.TEXT) {
                 type = "text";
             } else if (result.pack || result.type === CONST.TABLE_RESULT_TYPES.COMPENDIUM) {
@@ -340,10 +342,12 @@ export class LootChatCard {
         }
     }
 
+    /** Render the chat card template with the prepared results. */
     async renderMessage(data) {
         return renderTemplate(`modules/${CONSTANTS.MODULE_ID}/templates/card/loot-chat-card.hbs`, data);
     }
 
+    /** Find or create the world folder used for generated items. */
     async getBRTFolder() {
         if (!this.historyFolder) {
             let historyFolder = game.folders.getName("Better RollTable | Loot Items");
@@ -359,6 +363,7 @@ export class LootChatCard {
         return this.historyFolder;
     }
 
+    /** Prepare the public message data for the roll card. */
     async prepareCharCart(table, additionalRolls = []) {
         // await this.findOrCreateItems();
 
@@ -414,7 +419,7 @@ export class LootChatCard {
             content: cardHtml,
             flags: {
                 core: { RollTable: table.id },
-                [`${CONSTANTS.MODULE_ID}`]: {
+                [MODULE_ID]: {
                     [`${CONSTANTS.FLAGS.LOOT}`]: chatCardData,
                 },
             },
@@ -422,6 +427,7 @@ export class LootChatCard {
         return chatData;
     }
 
+    /** Prepare the GM message data, including hidden results. */
     async prepareCharCartGM(table, additionalRolls = []) {
         // await this.findOrCreateItems();
 
@@ -477,7 +483,7 @@ export class LootChatCard {
             content: cardHtml,
             flags: {
                 core: { RollTable: table.id },
-                [`${CONSTANTS.MODULE_ID}`]: {
+                [MODULE_ID]: {
                     [`${CONSTANTS.FLAGS.LOOT}`]: chatCardData,
                 },
             },
@@ -485,6 +491,7 @@ export class LootChatCard {
         return chatData;
     }
 
+    /** Publish the drawn results using the table's chat visibility. */
     async createChatCard(table, additionalRolls = []) {
         return publishRollCard(this, table, CONSTANTS.TABLE_TYPE_LOOT, additionalRolls);
     }

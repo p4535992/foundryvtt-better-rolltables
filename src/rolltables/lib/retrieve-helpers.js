@@ -1,18 +1,22 @@
+/** @import { Actor, ChatMessage, Folder, Item, RollTable } from "../types.js" */
+
 import Logger from "./Logger.js";
 
+/** Resolve document references supplied by macros and sheet actions. */
 export class RetrieveHelpers {
     /**
+     * Look up a document UUID using its world collection or compendium.
      *
-     * @param {options}
+     * @param {object} options Lookup fields.
      * @param {string} [options.documentName]
      * @param {string} [options.documentId]
-     * @param {("User"|"Folder"|"Actor"|"Item"|"Scene"|"Combat"|"JournalEntry"|"Macro"|"Playlist"|"RollTable"|"Cards"|"ChatMessage"|"Setting"|"FogExploration")} [options.collection]
+     * @param {("User"|"Folder"|"Actor"|"Item"|"Scene"|"Combat"|"JournalEntry"|"Macro"|"Playlist"|"RollTable"|"Cards"|"ChatMessage"|"Setting"|"FogExploration")} [options.documentCollectionType]
      * @param {string} [options.documentPack]
      * @param {boolean} [options.ignoreError=false]
      */
     static retrieveUuid({ documentName, documentId, documentCollectionType, documentPack, ignoreError = false }) {
         let uuid = null;
-        if (documentCollectionType || pack === "world") {
+        if (documentCollectionType && (!documentPack || documentPack === "world")) {
             const collection = game.collections.get(documentCollectionType);
             if (!collection) {
                 // DO NOTHING
@@ -68,6 +72,7 @@ export class RetrieveHelpers {
         return uuid;
     }
 
+    /** Resolve a UUID or unwrap a placeable object's document. */
     static getDocument(target) {
         if (RetrieveHelpers.stringIsUuid(target)) {
             target = fromUuidSync(target);
@@ -75,6 +80,7 @@ export class RetrieveHelpers {
         return target?.document ?? target;
     }
 
+    /** Check whether a string resolves to a Foundry document UUID. */
     static stringIsUuid(inId) {
         const valid = typeof inId === "string" && (inId.match(/\./g) || []).length && !inId.endsWith(".");
         if (valid) {
@@ -84,14 +90,16 @@ export class RetrieveHelpers {
         }
     }
 
+    /** Return a document's UUID from a document, placeable or UUID reference. */
     static getUuid(target) {
         if (RetrieveHelpers.stringIsUuid(target)) {
             return target;
         }
-        const document = getDocument(target);
+        const document = RetrieveHelpers.getDocument(target);
         return document?.uuid ?? false;
     }
 
+    /** Resolve the compendium collection from the supplied reference using the available world or pack data. */
     static getCompendiumCollectionSync(target, ignoreError = false, ignoreName = true) {
         let targetTmp = target;
         if (!targetTmp) {
@@ -141,6 +149,7 @@ export class RetrieveHelpers {
         return targetTmp;
     }
 
+    /** Resolve the compendium collection from the supplied reference, loading the document when necessary. */
     static async getCompendiumCollectionAsync(target, ignoreError = false, ignoreName = true) {
         let targetTmp = target;
         if (!targetTmp) {
@@ -189,6 +198,7 @@ export class RetrieveHelpers {
         return targetTmp;
     }
 
+    /** Resolve the user from the supplied reference using the available world or pack data. */
     static getUserSync(target, ignoreError = false, ignoreName = true) {
         let targetTmp = target;
         if (!targetTmp) {
@@ -237,6 +247,7 @@ export class RetrieveHelpers {
         return targetTmp;
     }
 
+    /** Resolve the actor from the supplied reference using the available world or pack data. */
     static getActorSync(target, ignoreError = false, ignoreName = true) {
         let targetTmp = target;
         if (!targetTmp) {
@@ -285,6 +296,7 @@ export class RetrieveHelpers {
         return targetTmp;
     }
 
+    /** Resolve the actor from the supplied reference, loading the document when necessary. */
     static async getActorAsync(target, ignoreError = false, ignoreName = true) {
         let targetTmp = target;
         if (!targetTmp) {
@@ -333,12 +345,13 @@ export class RetrieveHelpers {
         return targetTmp;
     }
 
+    /** Resolve the journal from the supplied reference using the available world or pack data. */
     static getJournalSync(target, ignoreError = false, ignoreName = true) {
         let targetTmp = target;
         if (!targetTmp) {
             throw Logger.error(`Journal is undefined`, true, targetTmp);
         }
-        if (targetTmp instanceof Journal) {
+        if (targetTmp instanceof JournalEntry) {
             return targetTmp;
         }
         // This is just a patch for compatibility with others modules
@@ -349,7 +362,7 @@ export class RetrieveHelpers {
             targetTmp = targetTmp.uuid;
         }
 
-        if (targetTmp instanceof Journal) {
+        if (targetTmp instanceof JournalEntry) {
             return targetTmp;
         }
         if (RetrieveHelpers.stringIsUuid(targetTmp)) {
@@ -381,12 +394,13 @@ export class RetrieveHelpers {
         return targetTmp;
     }
 
+    /** Resolve the journal from the supplied reference, loading the document when necessary. */
     static async getJournalAsync(target, ignoreError = false, ignoreName = true) {
         let targetTmp = target;
         if (!targetTmp) {
             throw Logger.error(`Journal is undefined`, true, targetTmp);
         }
-        if (targetTmp instanceof Journal) {
+        if (targetTmp instanceof JournalEntry) {
             return targetTmp;
         }
         // This is just a patch for compatibility with others modules
@@ -397,7 +411,7 @@ export class RetrieveHelpers {
             targetTmp = targetTmp.uuid;
         }
 
-        if (targetTmp instanceof Journal) {
+        if (targetTmp instanceof JournalEntry) {
             return targetTmp;
         }
         if (RetrieveHelpers.stringIsUuid(targetTmp)) {
@@ -418,7 +432,7 @@ export class RetrieveHelpers {
             }
         }
         // Type checking
-        if (!(targetTmp instanceof Journal)) {
+        if (!(targetTmp instanceof JournalEntry)) {
             if (ignoreError) {
                 Logger.warn(`Invalid Journal`, false, targetTmp);
                 return;
@@ -429,6 +443,7 @@ export class RetrieveHelpers {
         return targetTmp;
     }
 
+    /** Resolve the macro from the supplied reference using the available world or pack data. */
     static getMacroSync(target, ignoreError = false, ignoreName = true) {
         let targetTmp = target;
         if (!targetTmp) {
@@ -477,6 +492,7 @@ export class RetrieveHelpers {
         return targetTmp;
     }
 
+    /** Resolve the macro from the supplied reference, loading the document when necessary. */
     static async getMacroAsync(target, ignoreError = false, ignoreName = true) {
         let targetTmp = target;
         if (!targetTmp) {
@@ -525,6 +541,7 @@ export class RetrieveHelpers {
         return targetTmp;
     }
 
+    /** Resolve the scene from the supplied reference using the available world or pack data. */
     static getSceneSync(target, ignoreError = false, ignoreName = true) {
         let targetTmp = target;
         if (!targetTmp) {
@@ -573,6 +590,7 @@ export class RetrieveHelpers {
         return targetTmp;
     }
 
+    /** Resolve the scene from the supplied reference, loading the document when necessary. */
     static async getSceneAsync(target, ignoreError = false, ignoreName = true) {
         let targetTmp = target;
         if (!targetTmp) {
@@ -621,6 +639,7 @@ export class RetrieveHelpers {
         return targetTmp;
     }
 
+    /** Resolve the item from the supplied reference using the available world or pack data. */
     static getItemSync(target, ignoreError = false, ignoreName = true) {
         let targetTmp = target;
         if (!targetTmp) {
@@ -669,6 +688,7 @@ export class RetrieveHelpers {
         return targetTmp;
     }
 
+    /** Resolve the item from the supplied reference, loading the document when necessary. */
     static async getItemAsync(target, ignoreError = false, ignoreName = true) {
         let targetTmp = target;
         if (!targetTmp) {
@@ -717,7 +737,8 @@ export class RetrieveHelpers {
         return targetTmp;
     }
 
-    static getPlaylistSoundPathSync(target, ignoreError = false, ignoreName = true) {
+    /** Resolve the playlist sound path from the supplied reference using the available world or pack data. */
+    static getPlaylistSoundPathSync(target, ignoreError = false, _ignoreName = true) {
         let targetTmp = target;
         if (!targetTmp) {
             throw Logger.error(`PlaylistSound is undefined`, true, targetTmp);
@@ -768,7 +789,8 @@ export class RetrieveHelpers {
         return targetTmp.path;
     }
 
-    static async getPlaylistSoundPathAsync(target, ignoreError = false, ignoreName = true) {
+    /** Resolve the playlist sound path from the supplied reference, loading the document when necessary. */
+    static async getPlaylistSoundPathAsync(target, ignoreError = false, _ignoreName = true) {
         let targetTmp = target;
         if (!targetTmp) {
             throw Logger.error(`PlaylistSound is undefined`, true, targetTmp);
@@ -819,6 +841,7 @@ export class RetrieveHelpers {
         return targetTmp.path;
     }
 
+    /** Resolve the token from the supplied reference using the available world or pack data. */
     static getTokenSync(target, ignoreError = false, ignoreName = true) {
         let targetTmp = target;
         if (!targetTmp) {
@@ -893,6 +916,7 @@ export class RetrieveHelpers {
         return targetTmp;
     }
 
+    /** Resolve the roll table from the supplied reference using the available world or pack data. */
     static getRollTableSync(target, ignoreError = false, ignoreName = true) {
         let targetTmp = target;
         if (!targetTmp) {
@@ -942,6 +966,7 @@ export class RetrieveHelpers {
         return targetTmp;
     }
 
+    /** Resolve the roll table from the supplied reference, loading the document when necessary. */
     static async getRollTableAsync(target, ignoreError = false, ignoreName = true) {
         let targetTmp = target;
         if (!targetTmp) {
@@ -991,6 +1016,7 @@ export class RetrieveHelpers {
         return targetTmp;
     }
 
+    /** Resolve the folder from the supplied reference, loading the document when necessary. */
     static async getFolderAsync(target, ignoreError = false, ignoreName = true) {
         let targetTmp = target;
         if (!targetTmp) {
@@ -1039,6 +1065,7 @@ export class RetrieveHelpers {
         return targetTmp;
     }
 
+    /** Resolve the folder from the supplied reference using the available world or pack data. */
     static getFolderSync(target, ignoreError = false, ignoreName = true) {
         let targetTmp = target;
         if (!targetTmp) {

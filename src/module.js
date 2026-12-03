@@ -1,5 +1,5 @@
 /**
- * Register Better Roll Tables with the Foundry 12 lifecycle.
+ * Register Better Roll Tables with the Foundry 14 lifecycle.
  * @module
  */
 

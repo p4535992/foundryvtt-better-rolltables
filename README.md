@@ -18,7 +18,7 @@
 
 ### If you want to buy me a coffee [![alt-text](https://img.shields.io/badge/-Patreon-%23ff424d?style=for-the-badge)](https://www.patreon.com/p4535992)
 
-*better-rolltables* is Module for FoundryVTT to improve and add functionality to Rollable tables
+_better-rolltables_ is Module for FoundryVTT to improve and add functionality to Rollable tables
 Implementing for example the Treasure Hoard" Tables from the Dungeon master manual becomes possible!
 
 For every BRT Rolltable there is a specific sheet for manage the many use cases, so make sure to check if you see these before open any issues.
@@ -47,7 +47,7 @@ For every BRT Rolltable there is a specific sheet for manage the many use cases,
 
 ## Integration with the module [Better Harvesting and Looting](https://github.com/OhhLoz/Harvester)
 
-In the BRT Harvest Rolltable sheet, the "Source Reference" field is the one used by the  [Better Harvesting and Looting](https://github.com/OhhLoz/Harvester) module to connect the monster to the rolltable ! So **"Source Reference" === "Name of The Monster"** , and REMEMBER YOU MUST PUT THE NEW ROLLTABLE IN THE BRT COMPENDIUM "better-rolltables.brt-harvest-harvester" or in the Rolltable directory of the world itself (for now).
+In the BRT Harvest Rolltable sheet, the "Source Reference" field is the one used by the [Better Harvesting and Looting](https://github.com/OhhLoz/Harvester) module to connect the monster to the rolltable ! So **"Source Reference" === "Name of The Monster"** , and REMEMBER YOU MUST PUT THE NEW ROLLTABLE IN THE BRT COMPENDIUM "better-rolltables.brt-harvest-harvester" or in the Rolltable directory of the world itself (for now).
 
 ## NOTE: This module is under maintenance, I have no plans to update or add features. However, I will try to fix any bugs as possible. Any contribution is welcome.
 
@@ -97,6 +97,8 @@ A failed recipe grants no items. A successful recipe grants all available Item r
 
 ## Development
 
+Generate TypeScript declarations from the JavaScript sources with `npm run types`. Run `npm run types:check` to validate them and `npm run docs` for the HTML reference. The [build guide](build/README.md#javascript-api-declarations-and-reference) includes an integration example.
+
 Use Node.js 24 and run `npm ci`. Build the module with `npm run build` and compile its four compendiums with `npm run pack`. The installable directory is `dist/better-rolltables/`. During development, `npm run watch` preserves existing compendium databases. To launch a local world, copy `foundryconfig.example.json` to `foundryconfig.json`, fill in your Foundry 14 paths and run `npm run link`.
 
 `npm run check` runs the same checks as GitHub Actions. Release packaging compiles clean compendiums from `packs-src/` and writes `module.zip` and `module.json` in isolation. Add a dated entry for the requested version to `CHANGELOG.md` before using the release workflow. The [build guide](build/README.md) lists the available development commands.
@@ -115,7 +117,7 @@ To see the dice from a Roll+ draw, enable **Enable 3D dice on Roll Tables** in D
 
 ## Issues
 
-Any issues, bugs, or feature requests are always welcome to be reported directly to the [Issue Tracker](https://github.com/p4535992/foundryvtt-better-rolltables/issues ), or using the [Bug Reporter Module](https://foundryvtt.com/packages/bug-reporter/).
+Any issues, bugs, or feature requests are always welcome to be reported directly to the [Issue Tracker](https://github.com/p4535992/foundryvtt-better-rolltables/issues), or using the [Bug Reporter Module](https://foundryvtt.com/packages/bug-reporter/).
 
 ## License
 
@@ -123,7 +125,6 @@ Any issues, bugs, or feature requests are always welcome to be reported directly
 - **[sortable](https://gist.github.com/code-boxx/45ebe489b99583dc170564113b1ad24e)** : [Code Boxx](https://gist.github.com/code-boxx/45ebe489b99583dc170564113b1ad24e#file-0-js-sortable-table-md)
 - **[Roll Table Importer](https://github.com/ClipplerBlood/roll-table-importer)** : [???]()
 - **[Inline Roll Commands](https://github.com/kaelad02/inline-roll-cmd)**: [MIT](https://github.com/kaelad02/inline-roll-cmd/blob/main/LICENSE)
-
 
 This package is under an [MIT license](LICENSE) and the [Foundry Virtual Tabletop Limited License Agreement for module development](https://foundryvtt.com/article/license/).
 

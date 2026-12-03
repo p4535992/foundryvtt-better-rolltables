@@ -1,5 +1,5 @@
 {
-  "entryPoints": ["src/scripts", "build", "vite.config.js", "eslint.config.js", "tests/*.test.js"],
+  "entryPoints": ["src", "build", "vite.config.js", "eslint.config.js", "tests/*.test.js"],
   "entryPointStrategy": "expand",
   "tsconfig": "jsconfig.json",
   "out": ".generated/reference",

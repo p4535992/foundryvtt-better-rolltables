@@ -16,6 +16,6 @@
     "outDir": ".generated/types",
     "skipLibCheck": true
   },
-  "include": ["src/scripts/**/*.js", "build/**/*.js", "vite.config.js", "eslint.config.js", "tests/**/*.js"],
+  "include": ["src/**/*.js", "build/**/*.js", "vite.config.js", "eslint.config.js", "tests/**/*.js"],
   "exclude": ["node_modules", "dist", "artifacts", ".release-stage", ".generated", "tests/types/consumer.js"]
 }

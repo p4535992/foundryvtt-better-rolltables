@@ -7,6 +7,7 @@ import { BetterRollTable } from "../../core/brt-table.js";
 import Logger from "../../lib/Logger.js";
 import { RetrieveHelpers } from "../../lib/retrieve-helpers.js";
 
+/** Substitute definitions and nested table results into a story. */
 export class StoryBuilder {
     constructor(tableEntity) {
         let brtTable = new BetterRollTable(tableEntity, {});
@@ -43,6 +44,7 @@ export class StoryBuilder {
     }
 
     /**
+     * Read definition paragraphs and resolve their story substitutions.
      *
      * @param {string} storyDefinition
      */
@@ -201,10 +203,12 @@ export class StoryBuilder {
         }
     }
 
+    /** Return the player-visible text accumulated while building the story. */
     getGeneratedStory() {
         return this._generateStory(this._story);
     }
 
+    /** Return the GM-only text accumulated while building the story. */
     getGeneratedStoryGM() {
         return this._generateStory(this._storyGm);
     }

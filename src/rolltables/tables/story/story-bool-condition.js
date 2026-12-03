@@ -11,7 +11,9 @@ Definition:: = [a-zA-Z]
 Value:: = '"' [a-zA-Z] '"'
 */
 
+/** Legacy condition evaluator for story definitions. */
 export class StoryBoolCondition {
+    /** Legacy condition placeholder. Currently accepts every expression. */
     evaluate() {
         return true;
     }

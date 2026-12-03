@@ -9,12 +9,14 @@ export class BetterRollTableSheet extends foundry.applications.sheets.RollTableS
     static DEFAULT_OPTIONS = {
         classes: [`${CONSTANTS.MODULE_ID}-sheet`],
         actions: {
+            /** Draw from the current sheet using its Roll+ rules. */
             brtRollPlus(event, button) {
                 return this._onBetterRollTablesRoll(event, button);
             },
         },
     };
 
+    /** Preserve the current sheet height when Foundry renders it again. */
     _configureRenderOptions(options) {
         // Foundry otherwise requests its default auto height again on every document update.
         if (!options.isFirstRender && Number.isFinite(this.position.height)) {
@@ -24,6 +26,7 @@ export class BetterRollTableSheet extends foundry.applications.sheets.RollTableS
         return super._configureRenderOptions(options);
     }
 
+    /** Add the Roll+ action to the native sheet footer for eligible users. */
     async _preparePartContext(partId, context, options) {
         const part = await super._preparePartContext(partId, context, options);
         if (partId === "footer" && this.document.testUserPermission(game.user, "OBSERVER")) {
@@ -37,6 +40,7 @@ export class BetterRollTableSheet extends foundry.applications.sheets.RollTableS
         return part;
     }
 
+    /** Insert BRT controls into Foundry's rendered table sections. */
     async _renderHTML(context, options) {
         const parts = await super._renderHTML(context, options);
         // Include the controls before Foundry restores the focused field and the results scroll position.
@@ -45,6 +49,7 @@ export class BetterRollTableSheet extends foundry.applications.sheets.RollTableS
         return parts;
     }
 
+    /** Restore the results scroll behavior and update the Roll+ button. */
     async _onRender(context, options) {
         await super._onRender(context, options);
         if (options.parts.includes("results") || options.parts.includes("sheet")) {
@@ -53,6 +58,7 @@ export class BetterRollTableSheet extends foundry.applications.sheets.RollTableS
         if (options.parts.includes("footer")) syncRollButton(this);
     }
 
+    /** Resolve the linked document when preparing a result for the sheet. */
     async _prepareResult(result) {
         const row = await super._prepareResult(result);
         const uuid = result.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.GENERIC_RESULT_JOURNAL_PAGE_UUID);
@@ -65,6 +71,7 @@ export class BetterRollTableSheet extends foundry.applications.sheets.RollTableS
         return row;
     }
 
+    /** Handle dropped results and Foundry document links. */
     async _onDrop(event) {
         const data = foundry.applications.ux.TextEditor.implementation.getDragEventData(event);
         if (data.type === "JournalEntryPage") return addJournalPageResult(this, data);

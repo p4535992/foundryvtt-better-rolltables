@@ -1,3 +1,5 @@
+/** @import { JQuery, RollTable, TableResult } from "../../types.js" */
+
 import { BetterRollTableSheet } from "../rolltable-sheet.js";
 import { prepareResultLinks, rollFromSheet } from "../sheet-actions.js";
 import { BRTHarvestHelpers } from "./harvest-helpers.js";
@@ -5,7 +7,6 @@ import API from "../../API.js";
 import { CONSTANTS } from "../../constants/constants.js";
 import { BRTBetterHelpers } from "../better/brt-helper.js";
 import { RichResultEdit } from "../../core/brt-result-editor.js";
-import { BetterRollTableBetterConfig } from "../better/brt-rolltable-config.js";
 import Logger from "../../lib/Logger.js";
 import { BRTUtils } from "../../core/utils.js";
 
@@ -50,7 +51,7 @@ export class BetterRollTableHarvestConfig extends BetterRollTableSheet {
     /* -------------------------------------------- */
 
     /**
-     * @override
+     * Prepare the legacy sheet context.
      */
     async getData(options = {}) {
         const context = await super.getData(options);
@@ -117,6 +118,7 @@ export class BetterRollTableHarvestConfig extends BetterRollTableSheet {
     /* -------------------------------------------- */
 
     /**
+     * Bind the actions and change handlers for the rendered form.
      * @param {JQuery} jq
      */
     activateListeners(jq) {
@@ -525,6 +527,7 @@ export class BetterRollTableHarvestConfig extends BetterRollTableSheet {
     /* ============================================== */
 
     /**
+     * Attach the result reference to the browser drag event.
      * @param {DragEvent} event
      */
     _onDragStart(event) {
@@ -537,6 +540,7 @@ export class BetterRollTableHarvestConfig extends BetterRollTableSheet {
     }
 
     /**
+     * Move a result to the position of the drop target.
      * @param {String} source Source ID
      * @param {String} target Target ID
      */
@@ -553,7 +557,7 @@ export class BetterRollTableHarvestConfig extends BetterRollTableSheet {
         const sourceIx = results.findIndex((r) => r._id === source),
             targetIx = results.findIndex((r) => r._id === target);
 
-        if (sourceIx == targetIx) {
+        if (sourceIx === targetIx) {
             Logger.warn("Can't move result onto itself.", true);
             return;
         }
@@ -595,6 +599,7 @@ export class BetterRollTableHarvestConfig extends BetterRollTableSheet {
     }
 
     /**
+     * Open the rich text editor for the selected table result.
      * @param {Event} event
      */
     async _openRichEditor(event) {
@@ -612,10 +617,11 @@ export class BetterRollTableHarvestConfig extends BetterRollTableSheet {
         const old = Object.values(ui.windows).find((app) => app.options.id === uuid);
         if (old) return old.render(true, { focus: true });
 
-        const update = await RichResultEdit.open(result);
+        await RichResultEdit.open(result);
     }
 
     /**
+     * Switch the result between the simple and rich text editors.
      * @param {Event} event
      */
     _toggleSimpleEditor(event, html) {
@@ -630,14 +636,16 @@ export class BetterRollTableHarvestConfig extends BetterRollTableSheet {
         this.editors = {}; // Bust rich edit
     }
 
+    /** Apply submitted edits to the underlying Foundry document. */
     async _updateObject(event, formData) {
         return super._updateObject(event, await prepareResultLinks(this.document, formData));
     }
 
+    /** Collect the sheet fields and result edits for submission. */
     _getSubmitData(updateData) {
         const data = super._getSubmitData(updateData);
         // HACK: Zero description caused by ProseMirror
-        if (data.description == "<p></p>") data.description = "";
+        if (data.description === "<p></p>") data.description = "";
         return data;
     }
 
@@ -759,7 +767,6 @@ export class BetterRollTableHarvestConfig extends BetterRollTableSheet {
         event.preventDefault();
         const select = event.target;
         const value = select.value;
-        const resultKey = select.name;
         const tableResult = event.currentTarget.closest(".table-result");
         const result = this.document.results.get(tableResult.dataset.resultId);
 

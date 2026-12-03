@@ -1,11 +1,14 @@
+/** @import { EnrichmentOptions } from "../types.js" */
+
 import Logger from "./Logger.js";
 
 /**
- * @href https://github.com/xaukael/inline-chats/blob/main/module.js
- * @href https://github.com/kaelad02/inline-roll-cmd/blob/main/src/inline-roll-cmd.js
- * @href https://github.com/spaceman023/Inline-Table-Rolls/blob/main/scripts/inline-tables.js
+ * @see https://github.com/xaukael/inline-chats/blob/main/module.js
+ * @see https://github.com/kaelad02/inline-roll-cmd/blob/main/src/inline-roll-cmd.js
+ * @see https://github.com/spaceman023/Inline-Table-Rolls/blob/main/scripts/inline-tables.js
  */
 export default class InlineRollCommandHelpers {
+    /** Register the deferred inline roll enrichers. */
     static initialize() {
         // example: [[/roll formula]]
         // CONFIG.TextEditor.enrichers.push({
@@ -45,7 +48,8 @@ export default class InlineRollCommandHelpers {
         body.on("click", "a.brt-inline-roll-cmd", InlineRollCommandHelpers.onClick);
     }
 
-    static createRoll(match, options) {
+    /** Create a deferred inline dice roll from an enrichment match. */
+    static createRoll(match, _options) {
         Logger.debug("", "createRoll, match:", match);
 
         const mode = InlineRollCommandHelpers._getRollMode(match[1]);
@@ -60,10 +64,10 @@ export default class InlineRollCommandHelpers {
     /**
      * The rollSkill text enricher that creates a deferred inline roll button.
      * @param {RegExpMatchArray} match the pattern match for this enricher
-     * @param {EnrichmentOptions} options the options passed to the enrich function
+     * @param {EnrichmentOptions} _options the options passed to the enrich function
      * @returns {Promise<HTMLElement>} the deferred inline roll button
      */
-    static createSkill(match, options) {
+    static createSkill(match, _options) {
         Logger.debug("", "createSkill, match:", match);
 
         const mode = InlineRollCommandHelpers._getRollMode(match[1]);
@@ -76,7 +80,8 @@ export default class InlineRollCommandHelpers {
         return InlineRollCommandHelpers.createButton(mode, "skill", { skillId }, flavor, title);
     }
 
-    static createAbility(match, options) {
+    /** Build a deferred ability-check link from a matched inline command. */
+    static createAbility(match, _options) {
         Logger.debug("", "createAbility, match:", match);
 
         const mode = InlineRollCommandHelpers._getRollMode(match[1]);
@@ -89,7 +94,8 @@ export default class InlineRollCommandHelpers {
         return InlineRollCommandHelpers.createButton(mode, "abilityCheck", { abilityId }, flavor, title);
     }
 
-    static createSave(match, options) {
+    /** Build a deferred saving-throw link from an inline command. */
+    static createSave(match, _options) {
         Logger.debug("", "createSave, match:", match);
 
         const mode = InlineRollCommandHelpers._getRollMode(match[1]);
@@ -102,6 +108,7 @@ export default class InlineRollCommandHelpers {
         return InlineRollCommandHelpers.createButton(mode, "save", { abilityId }, flavor, title);
     }
 
+    /** Create the inline control for using an item by name. */
     static createItem(match, options) {
         Logger.debug("", "createItem, (match, options):", match, options);
 
@@ -152,6 +159,7 @@ export default class InlineRollCommandHelpers {
         }
     }
 
+    /** Build a clickable inline roll control with its roll metadata. */
     static createButton(mode, func, commandArgs, flavor, title) {
         const a = document.createElement("a");
         // add classes
@@ -169,6 +177,7 @@ export default class InlineRollCommandHelpers {
         return a;
     }
 
+    /** Build a clickable item control for an enriched chat message. */
     static createItemButton(itemName, flavor, img) {
         const a = document.createElement("a");
         // add classes
@@ -192,7 +201,7 @@ export default class InlineRollCommandHelpers {
         const a = event.currentTarget;
 
         // Get the tokens to roll with (like the Saving Throw button)
-        const tokens = dnd5e.documents.Item5e._getChatCardTargets();
+        const tokens = game.dnd5e.documents.Item5e._getChatCardTargets();
         // get the rollMode, leave undefined for roll so the chat log setting is used
         const rollMode = a.dataset.mode === "roll" ? undefined : a.dataset.mode;
 
@@ -231,11 +240,11 @@ export default class InlineRollCommandHelpers {
                 break;
             }
             case "item": {
-                dnd5e.documents.macro.rollItem(a.dataset.itemName);
+                game.dnd5e.documents.macro.rollItem(a.dataset.itemName);
                 break;
             }
             default: {
-                Logger.warn(`The func '${func}' is not a valid deferred roll`);
+                Logger.warn(`The func '${a.dataset.func}' is not a valid deferred roll`);
                 break;
             }
         }

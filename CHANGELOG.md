@@ -15,6 +15,8 @@
 
 ### Fixed
 
+- Restore the template’s full source checks and generate validated TypeScript declarations and an HTML reference for the gameplay API from its JavaScript sources.
+
 - Roll+ chat cards identify their source table and include the evaluated dice for nested draws and item quantities, so Dice So Nice can animate the values used to generate the results (#31). Verified on the canvas with Foundry 14.371, D&D 5e 6.1.2 and Dice So Nice 6.4.5.
 
 - Editing a Roll+ table keeps the resized sheet at its chosen height and the current results in view. In short windows or tables with long descriptions, scrolling past either end of the results list continues scrolling the sheet (#36).
@@ -30,6 +32,7 @@
 ## Previous releases
 
 TODO
+
 - Add confirm dialog on reset button ???
 - Add flags for cost/price like already done for the quantity is possible now with item piles support
 
@@ -39,7 +42,7 @@ TODO
 
 ### 12.0.0 (BETA)
 
-- Update everything for v12 compatibility 
+- Update everything for v12 compatibility
 
 ### 2.1.19-20
 
@@ -149,12 +152,13 @@ TODO
 
 ### 2.0.31
 
-- Little fix on _createItem function
+- Little fix on \_createItem function
 
 ### 2.0.30
 
 - Clean up the code remove old and deprecated config class in favor of the constants class
 -
+
 ### 2.0.29
 
 - allow (again) quantity formula to accept text (like 1d10) ty to @Pantus
@@ -164,6 +168,7 @@ TODO
 - Add Feature: https://github.com/p4535992/foundryvtt-better-rolltables/issues/12
 
 ### 2.0.26
+
 - Some clean up
 - Removed the Spell Caching Feature for good, every system will manage this stuff
 
@@ -194,7 +199,6 @@ TODO
 - add a force rendition for the uuid reference on the table results to avoid to have all the rows colored red qhen change betwenn the old standard sheet and the new ones
 - try to bug fix: https://github.com/p4535992/foundryvtt-better-rolltables/issues/7
 
-
 ### 2.0.20
 
 - Bug fix API addLootToSelectedToken
@@ -221,6 +225,7 @@ TODO
 
 - Many bug fix and big clean up of the code
 -
+
 ### 2.0.9-10-11-12
 
 - Bug fix https://github.com/p4535992/foundryvtt-better-rolltables/issues/2
@@ -428,4 +433,3 @@ TODO
 - Updated Loot table examples (5e) showcasing simpler table configuration
 - New documentation page for <a href="https://github.com/p4535992/foundryvtt- better- rolltables/wiki/Loot- Tables">loot tables</a>
 - Spanish translation (thanks to HonzoNebro)
-

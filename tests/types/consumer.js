@@ -3,10 +3,10 @@
  * @module
  */
 
-/** @import { ModuleApi } from "../../.generated/types/src/scripts/api.js" */
+/** @import { BetterRollTablesApi } from "../../.generated/types/src/scripts/api.js" */
 
 /** Read diagnostics and dispatch a native query once the module is ready.
- * @param {ModuleApi} api - The registered module API.
+ * @param {BetterRollTablesApi} api - The registered module API.
  */
 export async function checkConsumer(api) {
   const ready = await api.whenReady;
@@ -23,4 +23,24 @@ export async function checkConsumer(api) {
   // @ts-expect-error Native payloads must be JSON objects or arrays.
   await socket.executeAsGM("getStatus", true);
   return { active, version };
+}
+
+/**
+ * Compile a macro against the registered gameplay API and its generated result types.
+ * @param {BetterRollTablesApi} api - API retrieved from the Foundry module record.
+ */
+export async function checkRollTableMacro(api) {
+  const ready = await api.whenReady;
+  const draw = await ready.betterTableRollV2("RollTable.example", {
+    displayChat: false,
+    rollAsTableType: "harvest",
+    dc: 15,
+  });
+  /** @type {string | null | undefined} */
+  const uuid = draw?.results[0]?.documentUuid;
+  // @ts-expect-error Roll+ expects a table document or a string reference.
+  await api.betterTableRoll(42);
+  // @ts-expect-error The displayChat option is a boolean.
+  await api.betterTableRoll("RollTable.example", { displayChat: "yes" });
+  return uuid;
 }

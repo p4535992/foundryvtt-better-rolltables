@@ -2,6 +2,7 @@ import { CONSTANTS } from "../constants/constants.js";
 import Logger from "./Logger.js";
 import { RetrieveHelpers } from "./retrieve-helpers.js";
 
+/** Find packs and resolve or create their documents. */
 export default class CompendiumsHelpers {
     /**
      * Define the allowed Document types which may be dynamically linked in chat
@@ -22,6 +23,7 @@ export default class CompendiumsHelpers {
 
     static COMPENDIUM_CACHE = {};
 
+    /** Reserved initialization hook for the compendium document cache. */
     static async initializeCompendiumCache() {
         // Hooks.on("updateItem", async (document) => {
         //     if (!document?.pack || !document?.pack.startsWith(CompendiumsHelpers.PACK_ID_ITEM)) {
@@ -43,6 +45,7 @@ export default class CompendiumsHelpers {
         // }, 250);
     }
 
+    /** Resolve the compendium from the supplied reference, loading the document when necessary. */
     static async getCompendiumAsync(packId) {
         if (!packId) {
             throw Logger.error(`No packId is been passed`);
@@ -52,6 +55,7 @@ export default class CompendiumsHelpers {
         // return game.packs.get(packId);
     }
 
+    /** Resolve the compendium from the supplied reference using the available world or pack data. */
     static async getCompendiumSync(packId) {
         if (!packId) {
             throw Logger.error(`No packId is been passed`);
@@ -61,13 +65,14 @@ export default class CompendiumsHelpers {
         // return game.packs.get(packId);
     }
 
+    /** Load matching documents from the pack and return the first match. */
     static async getDocumentCompendiumAsync(packId, options = { name: "", type: "", id: "", uuid: "" }) {
         if (!packId) {
             throw Logger.error(`No packId is been passed`);
         }
         let compendium = await RetrieveHelpers.getCompendiumCollectionAsync(packId, false, false);
         const { name, type, id, uuid } = options;
-        const document = (await compendium?.getDocuments()).find((compendiumDocument) => {
+        const document = (await compendium?.getDocuments())?.find((compendiumDocument) => {
             let isFound = true;
             if (isFound && type) {
                 isFound = compendiumDocument.type === type;
@@ -86,6 +91,7 @@ export default class CompendiumsHelpers {
         return document;
     }
 
+    /** Find an entry in the loaded pack index by name, type, ID or UUID. */
     static getDocumentCompendiumSync(packId, options = { name: "", type: "", id: "", uuid: "" }) {
         if (!packId) {
             throw Logger.error(`No packId is been passed`);
@@ -111,6 +117,7 @@ export default class CompendiumsHelpers {
         return document;
     }
 
+    /** Create the supplied documents in the target pack. */
     static async addDocumentsToCompendium(packId, documents) {
         if (!packId) {
             throw Logger.error(`No packId is been passed`);
@@ -179,6 +186,7 @@ export default class CompendiumsHelpers {
         return documentsMapAdded;
     }
 
+    /** Search the named pack for a document with matching name and type. */
     static async findSimilarDocumentInCompendiumAsync(packId, documentReference) {
         if (!packId) {
             throw Logger.error(`No packId is been passed`);
@@ -196,10 +204,12 @@ export default class CompendiumsHelpers {
         return document?._id ? pack.getDocument(document._id) : false;
     }
 
+    /** Read cached compendium data by its document UUID. */
     static getDocumentFromCache(uuid) {
-        return COMPENDIUM_CACHE[uuid] ?? false;
+        return CompendiumsHelpers.COMPENDIUM_CACHE[uuid] ?? false;
     }
 
+    /** Reuse a matching pack document or create one from the supplied data. */
     static async findOrCreateDocumentInCompendium(packId, documentData) {
         if (!packId) {
             throw Logger.error(`No packId is been passed`);
@@ -208,16 +218,17 @@ export default class CompendiumsHelpers {
         if (!compendiumToCheck) {
             compendiumToCheck = (await CompendiumsHelpers.addDocumentsToCompendium(packId, [documentData]))[0];
         }
-        COMPENDIUM_CACHE[compendiumToCheck.uuid] = documentData;
+        CompendiumsHelpers.COMPENDIUM_CACHE[compendiumToCheck.uuid] = documentData;
         return compendiumToCheck;
     }
 
+    /** Look for a match in cached documents and the pack index. */
     static findSimilarDocumentInCompendiumSync(packId, documentToFind) {
         if (!packId) {
             throw Logger.error(`No packId is been passed`);
         }
         let document =
-            Object.values(COMPENDIUM_CACHE).find((compendiumToCheck) => {
+            Object.values(CompendiumsHelpers.COMPENDIUM_CACHE).find((compendiumToCheck) => {
                 return compendiumToCheck.name === documentToFind.name && compendiumToCheck.type === documentToFind.type;
             }) ?? false;
         if (!document) {

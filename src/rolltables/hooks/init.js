@@ -15,11 +15,10 @@ import BRTActorList from "../apps/actor-list/brt-actor-list.js";
 
 /**
  * @module BetterRollTables.BetterRolltableHooks
- * @typicalname BetterRolltableHooks
  *
- * @version 1.0.0
  *
  */
+/** Connect sheet actions, compendium menus and chat cards to Foundry hooks. */
 class BetterRolltableHooks {
     // /**
     //  * Hooks on game hooks and attaches methods
@@ -32,6 +31,7 @@ class BetterRolltableHooks {
     //   Hooks.once("setup", BetterRolltableHooks.foundrySetup);
     // }
 
+    /** Expose the API and register the module's template helpers. */
     static foundrySetup(api = API) {
         game.modules.get(CONSTANTS.MODULE_ID).api = api;
         if (game.settings.get(CONSTANTS.MODULE_ID, SETTINGS.DEFAULT_ROLL_PLUS)) {
@@ -51,6 +51,7 @@ class BetterRolltableHooks {
         Object.freeze(game.modules.get(CONSTANTS.MODULE_ID).public);
     }
 
+    /** Prepare the module's integrations once the world is ready. */
     static async foundryReady() {
         // const moduleSettings = new Settings();
         // moduleSettings.registerSettings();
@@ -146,7 +147,7 @@ class BetterRolltableHooks {
         });
 
         Handlebars.registerHelper("case", function (value, options) {
-            if (value == this.switch_value) {
+            if (value === this.switch_value) {
                 return options.fn(this);
             }
         });
@@ -155,6 +156,7 @@ class BetterRolltableHooks {
         await CompendiumsHelpers.initializeCompendiumCache();
     }
 
+    /** Register sheet classes, settings and macros during Foundry initialization. */
     static foundryInit() {
         registerSettings();
 
@@ -162,7 +164,7 @@ class BetterRolltableHooks {
         Hooks.on("getRollTableContextOptions", BetterTables.enhanceRolltableContextMenu);
         Hooks.once("aipSetup", BetterRolltableHooks.onAIPSetup);
 
-        Hooks.on("getActorSheetHeaderButtons", (app, array, options) => {
+        Hooks.on("getActorSheetHeaderButtons", (app, array, _options) => {
             BRTActorList.initializeActorList(app, array);
         });
 

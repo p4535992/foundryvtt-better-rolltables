@@ -1,8 +1,11 @@
 import Logger from "../../lib/Logger.js";
 
+/** Request Chartopia results for display in Foundry chat. */
 export class BRTChartopiaHelpers {
-    static populateLocalRolltableFromChartopiaResults(chartopiaId, options) {}
+    /** Reserved legacy entry point for importing Chartopia results. */
+    static populateLocalRolltableFromChartopiaResults(_chartopiaId, _options) {}
 
+    /** Request a roll from Chartopia and post its results to chat. */
     static rollRemoteRolltableFromChartopia(chartopiaId, options) {
         const API_ROOT = "https://chartopia.d12dev.com";
         const mult = options.multiple;
@@ -18,14 +21,14 @@ export class BRTChartopiaHelpers {
             body: JSON.stringify({ mult: mult }),
         })
             .then((response) => {
-                if (response.status == 403) {
+                if (response.status === 403) {
                     Logger.error("Chartopia | Chart is inaccessible", true);
-                } else if (response.status == 404) {
+                } else if (response.status === 404) {
                     Logger.error("Chartopia | Chart does not exist", true);
-                } else if (response.status == 429) {
-                    result = "Chartopia | Too many rolls in a short space of time.";
-                } else if (response.status == 201) {
-                    var resultStr = "";
+                } else if (response.status === 429) {
+                    Logger.warn("Chartopia | Too many rolls in a short space of time.", true);
+                } else if (response.status === 201) {
+                    let resultStr = "";
                     response.json().then((data) => {
                         Logger.info("Chartopia | results:", false, data.results);
                         data.results.forEach(function (result) {
@@ -33,9 +36,9 @@ export class BRTChartopiaHelpers {
                             // var resultAsMarkdown = marked.parse(result, { gfm: true, breaks: true });
                             let resultAsMarkdown = result;
                             // Success!
-                            let whisper = !!gmOnly
-                                ? game.users.filter((u) => u.isGM).map((u) => u.data._id)
-                                : Array.from("");
+                            let whisper = options.gmOnly
+                                ? game.users.filter((u) => u.isGM).map((u) => u.id)
+                                : [];
                             let chatData = {
                                 user: game.userId,
                                 speaker: ChatMessage.getSpeaker(),

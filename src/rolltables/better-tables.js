@@ -1,9 +1,11 @@
+/** @import { ChatMessage, DocumentReference, RollTable, TableResult, TokenDocument, UUID } from "./types.js" */
+
 import { LootChatCard } from "./tables/loot/loot-chat-card.js";
 import { BetterResults } from "./core/brt-table-results.js";
 import { BRTUtils } from "./core/utils.js";
 import API from "./API.js";
 import { CONSTANTS } from "./constants/constants.js";
-import { isEmptyObject, isRealBoolean, isRealBooleanOrElseNull } from "./lib/lib.js";
+import { isRealBoolean } from "./lib/lib.js";
 import { HarvestChatCard } from "./tables/harvest/harvest-chat-card.js";
 import { StoryChatCard } from "./tables/story/story-chat-card.js";
 import { BetterChatCard } from "./tables/better/brt-chat-card.js";
@@ -11,6 +13,7 @@ import { BetterRollTable } from "./core/brt-table.js";
 import Logger from "./lib/Logger.js";
 import { RetrieveHelpers } from "./lib/retrieve-helpers.js";
 
+/** Provide the legacy macro facade and coordinate Roll+ draws. */
 export class BetterTables {
     constructor() {
         // this._spellCache = undefined;
@@ -25,6 +28,7 @@ export class BetterTables {
     // }
 
     /**
+     * Resolve the loot table and prepare its item and currency rewards.
      *
      * @param {*} tableEntity
      */
@@ -37,21 +41,24 @@ export class BetterTables {
      *
      * @param {RollTable} tableEntity
      * @param {TokenDocument} token
-     * @param {options} object
+     * @param {object} [options]
      * @returns
      */
     async addLootToSelectedToken(tableEntity, token = null, options = {}) {
         return await API.addLootToSelectedToken(tableEntity, token, options);
     }
 
+    /** Draw the loot table and display its rewards in chat. */
     async generateChatLoot(tableEntity, options = {}) {
         return await API.generateChatLoot(tableEntity, options);
     }
 
+    /** Generate both the player-visible and GM-only story text. */
     async getStoryResults(tableEntity) {
         return await API.getStoryResults(tableEntity);
     }
 
+    /** Publish the player and GM versions of a generated story. */
     async generateChatStory(tableEntity) {
         return await API.generateChatStory(tableEntity);
     }
@@ -196,7 +203,8 @@ export class BetterTables {
      *
      * @param {string} tableName the name of the table entity that will be created
      * @param {string} compendiumName the name of the compendium to use for the table generation
-     * @param {function(Document)} weightPredicate a function that returns a weight (number) that will be used
+     * @param {object} [options] Table creation options.
+     * @param {(entry: DocumentReference) => number} [options.weightPredicate] A function that returns a weight (number) that will be used
      * for the tableResult weight for that given entity. returning 0 will exclude the entity from appearing in the table
      *
      * @deprecated use api.createRolltableFromCompendium instead
@@ -229,6 +237,7 @@ export class BetterTables {
     //   }
     // }
 
+    /** Build the document link used by the legacy macro interface. */
     createLink(item) {
         if (!item) {
             return undefined;
@@ -260,6 +269,7 @@ export class BetterTables {
     /* =================================== */
 
     /**
+     * Add BRT conversion and draw actions to the compendium menu.
      *
      * @param {HTMLElement} html
      * @param {Array} options
@@ -308,6 +318,7 @@ export class BetterTables {
         });
     }
 
+    /** Run the draw action for a roll table directory entry. */
     static async menuCallBackRollTable(rolltableId) {
         const table = game.tables.get(rolltableId);
         if (!table?.testUserPermission(game.user, "OBSERVER")) return;
@@ -328,6 +339,7 @@ export class BetterTables {
         API.rollCompendiumAsRolltable(compendium);
     }
 
+    /** Set up BRT controls when a chat message is rendered. */
     static async _renderMessage(message) {
         const dataMessageLoot =
             foundry.utils.getProperty(message, `flags.${CONSTANTS.MODULE_ID}.${CONSTANTS.FLAGS.LOOT}`) || {};
@@ -359,6 +371,7 @@ export class BetterTables {
     }
 
     /**
+     * Run the draw action for a compendium directory entry.
      *
      * @param {String} compendium ID of the compendium to roll
      */
@@ -416,12 +429,14 @@ export class BetterTables {
         return chatData;
     }
 
+    /** Toggle the currency distribution controls on the chat card. */
     static async _toggleCurrenciesShareSection(message, html) {
         const section = html[0].querySelector(`section.${CONSTANTS.MODULE_ID}-share-currencies`);
         section.classList.toggle(`${CONSTANTS.MODULE_ID}-hidden`);
         // await BetterTables.updateChatMessage(message, html, {"force":true});
     }
 
+    /** Bind BRT actions to the rendered chat card. */
     static async _addButtonsToMessage(message, html) {
         const tableDrawNode = $(html).find(".table-draw");
         const id = $(tableDrawNode).data("id");
@@ -543,13 +558,13 @@ export class BetterTables {
         await BetterTables.updateChatMessage(message, newMessage);
     }
 
+    /** Attach roll controls to supported document links. */
     static async _addRollButtonsToEntityLink(html) {
         if (game.settings.get(CONSTANTS.MODULE_ID, CONSTANTS.ROLL_TABLE_FROM_JOURNAL)) {
             // handling rolltables imported in campaign
             $(html)
                 .find("a.content-link[data-entity='RollTable']")
                 .each(async (index, link) => {
-                    const id = $(link).data("id");
                     const uuid = $(link).data("uuid");
                     const rolltable = await RetrieveHelpers.getRollTableAsync(uuid);
                     if (rolltable) {
@@ -692,7 +707,8 @@ export class BetterTables {
         }
     }
 
-    static async checkRenderDefaultRollTableConfig(rollTableConfig, html, rollTable) {
+    /** Apply the configured behavior when the default roll table sheet opens. */
+    static async checkRenderDefaultRollTableConfig(rollTableConfig, _html, _rollTable) {
         if (rollTableConfig.object.sheet.template !== "templates/sheets/roll-table-config.html") {
             /*
       if (rollTableConfig.isEditable) {

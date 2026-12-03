@@ -1,26 +1,25 @@
-import { RollTableToActorHelpers } from "../../apps/rolltable-to-actor/rolltable-to-actor-helpers.js";
+/** @import { Actor, RollTable, TableResult, Token, TokenDocument } from "../../types.js" */
+
 import { CONSTANTS } from "../../constants/constants.js";
-import { BRTBetterHelpers } from "../better/brt-helper.js";
 import { BetterResults } from "../../core/brt-table-results.js";
 import { LootChatCard } from "./loot-chat-card.js";
-import { BRTUtils } from "../../core/utils.js";
 import { BetterRollTable } from "../../core/brt-table.js";
-import SETTINGS from "../../constants/settings.js";
 import Logger from "../../lib/Logger.js";
 import ItemPilesHelpers from "../../lib/item-piles-helpers.js";
 import { isRealBoolean } from "../../lib/lib.js";
 
+/** Draw loot tables and deliver their items and currencies. */
 export class BRTLootHelpers {
     /**
      * Roll a table an add the resulting loot to a given token.
      *
      * @param {RollTable} tableEntity
      * @param {TokenDocument} token
-     * @param {options} object
+     * @param {object} [options]
      * @returns
      */
     static async addLootToSelectedToken(tableEntity, token = null, options = {}) {
-        let tokenstack = [];
+        let tokenstack;
         if (null == token && canvas.tokens.controlled.length === 0) {
             return Logger.error("Please select a token first", true);
         } else {
@@ -76,6 +75,7 @@ export class BRTLootHelpers {
     }
 
     /**
+     * Resolve the loot table and prepare its item and currency rewards.
      *
      * @param {*} tableEntity
      */
@@ -119,6 +119,7 @@ export class BRTLootHelpers {
         // }
     }
 
+    /** Draw the loot table and display its rewards in chat. */
     static async generateChatLoot(tableEntity, options = {}) {
         const brtTable = new BetterRollTable(tableEntity, options);
         await brtTable.initialize();
@@ -187,6 +188,7 @@ export class BRTLootHelpers {
     //   }
     // }
 
+    /** Find the configured recipient actor or create one for the table. */
     static async createActor(table, overrideName = undefined) {
         const actorName = overrideName || table.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.LOOT_ACTOR_NAME_KEY);
         let actor = game.actors.getName(actorName);

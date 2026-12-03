@@ -1,5 +1,5 @@
-import API from "../../API.js";
-import { BetterTables } from "../../better-tables.js";
+/** @import { Actor, Item, ItemData, RollTable, TableResult, Token } from "../../types.js" */
+
 import { CONSTANTS } from "../../constants/constants.js";
 import SETTINGS from "../../constants/settings.js";
 import { BRTBetterHelpers } from "../../tables/better/brt-helper.js";
@@ -8,6 +8,7 @@ import Logger from "../../lib/Logger.js";
 import ItemPilesHelpers from "../../lib/item-piles-helpers.js";
 import { isEmptyObject } from "../../lib/lib.js";
 
+/** Convert drawn rows into inventory items for a target actor. */
 export class RollTableToActorHelpers {
     /**
      *
@@ -29,6 +30,7 @@ export class RollTableToActorHelpers {
         return itemsData;
     }
 
+    /** Prepare inventory data for a Harvester table result. */
     static async retrieveItemsDataFromRollTableResultSpecialHarvester(table, options = {}) {
         let itemsData = await ItemPilesHelpers.retrieveItemsDataFromRollTable(table, options);
         /*
@@ -43,6 +45,7 @@ export class RollTableToActorHelpers {
         return itemsData;
     }
 
+    /** Add items selected by the roll table to the target actor. */
     static async addRollTableItemsToActor(table, actor, options = {}) {
         const itemsData = await ItemPilesHelpers.populateActorOrTokenViaTable(actor, table, {
             targetActor: actor,
@@ -93,12 +96,12 @@ export class RollTableToActorHelpers {
      * @deprecated to remove we use item piles now
      * @param {Token} token
      * @param {TableResult[]} results
-     * @param {boolean} stackSame
-     * @param {boolean} isTokenActor - is the token already the token actor?
-     * @param {number} customLimit
+     * @param {boolean} _stackSame
+     * @param {boolean} _isTokenActor - is the token already the token actor?
+     * @param {number} _customLimit
      * @return {void} array of item data
      */
-    static async addResultsToControlledTokens(token, results, stackSame = true, isTokenActor = false, customLimit = 0) {
+    static async addResultsToControlledTokens(token, results, _stackSame = true, _isTokenActor = false, _customLimit = 0) {
         // Grab the items
         let itemsData = await RollTableToActorHelpers.resultsToItemsData(results);
         if (itemsData.length === 0) {
@@ -239,7 +242,7 @@ export class RollTableToActorHelpers {
         //     return null;
         // }
 
-        let itemTmp = null;
+        let itemTmp;
         let customName = foundry.utils.getProperty(
             r,
             `flags.${CONSTANTS.MODULE_ID}.${CONSTANTS.FLAGS.GENERIC_RESULT_CUSTOM_NAME}`,
@@ -370,7 +373,7 @@ export class RollTableToActorHelpers {
      * @param itemsData
      * @return {*[]|*}
      */
-    static _preStackItemsImpl(itemsData, ignoreQuantity = false, ignorePrice = false, ignoreWeight = false) {
+    static _preStackItemsImpl(itemsData, ignoreQuantity = false, ignorePrice = false, _ignoreWeight = false) {
         const stackAttribute = game.itempiles.API.ITEM_QUANTITY_ATTRIBUTE; // game.settings.get(CONSTANTS.MODULE_ID, SETTINGS.QUANTITY_PROPERTY_PATH);
         const priceAttribute = game.itempiles.API.ITEM_PRICE_ATTRIBUTE; // game.settings.get(CONSTANTS.MODULE_ID, SETTINGS.PRICE_PROPERTY_PATH);
         // const weightAttribute = game.settings.get(CONSTANTS.MODULE_ID, SETTINGS.WEIGHT_PROPERTY_PATH);
@@ -471,6 +474,7 @@ export class RollTableToActorHelpers {
         return items;
     }
 
+    /** Compare an actor item and a table item for stacking. */
     static itemMatches(charItem, tableItem) {
         if (charItem.name !== tableItem.name) {
             return false;
@@ -478,8 +482,8 @@ export class RollTableToActorHelpers {
 
         const matchAttributesBlacklist = game.settings.get(CONSTANTS.MODULE_ID, SETTINGS.MATCH_ATTRIBUTES_BLACKLIST);
 
-        const flattenChar = flattenObject(charItem.system);
-        const flattenTable = flattenObject(tableItem.system);
+        const flattenChar = foundry.utils.flattenObject(charItem.system);
+        const flattenTable = foundry.utils.flattenObject(tableItem.system);
 
         for (const k of Object.keys(tableItem)) {
             if (flattenChar[k] == null || flattenTable[k] == null) {

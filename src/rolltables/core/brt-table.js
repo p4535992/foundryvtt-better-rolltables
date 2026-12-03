@@ -1,3 +1,5 @@
+/** @import { Folder, Roll, RollTable, RollTableDraw, TableResult } from "../types.js" */
+
 import { drawObserverRow } from "../observer-draw.js";
 import { NATIVE_TABLE_DRAW } from "../default-roll-plus.js";
 import { CONSTANTS } from "../constants/constants.js";
@@ -32,9 +34,11 @@ function percentageBound(value, fallback) {
     return Number.isFinite(value) ? value : fallback;
 }
 
+/** Execute a draw with the table's configured BRT rules. */
 export class BetterRollTable {
     // extends RollTable {
 
+    /** Read the effective visibility mode for this draw. */
     get rollMode() {
         return this.options.rollMode;
     }
@@ -60,6 +64,7 @@ export class BetterRollTable {
         this.options.rollAsTableType = this.rollAsTableType;
     }
 
+    /** Resolve the draw options and reset per-draw state. */
     async initialize(amountRolls = null) {
         let optionsTmp = await BRTUtils.updateOptions(this.table, this.options, amountRolls);
         this.options = foundry.utils.mergeObject(
@@ -110,6 +115,7 @@ export class BetterRollTable {
      * @param {Roll} [options.roll]                 An optional Roll instance which produced the drawn results
      * @param {Object} [options.messageData={}]     Additional data which customizes the created messages
      * @param {Object} [options.messageOptions={}]  Additional options which customize the created messages
+     * @param {Roll[]} [options.additionalRolls] Extra evaluated dice to include in the message.
      */
     async toMessage(results, { roll = null, messageData = {}, messageOptions = {}, additionalRolls = [] } = {}) {
         const speaker = ChatMessage.getSpeaker();
@@ -209,7 +215,7 @@ export class BetterRollTable {
      * @param {TableResult[]} [options.results]       One or more table results which have been drawn
      * @param {boolean} [options.displayChat=true]    Whether to automatically display the results in chat
      * @param {string} [options.rollMode]             The chat roll mode to use when displaying the result
-     * @returns {Promise<{RollTableDraw}>}  A Promise which resolves to an object containing the executed roll and the
+     * @returns {Promise<RollTableDraw>}  A Promise which resolves to an object containing the executed roll and the
      *                                      produced results.
      */
     async draw({ roll, recursive = true, results = [], displayChat = true, rollMode } = {}) {
@@ -284,7 +290,8 @@ export class BetterRollTable {
      * @param {boolean} [options.recursive=true]      Allow drawing recursively from inner RollTable results
      * @param {boolean} [options.displayChat=true]    Automatically display the drawn results in chat? Default is true
      * @param {string} [options.rollMode]             Customize the roll mode used to display the drawn results
-     * @returns {Promise<{RollTableDraw}>}  The drawn results
+     * @param {number} [options._depth] Nested table depth.
+     * @returns {Promise<RollTableDraw>}  The drawn results
      */
     async drawMany(number, { roll = null, recursive = true, displayChat = false, rollMode = null, _depth = 0 } = {}) {
         const observerDraw = !this.table.replacement && !this.table.pack && !this.table.isOwner;
@@ -434,6 +441,7 @@ export class BetterRollTable {
      * @param {Roll} [options.roll]                   An alternative dice Roll to use instead of the default table formula
      * @param {boolean} [options.recursive=true]   If a RollTable document is drawn as a result, recursively roll it
      * @param {number} [options._depth]            An internal flag used to track recursion depth
+     * @param {boolean} [options.allowTableUpdates] Allow updating drawn rows.
      * @returns {Promise<RollTableDraw>}  The Roll and results drawn by that Roll
      *
      * @example Draw results using the default table formula
@@ -634,6 +642,7 @@ export class BetterRollTable {
 
     /* -------------------------------------------- */
 
+    /** Check whether the result is eligible for the current draw. */
     isResultAvailable(row) {
         return !row.drawn && !this.previewDrawn?.has(row.id);
     }
@@ -650,7 +659,7 @@ export class BetterRollTable {
 
         //  let resultsUpdate = this.table.results.filter((r) => !r.drawn && Number.between(value, ...r.range));
         // START PATCH USE PERCENTAGE
-        let resultsUpdate = [];
+        let resultsUpdate;
         if (this.options.usePercentage) {
             resultsUpdate = this.table.results.filter((r) => {
                 const flags = r.flags?.[CONSTANTS.MODULE_ID] ?? {};
@@ -848,8 +857,9 @@ export class BetterRollTable {
     }
 
     /**
+     * Publish the drawn results using the table's chat visibility.
      *
-     * @param {array} results
+     * @param {Array} results
      */
     async createChatCard(results, rollMode = null, { additionalRolls = [] } = {}) {
         let msgData = { roll: this.mainRoll, messageData: {}, additionalRolls };
@@ -860,13 +870,14 @@ export class BetterRollTable {
 
     /**
      * Draw multiple results from a RollTable, constructing a final synthetic Roll as a dice pool of inner rolls.
-     * @param {amount} amount               The number of results to draw
+     * @param {number} amount               The number of results to draw
      * @param {object} [options={}]         Optional arguments which customize the draw
      * @param {Roll} [options.roll]                   An optional pre-configured Roll instance which defines the dice roll to use
      * @param {boolean} [options.recursive=true]      Allow drawing recursively from inner RollTable results
      * @param {boolean} [options.displayChat=false]    Automatically display the drawn results in chat? Default is false for brt (is true on standard)
      * @param {number} [options._depth]  The rolls amount value
      *
+     * @param {Roll[]} [options.additionalRolls] Accumulator for quantity dice.
      * @returns {Promise<RollTableDraw>}  The Roll and results drawn by that Roll
      */
     async rollManyOnTable(amount, { roll = null, recursive = true, _depth = 0, additionalRolls = null } = {}, rolls = null) {

@@ -1,8 +1,9 @@
 import { BRTUtils } from "../../core/utils.js";
 import { StoryBuilder } from "./story-builder.js";
-import { StoryChatCard } from "./story-chat-card.js";
 
+/** Build player and GM story text from table results. */
 export class BRTStoryHelpers {
+    /** Generate both the player-visible and GM-only story text. */
     static async getStoryResults(tableEntity) {
         const storyBuilder = new StoryBuilder(tableEntity);
         await storyBuilder.drawStory();
@@ -11,6 +12,7 @@ export class BRTStoryHelpers {
         return { storyHtml, storyGMHtml };
     }
 
+    /** Publish the player and GM versions of a generated story. */
     static async generateChatStory(tableEntity) {
         const storyBuilder = new StoryBuilder(tableEntity);
         await storyBuilder.drawStory();
@@ -23,6 +25,7 @@ export class BRTStoryHelpers {
         this.createChatCardByText(tableEntity, storyGMHtml, { gmOnly: true });
     }
 
+    /** Return the generated story HTML visible to players. */
     static async generateContentHtmlStory(tableEntity) {
         const storyBuilder = new StoryBuilder(tableEntity);
         await storyBuilder.drawStory();
@@ -30,6 +33,7 @@ export class BRTStoryHelpers {
         return storyHtml;
     }
 
+    /** Return the generated story HTML intended for the GM. */
     static async generateContentGMHtmlStory(tableEntity) {
         const storyBuilder = new StoryBuilder(tableEntity);
         await storyBuilder.drawStory();

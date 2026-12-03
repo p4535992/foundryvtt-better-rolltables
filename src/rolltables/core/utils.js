@@ -1,11 +1,14 @@
+/** @import { Item, Roll, RollTable, TableResult, UUID } from "../types.js" */
+
 import { BRTBetterHelpers } from "../tables/better/brt-helper.js";
 import { CONSTANTS } from "../constants/constants.js";
 import { getRollMode, isRealBoolean, isRealBooleanOrElseNull, isRealNumber, parseAsArray } from "../lib/lib.js";
-import SETTINGS from "../constants/settings.js";
 import Logger from "../lib/Logger.js";
 import { RetrieveHelpers } from "../lib/retrieve-helpers.js";
 
+/** Read BRT flags and translate them into draw and chat options. */
 export class BRTUtils {
+    /** Apply the selected roll mode and its chat recipients. */
     static addRollModeToChatData(chatData, rollMode) {
         rollMode = rollMode ?? game.settings.get("core", "rollMode");
         if (
@@ -19,7 +22,7 @@ export class BRTUtils {
         switch (rollMode) {
             case "blindroll":
                 chatData.blind = true;
-            // no break needed, if so please change this comment ?
+            // Falls through to address the GM recipients.
 
             case "gmroll":
                 chatData.whisper = game.users.filter(user => user.isGM).map(user => user.id);
@@ -68,11 +71,13 @@ export class BRTUtils {
         }
     }
 
+    /** Load the document with the requested ID from a named pack. */
     static async findInCompendiumById(compendiumName, entityId) {
         const myPack = await RetrieveHelpers.getCompendiumCollectionAsync(compendiumName, false, false);
         return await myPack?.getDocument(entityId);
     }
 
+    /** Split the final entry name or ID from its compendium prefix. */
     static separateIdComendiumName(stringWithComendium) {
         const split = stringWithComendium.split(".");
         const nameOrId = split.pop().trim();
@@ -122,6 +127,7 @@ export class BRTUtils {
         return pack.getDocument(randomItem._id);
     }
 
+    /** Select the result icon for a Foundry document type. */
     static getIconByEntityType(entityType) {
         switch (entityType) {
             case "RollTable":
@@ -169,7 +175,7 @@ export class BRTUtils {
             options = {};
         }
 
-        let rollsAmount = undefined;
+        let rollsAmount;
         if (options?.rollsAmount) {
             if (isRealNumber(options?.rollsAmount)) {
                 rollsAmount = options?.rollsAmount;
@@ -364,7 +370,7 @@ export class BRTUtils {
             // we will scale down the font size if an item name is too long
             const fontSize = Math.max(60, 100 - Math.max(0, (itemEntity.name || itemEntity.text).length - 27) * 2);
 
-            let type = undefined;
+            let type;
             if (itemEntity.isText) {
                 type = CONST.TABLE_RESULT_TYPES.TEXT;
             } else if (itemEntity.pack) {
@@ -398,18 +404,22 @@ export class BRTUtils {
         return itemsData;
     }
 
+    /** Check whether a result contains plain text. */
     static isTableResultText(result) {
         return result?.type === CONST.TABLE_RESULT_TYPES.TEXT;
     }
 
+    /** Check whether a result references a document. */
     static isTableResultDocument(result) {
         return result?.type === CONST.TABLE_RESULT_TYPES.DOCUMENT;
     }
 
+    /** Check whether a result uses the compendium result type. */
     static isTableResultCompendium(result) {
         return result?.type === CONST.TABLE_RESULT_TYPES.COMPENDIUM;
     }
 
+    /** Read the table's BRT mode and apply the requested fallback. */
     static retrieveBRTType(tableEntity, rollAsTableType = null, returnFlag = false) {
         let brtTypeToCheck = rollAsTableType
             ? rollAsTableType
@@ -426,6 +436,7 @@ export class BRTUtils {
         return brtTypeToCheck;
     }
 
+    /** Read the configured number of draws for this table type. */
     static retrieveBRTRollAmount(tableEntity, rollAmount = null) {
         let brtRollAmountToCheck = rollAmount
             ? rollAmount
@@ -440,7 +451,7 @@ export class BRTUtils {
     }
 
     /**
-     * @href https://github.com/krbz999/simple-loot-list/blob/main/module/module.mjs
+     * @see https://github.com/krbz999/simple-loot-list/blob/main/module/module.mjs
      * @param {RollTable|string|UUID} tableEntity
      * @returns {Promise<Item[]>}
      */

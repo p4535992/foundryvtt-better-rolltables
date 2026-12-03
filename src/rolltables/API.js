@@ -1,3 +1,5 @@
+/** @import { Actor, DocumentReference, Item, ItemData, RollOptions, RollTable, TableResult, Token, TokenDocument, UUID } from "./types.js" */
+
 import { CompendiumToRollTableHelpers } from "./apps/compendium-to-rolltable/compendium-to-rollTable-helpers.js";
 import { RollFromCompendiumAsRollTableHelpers } from "./apps/roll-from-compendium-as-rolltable/roll-from-compendium-as-rolltable-helpers.js";
 import { BRTLootHelpers } from "./tables/loot/loot-helpers.js";
@@ -11,7 +13,7 @@ import { BetterResults } from "./core/brt-table-results.js";
 import { LootChatCard } from "./tables/loot/loot-chat-card.js";
 import { HarvestChatCard } from "./tables/harvest/harvest-chat-card.js";
 import { StoryChatCard } from "./tables/story/story-chat-card.js";
-import { isRealBoolean, parseAsArray } from "./lib/lib.js";
+import { parseAsArray } from "./lib/lib.js";
 import { BetterRollTable } from "./core/brt-table.js";
 import Logger from "./lib/Logger.js";
 import ItemPilesHelpers from "./lib/item-piles-helpers.js";
@@ -20,7 +22,8 @@ import { BRTUtils } from "./core/utils.js";
 import BRTActorList from "./apps/actor-list/brt-actor-list.js";
 
 /**
- * Create a new API class and export it as default
+ * Gameplay methods exposed to Foundry macros and other modules.
+ * @public
  */
 const API = {
     /**
@@ -39,7 +42,7 @@ const API = {
     /**
      * @deprecated remains for retro compatibility for anyone used this ?
      * @param {RollTable} tableEntity rolltable to generate content from
-     * @returns {Promise<{flavor: *, sound: string, user: *, content: *}>}
+     * @returns {Promise<{itemsData: TableResult[]} | undefined>}
      */
     async rollOld(tableEntity, options = {}) {
         if (!tableEntity) {
@@ -51,9 +54,11 @@ const API = {
     },
 
     /**
-     * @deprecated remains for retro compatibility with Item Piles
-     * @param {RollTable|string|UUID} tableEntity rolltable to generate content from
-     * @returns {Promise<{flavor: *, sound: string, user: *, content: *}>}
+     * Roll a table for an Item Piles integration.
+     * @deprecated Use betterTableRoll for new macros.
+     * @param {RollTable|string} tableEntity Table document, ID, UUID or name.
+     * @param {RollOptions} [options] Options for this draw.
+     * @returns {Promise<{itemsData: TableResult[]} | undefined>}
      */
     async roll(tableEntity, options = {}) {
         if (!tableEntity) {
@@ -67,9 +72,6 @@ const API = {
 
         const results = resultBrt?.results;
 
-        let rollMode = options?.rollMode || brtTable.rollMode || null;
-        let roll = options?.roll || brtTable.mainRoll || null;
-
         const br = new BetterResults(table, results, options?.stackResultsWithBRTLogic);
         const betterResults = await br.buildResults();
 
@@ -81,21 +83,8 @@ const API = {
     /**
      *
      * @param {RollTable|string|UUID} tableEntity
-     * @param {Object} options
-     * @param {Roll|string} [options.roll] An optional pre-configured Roll instance which defines the dice roll to use
-     * @param {boolean} [options.recursive=true] Allow drawing recursively from inner RollTable results
-     * @param {boolean} [options.displayChat=true] Whether to automatically display the results in chat
-     * @param {('blindroll'|'gmroll'|'selfroll')} [options.rollMode=null] The chat roll mode to use when displaying the result
-     * @param {string|number} [options.rollsAmount=1]  The rolls amount value
-     * @param {string|number} [options.dc=null]  The dc value
-     * @param {string} [options.skill=null]  The skill denomination. If there is a "," in the skill string. , it will be treated as an array of skills for example "nat,arc" implies that the roll result will be compared as both a nat (nat) and arcane (arc) roll
-     * @param {boolean} [options.distinct=false] if checked the same result is not selected more than once indifferently from the number of 'Amount Roll'
-     * @param {boolean} [options.distinctKeepRolling=false] if 'Distinct result' is checked and 'Amount Rolls' > of the numbers of the result, keep rolling as a normal 'Roll +' behavior
-     * @param {boolean} [options.usePercentage=false] Use the % mechanism instead of the default formula+range behavior
-     * @param {boolean} [options.stackResultsWithBRTLogic=false] if enabled the table results are stacked with the BRT logic like the module item-piles a new 'quantity' property is been added to the table result data to check how much the single result is been stacked
-     * @param {('none'|'better'|'loot'|'harvest'|'story')} [options.rollAsTableType=null] Roll the rolltable as a specific BRT Roll Table type. Very useful for not duplicate the same rolltable for different usage. If not set the current BRT Roll Table types is used as usual.
-     * @param {boolean} [options.rollAsTableTypeAllTheTables] This setting make sense only when you use the parameter 'rollAsTableType'. If true it will treat all the inner tables (or child tables if you prefer) with the same type used on 'rollAsTableType'. Bu default is false.
-     * @returns {Promise<TableResult[]>}
+     * @param {RollOptions} [options] Options for this draw.
+     * @returns {Promise<TableResult[] | undefined>}
      */
     async betterTableRoll(tableEntity, options = {}) {
         if (!tableEntity) {
@@ -109,21 +98,8 @@ const API = {
     /**
      *
      * @param {RollTable|string|UUID} tableEntity
-     * @param {Object} options
-     * @param {Roll|string} [options.roll] An optional pre-configured Roll instance which defines the dice roll to use
-     * @param {boolean} [options.recursive=true] Allow drawing recursively from inner RollTable results
-     * @param {boolean} [options.displayChat=true] Whether to automatically display the results in chat
-     * @param {('blindroll'|'gmroll'|'selfroll')} [options.rollMode=null] The chat roll mode to use when displaying the result
-     * @param {string|number} [options.rollsAmount=1]  The rolls amount value
-     * @param {string|number} [options.dc=null]  The dc value
-     * @param {string} [options.skill=null]  The skill denomination. If there is a "," in the skill string. , it will be treated as an array of skills for example "nat,arc" implies that the roll result will be compared as both a nat (nat) and arcane (arc) roll
-     * @param {boolean} [options.distinct=false] if checked the same result is not selected more than once indifferently from the number of 'Amount Roll'
-     * @param {boolean} [options.distinctKeepRolling=false] if 'Distinct result' is checked and 'Amount Rolls' > of the numbers of the result, keep rolling as a normal 'Roll +' behavior
-     * @param {boolean} [options.usePercentage=false] Use the % mechanism instead of the default formula+range behavior
-     * @param {boolean} [options.stackResultsWithBRTLogic=false] if enabled the table results are stacked with the BRT logic like the module item-piles a new 'quantity' property is been added to the table result data to check how much the single result is been stacked
-     * @param {('none'|'better'|'loot'|'harvest'|'story')} [options.rollAsTableType=null] Roll the rolltable as a specific BRT Roll Table type. Very useful for not duplicate the same rolltable for different usage. If not set the current BRT Roll Table types is used as usual.
-     * @param {boolean} [options.rollAsTableTypeAllTheTables] This setting make sense only when you use the parameter 'rollAsTableType'. If true it will treat all the inner tables (or child tables if you prefer) with the same type used on 'rollAsTableType'. Bu default is false.
-     * @returns {Promise<{results:TableResult[],currenciesData:Record<string,number>}>}
+     * @param {RollOptions} [options] Options for this draw.
+     * @returns {Promise<{results:TableResult[], currenciesData: Record<string,number> | undefined} | undefined>}
      */
     async betterTableRollV2(tableEntity, options = {}) {
         if (!tableEntity) {
@@ -141,7 +117,7 @@ const API = {
     /**
      *
      * @param {String} compendium ID of the compendium to roll
-     * @returns {Promise<{flavor: string; sound: string; user: object; content: object;} | undefined}
+     * @returns {Promise<object | undefined>}
      */
     async rollCompendiumAsRolltable(compendium = null, hideChatMessage) {
         if (!compendium) {
@@ -152,19 +128,18 @@ const API = {
     },
 
     /**
-     * @module BetterRolltables.API.createRolltableFromCompendium
      *
-     * @description Create a new RollTable by extracting entries from a compendium.
+     * Create a new RollTable by extracting entries from a compendium.
      *
-     * @version 1.0.1
      * @since 1.8.7
      *
      * @param {string} compendiumName the name of the compendium to use for the table generation
      * @param {string} tableName the name of the table entity that will be created
-     * @param {function(Document)} weightPredicate a function that returns a weight (number) that will be used
+     * @param {object} [options] Table creation options.
+     * @param {(entry: DocumentReference) => number} [options.weightPredicate] A function that returns a weight (number) that will be used
      * for the tableResult weight for that given entity. returning 0 will exclude the entity from appearing in the table
      *
-     * @returns {Promise<Document>} the table entity that was created
+     * @returns {Promise<RollTable | undefined>} the table entity that was created
      */
     async createRolltableFromCompendium(
         compendiumName,
@@ -183,13 +158,14 @@ const API = {
     },
 
     /**
-     * @description Create a new RollTable by extracting entries from a compendium.
+     * Create a new RollTable by extracting entries from a compendium.
      * @param {string} compendiumName the name of the compendium to use for the table generation
      * @param {string} tableName the name of the table entity that will be created
-     * @param {function(Document)} weightPredicate a function that returns a weight (number) that will be used
+     * @param {object} [options] Table creation options.
+     * @param {(entry: DocumentReference) => number} [options.weightPredicate] A function that returns a weight (number) that will be used
      * for the tableResult weight for that given entity. returning 0 will exclude the entity from appearing in the table
      *
-     * @returns {Promise<Document>} the table entity that was created
+     * @returns {Promise<RollTable | undefined>} the table entity that was created
      */
     async createTableFromCompendium(
         compendiumName,
@@ -216,20 +192,7 @@ const API = {
      *
      * @param {RollTable} tableEntity
      * @param {TokenDocument} token
-     * @param {Object} options
-     * @param {Roll|string} [options.roll] An optional pre-configured Roll instance which defines the dice roll to use
-     * @param {boolean} [options.recursive=true] Allow drawing recursively from inner RollTable results
-     * @param {boolean} [options.displayChat=true] Whether to automatically display the results in chat
-     * @param {('blindroll'|'gmroll'|'selfroll')} [options.rollMode=null] The chat roll mode to use when displaying the result
-     * @param {string|number} [options.rollsAmount=1]  The rolls amount value
-     * @param {string|number} [options.dc=null]  The dc value
-     * @param {string} [options.skill=null]  The skill denomination. If there is a "," in the skill string. , it will be treated as an array of skills for example "nat,arc" implies that the roll result will be compared as both a nat (nat) and arcane (arc) roll
-     * @param {boolean} [options.distinct=false] if checked the same result is not selected more than once indifferently from the number of 'Amount Roll'
-     * @param {boolean} [options.distinctKeepRolling=false] if 'Distinct result' is checked and 'Amount Rolls' > of the numbers of the result, keep rolling as a normal 'Roll +' behavior
-     * @param {boolean} [options.usePercentage=false] Use the % mechanism instead of the default formula+range behavior
-     * @param {boolean} [options.stackResultsWithBRTLogic=false] if enabled the table results are stacked with the BRT logic like the module item-piles a new 'quantity' property is been added to the table result data to check how much the single result is been stacked
-     * @param {('none'|'better'|'loot'|'harvest'|'story')} [options.rollAsTableType=null] Roll the rolltable as a specific BRT Roll Table type. Very useful for not duplicate the same rolltable for different usage. If not set the current BRT Roll Table types is used as usual.
-     * @param {boolean} [options.rollAsTableTypeAllTheTables] This setting make sense only when you use the parameter 'rollAsTableType'. If true it will treat all the inner tables (or child tables if you prefer) with the same type used on 'rollAsTableType'. Bu default is false.
+     * @param {RollOptions} [options] Options for this draw.
      * @returns {Promise<void>}
      */
     async addLootToSelectedToken(tableEntity, token = null, options = {}) {
@@ -243,20 +206,7 @@ const API = {
     /**
      *
      * @param {RollTable} tableEntity
-     * @param {Object} options
-     * @param {Roll|string} [options.roll] An optional pre-configured Roll instance which defines the dice roll to use
-     * @param {boolean} [options.recursive=true] Allow drawing recursively from inner RollTable results
-     * @param {boolean} [options.displayChat=true] Whether to automatically display the results in chat
-     * @param {('blindroll'|'gmroll'|'selfroll')} [options.rollMode=null] The chat roll mode to use when displaying the result
-     * @param {string|number} [options.rollsAmount=1]  The rolls amount value
-     * @param {string|number} [options.dc=null]  The dc value
-     * @param {string} [options.skill=null]  The skill denomination. If there is a "," in the skill string. , it will be treated as an array of skills for example "nat,arc" implies that the roll result will be compared as both a nat (nat) and arcane (arc) roll
-     * @param {boolean} [options.distinct=false] if checked the same result is not selected more than once indifferently from the number of 'Amount Roll'
-     * @param {boolean} [options.distinctKeepRolling=false] if 'Distinct result' is checked and 'Amount Rolls' > of the numbers of the result, keep rolling as a normal 'Roll +' behavior
-     * @param {boolean} [options.usePercentage=false] Use the % mechanism instead of the default formula+range behavior
-     * @param {boolean} [options.stackResultsWithBRTLogic=false] if enabled the table results are stacked with the BRT logic like the module item-piles a new 'quantity' property is been added to the table result data to check how much the single result is been stacked
-     * @param {('none'|'better'|'loot'|'harvest'|'story')} [options.rollAsTableType=null] Roll the rolltable as a specific BRT Roll Table type. Very useful for not duplicate the same rolltable for different usage. If not set the current BRT Roll Table types is used as usual.
-     * @param {boolean} [options.rollAsTableTypeAllTheTables] This setting make sense only when you use the parameter 'rollAsTableType'. If true it will treat all the inner tables (or child tables if you prefer) with the same type used on 'rollAsTableType'. Bu default is false.
+     * @param {RollOptions} [options] Options for this draw.
      * @returns {Promise<void>}
      */
     async generateLoot(tableEntity, options = {}) {
@@ -270,20 +220,7 @@ const API = {
     /**
      *
      * @param {RollTable} tableEntity
-     * @param {Object} options
-     * @param {Roll|string} [options.roll] An optional pre-configured Roll instance which defines the dice roll to use
-     * @param {boolean} [options.recursive=true] Allow drawing recursively from inner RollTable results
-     * @param {boolean} [options.displayChat=true] Whether to automatically display the results in chat
-     * @param {('blindroll'|'gmroll'|'selfroll')} [options.rollMode=null] The chat roll mode to use when displaying the result
-     * @param {string|number} [options.rollsAmount=1]  The rolls amount value
-     * @param {string|number} [options.dc=null]  The dc value
-     * @param {string} [options.skill=null]  The skill denomination. If there is a "," in the skill string. , it will be treated as an array of skills for example "nat,arc" implies that the roll result will be compared as both a nat (nat) and arcane (arc) roll
-     * @param {boolean} [options.distinct=false] if checked the same result is not selected more than once indifferently from the number of 'Amount Roll'
-     * @param {boolean} [options.distinctKeepRolling=false] if 'Distinct result' is checked and 'Amount Rolls' > of the numbers of the result, keep rolling as a normal 'Roll +' behavior
-     * @param {boolean} [options.usePercentage=false] Use the % mechanism instead of the default formula+range behavior
-     * @param {boolean} [options.stackResultsWithBRTLogic=false] if enabled the table results are stacked with the BRT logic like the module item-piles a new 'quantity' property is been added to the table result data to check how much the single result is been stacked
-     * @param {('none'|'better'|'loot'|'harvest'|'story')} [options.rollAsTableType=null] Roll the rolltable as a specific BRT Roll Table type. Very useful for not duplicate the same rolltable for different usage. If not set the current BRT Roll Table types is used as usual.
-     * @param {boolean} [options.rollAsTableTypeAllTheTables] This setting make sense only when you use the parameter 'rollAsTableType'. If true it will treat all the inner tables (or child tables if you prefer) with the same type used on 'rollAsTableType'. Bu default is false.
+     * @param {RollOptions} [options] Options for this draw.
      * @returns {Promise<void>}
      */
     async generateLootOnSelectedToken(tableEntity, options = {}) {
@@ -297,20 +234,7 @@ const API = {
     /**
      *
      * @param {RollTable} tableEntity
-     * @param {Object} options
-     * @param {Roll|string} [options.roll] An optional pre-configured Roll instance which defines the dice roll to use
-     * @param {boolean} [options.recursive=true] Allow drawing recursively from inner RollTable results
-     * @param {boolean} [options.displayChat=true] Whether to automatically display the results in chat
-     * @param {('blindroll'|'gmroll'|'selfroll')} [options.rollMode=null] The chat roll mode to use when displaying the result
-     * @param {string|number} [options.rollsAmount=1]  The rolls amount value
-     * @param {string|number} [options.dc=null]  The dc value
-     * @param {string} [options.skill=null]  The skill denomination. If there is a "," in the skill string. , it will be treated as an array of skills for example "nat,arc" implies that the roll result will be compared as both a nat (nat) and arcane (arc) roll
-     * @param {boolean} [options.distinct=false] if checked the same result is not selected more than once indifferently from the number of 'Amount Roll'
-     * @param {boolean} [options.distinctKeepRolling=false] if 'Distinct result' is checked and 'Amount Rolls' > of the numbers of the result, keep rolling as a normal 'Roll +' behavior
-     * @param {boolean} [options.usePercentage=false] Use the % mechanism instead of the default formula+range behavior
-     * @param {boolean} [options.stackResultsWithBRTLogic=false] if enabled the table results are stacked with the BRT logic like the module item-piles a new 'quantity' property is been added to the table result data to check how much the single result is been stacked
-     * @param {('none'|'better'|'loot'|'harvest'|'story')} [options.rollAsTableType=null] Roll the rolltable as a specific BRT Roll Table type. Very useful for not duplicate the same rolltable for different usage. If not set the current BRT Roll Table types is used as usual.
-     * @param {boolean} [options.rollAsTableTypeAllTheTables] This setting make sense only when you use the parameter 'rollAsTableType'. If true it will treat all the inner tables (or child tables if you prefer) with the same type used on 'rollAsTableType'. Bu default is false.
+     * @param {RollOptions} [options] Options for this draw.
      * @returns {Promise<void>}
      */
     async generateChatLoot(tableEntity, options = {}) {
@@ -328,20 +252,7 @@ const API = {
     /**
      *
      * @param {RollTable} tableEntity
-     * @param {Object} options
-     * @param {Roll|string} [options.roll] An optional pre-configured Roll instance which defines the dice roll to use
-     * @param {boolean} [options.recursive=true] Allow drawing recursively from inner RollTable results
-     * @param {boolean} [options.displayChat=true] Whether to automatically display the results in chat
-     * @param {('blindroll'|'gmroll'|'selfroll')} [options.rollMode=null] The chat roll mode to use when displaying the result
-     * @param {string|number} [options.rollsAmount=1]  The rolls amount value
-     * @param {string|number} [options.dc=null]  The dc value
-     * @param {string} [options.skill=null]  The skill denomination. If there is a "," in the skill string. , it will be treated as an array of skills for example "nat,arc" implies that the roll result will be compared as both a nat (nat) and arcane (arc) roll
-     * @param {boolean} [options.distinct=false] if checked the same result is not selected more than once indifferently from the number of 'Amount Roll'
-     * @param {boolean} [options.distinctKeepRolling=false] if 'Distinct result' is checked and 'Amount Rolls' > of the numbers of the result, keep rolling as a normal 'Roll +' behavior
-     * @param {boolean} [options.usePercentage=false] Use the % mechanism instead of the default formula+range behavior
-     * @param {boolean} [options.stackResultsWithBRTLogic=false] if enabled the table results are stacked with the BRT logic like the module item-piles a new 'quantity' property is been added to the table result data to check how much the single result is been stacked
-     * @param {('none'|'better'|'loot'|'harvest'|'story')} [options.rollAsTableType=null] Roll the rolltable as a specific BRT Roll Table type. Very useful for not duplicate the same rolltable for different usage. If not set the current BRT Roll Table types is used as usual.
-     * @param {boolean} [options.rollAsTableTypeAllTheTables] This setting make sense only when you use the parameter 'rollAsTableType'. If true it will treat all the inner tables (or child tables if you prefer) with the same type used on 'rollAsTableType'. Bu default is false.
+     * @param {RollOptions} [options] Options for this draw.
      * @returns {Promise<void>}
      */
     async generateHarvest(tableEntity, options = {}) {
@@ -355,20 +266,7 @@ const API = {
     /**
      *
      * @param {RollTable} tableEntity
-     * @param {Object} options
-     * @param {Roll|string} [options.roll] An optional pre-configured Roll instance which defines the dice roll to use
-     * @param {boolean} [options.recursive=true] Allow drawing recursively from inner RollTable results
-     * @param {boolean} [options.displayChat=true] Whether to automatically display the results in chat
-     * @param {('blindroll'|'gmroll'|'selfroll')} [options.rollMode=null] The chat roll mode to use when displaying the result
-     * @param {string|number} [options.rollsAmount=1]  The rolls amount value
-     * @param {string|number} [options.dc=null]  The dc value
-     * @param {string} [options.skill=null]  The skill denomination. If there is a "," in the skill string. , it will be treated as an array of skills for example "nat,arc" implies that the roll result will be compared as both a nat (nat) and arcane (arc) roll
-     * @param {boolean} [options.distinct=false] if checked the same result is not selected more than once indifferently from the number of 'Amount Roll'
-     * @param {boolean} [options.distinctKeepRolling=false] if 'Distinct result' is checked and 'Amount Rolls' > of the numbers of the result, keep rolling as a normal 'Roll +' behavior
-     * @param {boolean} [options.usePercentage=false] Use the % mechanism instead of the default formula+range behavior
-     * @param {boolean} [options.stackResultsWithBRTLogic=false] if enabled the table results are stacked with the BRT logic like the module item-piles a new 'quantity' property is been added to the table result data to check how much the single result is been stacked
-     * @param {('none'|'better'|'loot'|'harvest'|'story')} [options.rollAsTableType=null] Roll the rolltable as a specific BRT Roll Table type. Very useful for not duplicate the same rolltable for different usage. If not set the current BRT Roll Table types is used as usual.
-     * @param {boolean} [options.rollAsTableTypeAllTheTables] This setting make sense only when you use the parameter 'rollAsTableType'. If true it will treat all the inner tables (or child tables if you prefer) with the same type used on 'rollAsTableType'. Bu default is false.
+     * @param {RollOptions} [options] Options for this draw.
      * @returns {Promise<void>}
      */
     async generateHarvestOnSelectedToken(tableEntity, options = {}) {
@@ -382,20 +280,7 @@ const API = {
     /**
      *
      * @param {RollTable} tableEntity
-     * @param {Object} options
-     * @param {Roll|string} [options.roll] An optional pre-configured Roll instance which defines the dice roll to use
-     * @param {boolean} [options.recursive=true] Allow drawing recursively from inner RollTable results
-     * @param {boolean} [options.displayChat=true] Whether to automatically display the results in chat
-     * @param {('blindroll'|'gmroll'|'selfroll')} [options.rollMode=null] The chat roll mode to use when displaying the result
-     * @param {string|number} [options.rollsAmount=1]  The rolls amount value
-     * @param {string|number} [options.dc=null]  The dc value
-     * @param {string} [options.skill=null]  The skill denomination. If there is a "," in the skill string. , it will be treated as an array of skills for example "nat,arc" implies that the roll result will be compared as both a nat (nat) and arcane (arc) roll
-     * @param {boolean} [options.distinct=false] if checked the same result is not selected more than once indifferently from the number of 'Amount Roll'
-     * @param {boolean} [options.distinctKeepRolling=false] if 'Distinct result' is checked and 'Amount Rolls' > of the numbers of the result, keep rolling as a normal 'Roll +' behavior
-     * @param {boolean} [options.usePercentage=false] Use the % mechanism instead of the default formula+range behavior
-     * @param {boolean} [options.stackResultsWithBRTLogic=false] if enabled the table results are stacked with the BRT logic like the module item-piles a new 'quantity' property is been added to the table result data to check how much the single result is been stacked
-     * @param {('none'|'better'|'loot'|'harvest'|'story')} [options.rollAsTableType=null] Roll the rolltable as a specific BRT Roll Table type. Very useful for not duplicate the same rolltable for different usage. If not set the current BRT Roll Table types is used as usual.
-     * @param {boolean} [options.rollAsTableTypeAllTheTables] This setting make sense only when you use the parameter 'rollAsTableType'. If true it will treat all the inner tables (or child tables if you prefer) with the same type used on 'rollAsTableType'. Bu default is false.
+     * @param {RollOptions} [options] Options for this draw.
      * @returns {Promise<void>}
      */
     async generateChatHarvest(tableEntity, options = {}) {
@@ -408,9 +293,8 @@ const API = {
 
     /**
      * Utility method to retrieve the minimal dc value present on the table
-     * @module game.modules.get('better-rolltables').api.retrieveMinDCOnTable(table);
      * @param {RollTable|string|UUID} tableEntity
-     * @returns {Promise<number>} The minimal dc founded or 0 otherwise
+     * @returns {Promise<number | undefined>} The minimum DC for the supplied table.
      */
     async retrieveMinDCOnTable(tableEntity) {
         if (!tableEntity) {
@@ -428,7 +312,7 @@ const API = {
     /**
      * Get story results
      * @param {RollTable} tableEntity
-     * @returns {Promise<{ string, string }>}
+     * @returns {Promise<{storyHtml: string, storyGMHtml: string} | undefined>}
      */
     async getStoryResults(tableEntity) {
         if (!tableEntity) {
@@ -455,6 +339,11 @@ const API = {
     /* NEW API INTEGRATION */
     /* ======================================================== */
 
+    /**
+     * Open the compendium conversion dialog with the selected pack and filters.
+     * @param {string} compendiumName Pack name or ID.
+     * @param {{weightPredicate?: (entry: DocumentReference) => number}} [options] Optional weighting function.
+     */
     async compendiumToRollTableWithDialog(compendiumName = null, { weightPredicate = null } = {}) {
         if (!compendiumName) {
             Logger.warn(`compendiumToRollTableWithDialog | No reference to a compendiumName is been passed`, true);
@@ -463,19 +352,15 @@ const API = {
         return await CompendiumToRollTableHelpers.compendiumToRollTableWithDialog(compendiumName, { weightPredicate });
     },
 
+    /** Build harvest tables from the Harvester compendium. */
     async compendiumToRollTableWithDialogSpecialCaseHarvester() {
         return await CompendiumToRollTableHelpers.compendiumToRollTableWithDialogSpecialCaseHarvester();
     },
 
     /**
-     * @module game.modules.get('better-rolltables').api.createRollTableFromCompendium
-     * @description Create a new RollTable by extracting entries from a compendium.
-     * @param {string} compendiumName the name of the compendium to use for the table generation
-     * @param {string} tableName the name of the table entity that will be created
-     * @param {function(Document)} weightPredicate a function that returns a weight (number) that will be used
-     * for the tableResult weight for that given entity. returning 0 will exclude the entity from appearing in the table
-     *
-     * @returns {Promise<Document>} the table entity that was created
+     * Create a table from the named compendium. Entries with zero weight are excluded.
+     * @param {{compendiumName: string, tableName?: string, weightPredicate?: (entry: DocumentReference) => number}} inAttributes Table creation options.
+     * @returns {Promise<RollTable | undefined>} The created table.
      */
     async createRollTableFromCompendium(inAttributes) {
         // if (!Array.isArray(inAttributes)) {
@@ -497,9 +382,8 @@ const API = {
     },
 
     /**
-     *
-     * @param {String} compendium ID of the compendium to roll
-     * @returns {Promise<{flavor: string; sound: string; user: object; content: object;} | undefined}
+     * Draw a random compendium entry using the socket argument envelope.
+     * @param {{compendium: string, hideChatMessage?: boolean}} inAttributes Draw settings.
      */
     async rollCompendiumAsRollTable(inAttributes) {
         // if (!Array.isArray(inAttributes)) {
@@ -519,6 +403,10 @@ const API = {
         return obj;
     },
 
+    /**
+     * Add items selected by the roll table to the target actor.
+     * @param {{table: RollTable|string, actor: Actor|string, options?: RollOptions}} inAttributes Inventory target and draw options.
+     */
     async addRollTableItemsToActor(inAttributes) {
         // if (!Array.isArray(inAttributes)) {
         //   throw Logger.error("rollCompendiumAsRollTable | inAttributes must be of type array");
@@ -553,6 +441,10 @@ const API = {
         return itemsDataToReturn ?? [];
     },
 
+    /**
+     * Prepare inventory data for a Harvester table result.
+     * @param {{table: RollTable|string, options?: RollOptions}} inAttributes Source table and draw options.
+     */
     async retrieveItemsDataFromRollTableResultSpecialHarvester(inAttributes) {
         // if (!Array.isArray(inAttributes)) {
         //   throw Logger.error("rollCompendiumAsRollTable | inAttributes must be of type array");
@@ -572,11 +464,11 @@ const API = {
 
     /**
      * Converts the provided token to a item piles lootable sheet check out the documentation from the itempiles page
-     * @href https://fantasycomputer.works/FoundryVTT-ItemPiles/#/api?id=turntokensintoitempiles
-     * @href https://github.com/trioderegion/fvtt-macros/blob/master/honeybadger-macros/tokens/single-loot-pile.js#L77
-     * @param {Array<Token|TokenDocument} actorOrTokenTarget
+     * @see https://fantasycomputer.works/FoundryVTT-ItemPiles/#/api?id=turntokensintoitempiles
+     * @see https://github.com/trioderegion/fvtt-macros/blob/master/honeybadger-macros/tokens/single-loot-pile.js#L77
+     * @param {Array<Token|TokenDocument>} tokens
      * @param {object} options	object	Options to pass to the function
-     * @param {boolean} options.applyDefaultImage little utility for lazy people apply a default image
+     * @param {string} [options.untouchedImage] little utility for lazy people apply a default image
      * @param {boolean} options.applyDefaultLight little utility for lazy people apply a default light
      * @param {boolean} options.isSinglePile little utility it need 'warpgate' module installed and active for merge all the token items in one big item piles
      * @param {boolean} options.deleteTokens only if singlePile is true it will delete all tokens
@@ -616,9 +508,9 @@ const API = {
 
     /**
      * Converts the provided token to a item piles lootable sheet check out the documentation from the itempiles page
-     * @href https://fantasycomputer.works/FoundryVTT-ItemPiles/#/api?id=turntokensintoitempiles
-     * @href https://github.com/trioderegion/fvtt-macros/blob/master/honeybadger-macros/tokens/single-loot-pile.js#L77
-     * @param {Array<Token|TokenDocument} actorOrTokenTarget
+     * @see https://fantasycomputer.works/FoundryVTT-ItemPiles/#/api?id=turntokensintoitempiles
+     * @see https://github.com/trioderegion/fvtt-macros/blob/master/honeybadger-macros/tokens/single-loot-pile.js#L77
+     * @param {Array<Token|TokenDocument>} tokens
      * @param {boolean} deleteTokens only if singlePile is true it will delete all tokens
      * @returns {Promise<Array>} The uuids of the targets after they were turned into item piles
      */
@@ -643,18 +535,18 @@ const API = {
 
     /**
      * Rolls on a table of items and collates them to be able to be added to actors and such
-     * @href https://fantasycomputer.works/FoundryVTT-ItemPiles/#/sample-macros?id=populate-loot-via-table
-     * @param {string/Actor/Token}                                  The name, ID, UUID, or the actor itself, or an array of such
-     * @param {string/RollTable} tableReference                     The name, ID, UUID, or the table itself, or an array of such
+     * @see https://fantasycomputer.works/FoundryVTT-ItemPiles/#/sample-macros?id=populate-loot-via-table
+     * @param {string|Actor|Token} targetActor The name, ID, UUID, or the actor itself, or an array of such
+     * @param {string|RollTable} tableReference                     The name, ID, UUID, or the table itself, or an array of such
      * @param {object} options                                      Options to pass to the function
-     * @param {string/number} [options.timesToRoll="1"]             The number of times to roll on the tables, which can be a roll formula
+     * @param {string|number} [options.timesToRoll="1"]             The number of times to roll on the tables, which can be a roll formula
      * @param {boolean} [options.resetTable=true]                   Whether to reset the table before rolling it
      * @param {boolean} [options.normalizeTable=false]               Whether to normalize the table before rolling it
      * @param {boolean} [options.displayChat=false]                 Whether to display the rolls to the chat
      * @param {object} [options.rollData={}]                        Data to inject into the roll formula
-     * @param {Actor/string/boolean} [options.targetActor=false]    The target actor to add the items to, or the UUID of an actor
+     * @param {Actor|string|boolean} [options.targetActor=false]    The target actor to add the items to, or the UUID of an actor
      * @param {boolean} [options.removeExistingActorItems=false]    Whether to clear the target actor's items before adding the ones rolled
-     * @param {boolean/string} [options.customCategory=false]       Whether to apply a custom category to the items rolled
+     * @param {boolean|string} [options.customCategory=false]       Whether to apply a custom category to the items rolled
      *
      * @returns {Promise<Array<Item>>}                              An array of object containing the item data and their quantity
      */
@@ -677,23 +569,9 @@ const API = {
     // ================================
 
     /**
-     *
-     * @param {RollTable} tableEntity
-     * @param {Object} options
-     * @param {Roll|string} [options.roll] An optional pre-configured Roll instance which defines the dice roll to use
-     * @param {boolean} [options.recursive=true] Allow drawing recursively from inner RollTable results
-     * @param {boolean} [options.displayChat=true] Whether to automatically display the results in chat
-     * @param {('blindroll'|'gmroll'|'selfroll')} [options.rollMode=null] The chat roll mode to use when displaying the result
-     * @param {string|number} [options.rollsAmount=1]  The rolls amount value
-     * @param {string|number} [options.dc=null]  The dc value
-     * @param {string} [options.skill=null]  The skill denomination. If there is a "," in the skill string. , it will be treated as an array of skills for example "nat,arc" implies that the roll result will be compared as both a nat (nat) and arcane (arc) roll
-     * @param {boolean} [options.distinct=false] if checked the same result is not selected more than once indifferently from the number of 'Amount Roll'
-     * @param {boolean} [options.distinctKeepRolling=false] if 'Distinct result' is checked and 'Amount Rolls' > of the numbers of the result, keep rolling as a normal 'Roll +' behavior
-     * @param {boolean} [options.usePercentage=false] Use the % mechanism instead of the default formula+range behavior
-     * @param {boolean} [options.stackResultsWithBRTLogic=false] if enabled the table results are stacked with the BRT logic like the module item-piles a new 'quantity' property is been added to the table result data to check how much the single result is been stacked
-     * @param {('none'|'better'|'loot'|'harvest'|'story')} [options.rollAsTableType=null] Roll the rolltable as a specific BRT Roll Table type. Very useful for not duplicate the same rolltable for different usage. If not set the current BRT Roll Table types is used as usual.
-     * @param {boolean} [options.rollAsTableTypeAllTheTables] This setting make sense only when you use the parameter 'rollAsTableType'. If true it will treat all the inner tables (or child tables if you prefer) with the same type used on 'rollAsTableType'. Bu default is false.
-     * @returns {Promise<TableResult[]>}
+     * Invoke Roll+ with positional socket arguments.
+     * @param {[tableUuid: UUID, options?: RollOptions]} inAttributes Table reference and draw options.
+     * @returns {Promise<TableResult[] | undefined>}
      */
     async invokeBetterTableRollArr(...inAttributes) {
         if (!Array.isArray(inAttributes)) {
@@ -704,6 +582,7 @@ const API = {
         return await this.betterTables.betterTableRoll(tableEntity, options);
     },
 
+    /** Create a Roll+ chat card from the positional compatibility arguments. */
     async invokeGenericChatCardCreateArr(...inAttributes) {
         if (!Array.isArray(inAttributes)) {
             throw Logger.error("invokeGenericTableRollArr | inAttributes must be of type array");
@@ -750,11 +629,7 @@ const API = {
      */
     async addRollTablesToActorList(actor, data, options = {}) {
         const actorTmp = await RetrieveHelpers.getActorAsync(actor);
-        // if (typeof data !== "string") {
-        //     throw Logger.error("addRollTablesToActorList | data must be of type string");
-        // }
-        // const dataTmp = await fromUuid(data);
-        return await BRTActorList.addRollTablesToActorList(actorTmp, dataTmp, options);
+        return await BRTActorList.addRollTablesToActorList(actorTmp, data, options);
     },
 
     /**

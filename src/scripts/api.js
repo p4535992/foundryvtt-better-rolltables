@@ -179,8 +179,14 @@ async function openModuleSettings() {
   return settingsApplication;
 }
 
+/**
+ * The API exposed by the active Foundry module. The init hook attaches the gameplay methods
+ * before registering the singleton on the module record.
+ * @typedef {ModuleApi & typeof import("../rolltables/API.js").default} BetterRollTablesApi
+ */
+
 /** Shared API registered on the installed Foundry module. */
-export const moduleApi = new ModuleApi();
+export const moduleApi = /** @type {BetterRollTablesApi} */ (new ModuleApi());
 /**
  * Complete the shared API's startup.
  * @returns {void}

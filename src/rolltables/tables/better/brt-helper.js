@@ -1,8 +1,11 @@
+/** @import { RollTable } from "../../types.js" */
+
+import { BRTHarvestHelpers } from "../harvest/harvest-helpers.js";
 import { CONSTANTS } from "../../constants/constants.js";
 import { BRTUtils } from "../../core/utils.js";
 import Logger from "../../lib/Logger.js";
-import ItemPilesHelpers from "../../lib/item-piles-helpers.js";
 
+/** Resolve table result links, quantities and available ranges for Roll+. */
 export class BRTBetterHelpers {
     /**
      * when dropping a link entity on a rolltable if the drop is a tableResult, we assign the dropped entity to that result table.
@@ -55,6 +58,7 @@ export class BRTBetterHelpers {
         }
     }
 
+    /** Evaluate a quantity expression and use the fallback if evaluation fails. */
     static async tryRoll(rollFormula, defaultValue = 1, additionalRolls = null) {
         if (rollFormula == null || String(rollFormula).trim() === "") return defaultValue;
         try {
@@ -67,6 +71,7 @@ export class BRTBetterHelpers {
         }
     }
 
+    /** Evaluate a synchronous quantity expression with a fallback value. */
     static tryRollSync(rollFormula, defaultValue = 1) {
         if (rollFormula == null || String(rollFormula).trim() === "") return defaultValue;
         try {
@@ -99,6 +104,7 @@ export class BRTBetterHelpers {
         }
     }
 
+    /** Resolve a linked result through the legacy UUID helper. */
     static async retrieveDocumentFromResultOnlyUuid(result, throwError) {
         return BRTBetterHelpers.retrieveDocumentFromResult(result, throwError);
     }
@@ -118,6 +124,7 @@ export class BRTBetterHelpers {
         return pack ? pack.getDocument(entry._id) : entry;
     }
 
+    /** Resolve the Foundry document referenced by a table row. */
     static async retrieveDocumentFromResult(result, throwError) {
         const { document } = await BRTBetterHelpers.resolveResultLink(result);
         if (!document && throwError && result.type !== CONST.TABLE_RESULT_TYPES.TEXT && result.type !== "text") {
@@ -175,6 +182,7 @@ export class BRTBetterHelpers {
         return { document: doc, changes };
     }
 
+    /** Resolve a row's document link, display overrides and changes. */
     static async updateTableResult(resultToUpdate) {
         let isUpdate = false;
         // , noFlag = false
@@ -396,12 +404,13 @@ export class BRTBetterHelpers {
         };
     }
 
+    /** Return the minimum and maximum available result ranges. */
     static async retrieveAvailableRange(table) {
         // Ensure that at least one non-drawn result remains
         let available = table.results.filter((r) => !r.drawn);
         if (!available.length) {
             Logger.warn(game.i18n.localize("TABLE.NoAvailableResults"), true);
-            return { roll, results };
+            return [null, null];
         }
 
         const brtTypeToCheck = BRTUtils.retrieveBRTType(table);

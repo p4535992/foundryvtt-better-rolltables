@@ -1,11 +1,10 @@
-import { RollTableToActorHelpers } from "../../apps/rolltable-to-actor/rolltable-to-actor-helpers.js";
+/** @import { RollTable, TokenDocument, UUID } from "../../types.js" */
+
 import { CONSTANTS } from "../../constants/constants.js";
 import { BRTBetterHelpers } from "../better/brt-helper.js";
 import { BetterResults } from "../../core/brt-table-results.js";
 import { HarvestChatCard } from "./harvest-chat-card.js";
-import { BRTUtils } from "../../core/utils.js";
 import { BetterRollTable } from "../../core/brt-table.js";
-import SETTINGS from "../../constants/settings.js";
 import Logger from "../../lib/Logger.js";
 import ItemPilesHelpers from "../../lib/item-piles-helpers.js";
 import {
@@ -17,17 +16,18 @@ import {
 } from "../../lib/lib.js";
 import { RetrieveHelpers } from "../../lib/retrieve-helpers.js";
 
+/** Resolve harvest checks and distribute the resulting materials. */
 export class BRTHarvestHelpers {
     /**
      * Roll a table an add the resulting harvest to a given token.
      *
      * @param {RollTable} tableEntity
      * @param {TokenDocument} token
-     * @param {options} object
+     * @param {object} [options]
      * @returns
      */
     static async addHarvestToSelectedToken(tableEntity, token = null, options = {}) {
-        let tokenstack = [];
+        let tokenstack;
         if (null == token && canvas.tokens.controlled.length === 0) {
             return Logger.error("Please select a token first");
         } else {
@@ -79,6 +79,7 @@ export class BRTHarvestHelpers {
     }
 
     /**
+     * Resolve the harvest table and prepare its rewards.
      *
      * @param {*} tableEntity
      */
@@ -88,9 +89,6 @@ export class BRTHarvestHelpers {
 
         const resultsBrt = await brtTable.betterRoll();
 
-        const isTokenActor = brtTable.options?.isTokenActor;
-        const stackSame = brtTable.options?.stackSame;
-        const itemLimit = brtTable.options?.itemLimit;
 
         const rollMode = brtTable.rollMode;
         const roll = brtTable.mainRoll;
@@ -115,6 +113,7 @@ export class BRTHarvestHelpers {
         // }
     }
 
+    /** Run the harvest draw using the active sheet's settings. */
     static async rollFromSheet(table) {
         const dcFlag = CONSTANTS.FLAGS.HARVEST_DC_VALUE_KEY;
         const hasThreshold = (value) => Boolean(value) && Number(value) !== 0;
@@ -134,6 +133,7 @@ export class BRTHarvestHelpers {
         if (Number.isFinite(dc)) return this.generateChatHarvest(table, { dc });
     }
 
+    /** Draw the harvest table and display its rewards in chat. */
     static async generateChatHarvest(tableEntity, options = {}) {
         const brtTable = new BetterRollTable(tableEntity, options);
         await brtTable.initialize();
@@ -151,6 +151,7 @@ export class BRTHarvestHelpers {
         await harvestChatCard.createChatCard(tableEntity);
     }
 
+    /** Find the configured recipient actor or create one for the table. */
     static async createActor(table, overrideName = undefined) {
         const actorName = overrideName || table.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.HARVEST_ACTOR_NAME_KEY);
         let actor = game.actors.getName(actorName);

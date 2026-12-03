@@ -35,6 +35,7 @@ export const GROUP_TAGS = "Tags";
 //   });
 // }
 
+/** Register world and client options for BRT gameplay. */
 export function registerSettings() {
     game.settings.register(CONSTANTS.MODULE_ID, SETTINGS.DEFAULT_ROLL_PLUS, {
         name: `${CONSTANTS.MODULE_ID}.Settings.DefaultRollPlus.Title`,

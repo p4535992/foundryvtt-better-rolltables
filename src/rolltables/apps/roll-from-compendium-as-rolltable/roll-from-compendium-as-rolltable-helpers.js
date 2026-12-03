@@ -2,8 +2,10 @@ import { CONSTANTS } from "../../constants/constants.js";
 import { BRTUtils } from "../../core/utils.js";
 import Logger from "../../lib/Logger.js";
 
+/** Select a random entry directly from a compendium. */
 export class RollFromCompendiumAsRollTableHelpers {
     /**
+     * Choose a random compendium entry and optionally post it to chat.
      *
      * @param {String} compendium ID of the compendium to roll
      */

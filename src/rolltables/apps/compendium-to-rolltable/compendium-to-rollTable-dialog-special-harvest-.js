@@ -1,17 +1,15 @@
 import { CONSTANTS } from "../../constants/constants.js";
-import { BRTBetterHelpers } from "../../tables/better/brt-helper.js";
 import { getSubstring } from "../../lib/lib.js";
-import { CompendiumToRollTableDialog } from "./compendium-to-rollTable-dialog.js";
 import Logger from "../../lib/Logger.js";
 import ItemPilesHelpers from "../../lib/item-piles-helpers.js";
 
 /**
- * @href https://gist.github.com/crazycalya/0cd20cd12b1a344d21302a794cb229ff
- * @href https://gist.github.com/p4535992/3151778781055a6f68281a0bfd8da1a2
- * @href https://www.reddit.com/r/FoundryVTT/comments/11lbjln/converting_a_compendium_into_a_rollable_table/
+ * @see https://gist.github.com/crazycalya/0cd20cd12b1a344d21302a794cb229ff
+ * @see https://gist.github.com/p4535992/3151778781055a6f68281a0bfd8da1a2
+ * @see https://www.reddit.com/r/FoundryVTT/comments/11lbjln/converting_a_compendium_into_a_rollable_table/
  */
 export class CompendiumToRollTableSpecialHarvestDialog {
-    constructor(allCompendiums, itemTypes) {
+    constructor(allCompendiums, _itemTypes) {
         // super(allCompendiums, itemTypes);
         let compendium = allCompendiums[0];
 
@@ -28,7 +26,7 @@ export class CompendiumToRollTableSpecialHarvestDialog {
 
     /**
      * Group an array of objects by a specified property.
-     * @param {Array<T>} array - The array of objects to group.
+     * @param {Array<T>} arr - The array of objects to group.
      * @param {string} property - The property to group the objects by.
      * @returns {Object} An object where the keys are the unique values of the specified property and the values are arrays of objects with that property value.
      * @template T
@@ -48,6 +46,7 @@ export class CompendiumToRollTableSpecialHarvestDialog {
         }, {});
     }
 
+    /** Map a harvest skill label to its system identifier. */
     _convertToSkillDenomination(skillValue) {
         if (!skillValue) {
             return "";
@@ -58,18 +57,13 @@ export class CompendiumToRollTableSpecialHarvestDialog {
         return r;
     }
 
+    /** Check whether a harvest entry label contains digits. */
     _containsNumbers(str) {
         return /\d/.test(str);
     }
 
     /**
-     * @override
-     * @param {*} customFilters
-     * @param {*} nameFilters
-     * @param {*} selectedItems
-     * @param {*} selectedSpellLevels
-     * @param {*} selectedRarities
-     * @param {*} weightPredicate
+     * Build harvest table results from the selected compendium.
      * @param {*} compendium
      * @param {*} options
      * @returns
@@ -155,13 +149,13 @@ export class CompendiumToRollTableSpecialHarvestDialog {
                     flags: {
                         [`${CONSTANTS.MODULE_ID}`]: {
                             // [`${CONSTANTS.FLAGS.RESULTS_FORMULA_KEY_FORMULA}`]: String(num) ?? "1",
-                            [`${CONSTANTS.FLAGS.HARVEST_DC_VALUE_KEY}`]: String(dcValue) ?? "0",
+                            [`${CONSTANTS.FLAGS.HARVEST_DC_VALUE_KEY}`]: String(dcValue ?? 0),
                             [`${CONSTANTS.FLAGS.HARVEST_SKILL_VALUE_KEY}`]: skillDenom ?? "",
                             [`${CONSTANTS.FLAGS.GENERIC_SOURCE_VALUE_KEY}`]: sourceValue ?? "",
                             [`${CONSTANTS.FLAGS.GENERIC_RESULT_UUID}`]: es.uuid ?? "",
                             [`${CONSTANTS.FLAGS.GENERIC_RESULT_CUSTOM_NAME}`]: newName ?? "",
                             [`${CONSTANTS.FLAGS.GENERIC_RESULT_CUSTOM_ICON}`]: "",
-                            [`${CONSTANTS.FLAGS.GENERIC_RESULT_CUSTOM_QUANTITY}`]: String(num) ?? "1",
+                            [`${CONSTANTS.FLAGS.GENERIC_RESULT_CUSTOM_QUANTITY}`]: String(num ?? 1),
                             [`${CONSTANTS.FLAGS.GENERIC_RESULT_ORIGINAL_NAME}`]: e.name ?? "",
                             [`${CONSTANTS.FLAGS.GENERIC_RESULT_ORIGINAL_ICON}`]: e.img ?? "",
                             [`${CONSTANTS.FLAGS.GENERIC_RESULT_ORIGINAL_QUANTITY}`]:
@@ -176,7 +170,7 @@ export class CompendiumToRollTableSpecialHarvestDialog {
     }
 
     /**
-     * @override
+     * Build harvest table results from the selected compendium.
      * @param {*} compendiumName
      * @param {*} results
      * @param {*} formula
@@ -210,7 +204,7 @@ export class CompendiumToRollTableSpecialHarvestDialog {
                     flags: {
                         [`${CONSTANTS.MODULE_ID}`]: {
                             [`${CONSTANTS.FLAGS.TABLE_TYPE_KEY}`]: CONSTANTS.TABLE_TYPE_HARVEST,
-                            [`${CONSTANTS.FLAGS.HARVEST_DC_VALUE_KEY}`]: String(firstDcValue) ?? "0",
+                            [`${CONSTANTS.FLAGS.HARVEST_DC_VALUE_KEY}`]: String(firstDcValue ?? 0),
                             [`${CONSTANTS.FLAGS.HARVEST_SKILL_VALUE_KEY}`]: firstSkillDenom ?? "",
                             [`${CONSTANTS.FLAGS.GENERIC_SOURCE_VALUE_KEY}`]: key ?? "",
                             [`${CONSTANTS.FLAGS.GENERIC_DISTINCT_RESULT}`]: true,

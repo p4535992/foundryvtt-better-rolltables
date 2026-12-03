@@ -1,3 +1,5 @@
+/** @import { TableResult } from "../types.js" */
+
 import { CONSTANTS } from "../constants/constants.js";
 import { BRTBetterHelpers } from "../tables/better/brt-helper.js";
 import { BRTUtils } from "./utils.js";
@@ -5,6 +7,7 @@ import { isEmptyObject, isRealBoolean } from "../lib/lib.js";
 import Logger from "../lib/Logger.js";
 import ItemPilesHelpers from "../lib/item-piles-helpers.js";
 
+/** Prepare rolled rows and accumulate currencies for a Roll+ draw. */
 export class BetterResults {
     constructor(table, tableResults, stackResults, rollAsTableType) {
         this.results = [];
@@ -72,10 +75,12 @@ export class BetterResults {
         return this.results;
     }
 
+    /** Return the processed results collected for this draw. */
     getResults() {
         return this.results;
     }
 
+    /** Return accumulated currency totals when the draw produced any. */
     getCurrencyData() {
         return isEmptyObject(this.currencyData) ? undefined : this.currencyData;
     }
@@ -221,7 +226,7 @@ export class BetterResults {
     /**
      * Add given currency to existing currency
      * @deprecated not used anymore there is a method on the loot helpers now ?
-     * @param {array} currencyData
+     * @param {Array} currencyData
      */
     _addCurrency(currencyData) {
         for (const key in currencyData) {
