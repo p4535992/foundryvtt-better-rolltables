@@ -113,28 +113,49 @@ A GM can enable **Use Roll+ for table draws** in the module's world settings and
 
 To see the dice from a Roll+ draw, enable **Enable 3D dice on Roll Tables** in Dice So Nice and enable **Display Roll Formula to Chat** on the table. Roll+ sends the original table dice, visible nested table dice and item quantity dice in the same chat message. For macros that call `table.draw()` or `table.drawMany()`, also enable **Use Roll+ for table draws** and reload the world.
 
+## Module integrations
+
+Item Piles is required. Enable any of the other modules when you want the features listed below.
+
+| Module                                                                           | How it works with Better Roll Tables                                                                                                                                                                        |
+| -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Item Piles](https://github.com/fantasycalendar/FoundryVTT-ItemPiles)            | Adds items and currencies from Loot and Harvest tables to actors and item piles.                                                                                                                            |
+| [Better Harvesting and Looting (Harvester)](https://github.com/OhhLoz/Harvester) | Matches a creature to a Harvest table by its **Source Reference**. Set it to the creature’s name and keep the table in the world or the **BRT - Harvest Tables (Harvester Module Integration)** compendium. |
+| [Dice So Nice!](https://gitlab.com/riccisi/foundryvtt-dice-so-nice)              | Animates the dice used for Roll+ draws, nested tables and item quantities. See [Dice So Nice settings](#dice-so-nice).                                                                                      |
+| [Beaver’s Crafting](https://github.com/AngryBeaver/beavers-crafting)             | In D&D 5e, a skill, ability or tool check can select item rewards from a BRT table. Add the table as a recipe output. See [crafting setup](#crafting-rewards-by-check-total).                               |
+| [Mastercrafted](https://foundryvtt.com/packages/mastercrafted)                   | Drag a BRT table into a recipe’s product slot to select the reward using a crafting check. See [crafting setup](#crafting-rewards-by-check-total).                                                          |
+| [Hexplorer](https://foundryvtt.com/packages/hexplorer)                           | Enable **Use Roll+ for table draws** and reload the world. Exploration events then respect the table’s chat visibility, including GM-only results.                                                          |
+| [Monk’s Active Tile Triggers](https://github.com/ironmonk108/monks-active-tiles) | Enable **Use Roll+ for table draws** and reload the world. The **Roll Table** tile action receives the results, and **Add Chat Message** controls whether it posts them.                                    |
+| [Quick Insert](https://gitlab.com/fvtt-modules-lab/quick-insert)                 | When a compendium result is replaced, BRT updates the item link in chat. This behavior was tested on the BRT side only.                                                                                     |
+
 ## [Changelog](./CHANGELOG.md)
 
 ## Issues
 
-Any issues, bugs, or feature requests are always welcome to be reported directly to the [Issue Tracker](https://github.com/p4535992/foundryvtt-better-rolltables/issues), or using the [Bug Reporter Module](https://foundryvtt.com/packages/bug-reporter/).
+Report bugs and request features in the [Better Roll Tables issue tracker](https://github.com/p4535992/foundryvtt-better-rolltables/issues). In Foundry, open **Configure Settings → Better Roll Tables** and select **Report an issue on GitHub**.
 
 ## License
 
-- **[Enhanced RollTable Sheet](https://gitlab.com/koboldworks/agnostic/rolltable-sheet)** : [MIT](https://gitlab.com/koboldworks/agnostic/rolltable-sheet/-/blob/main/LICENSE)
-- **[sortable](https://gist.github.com/code-boxx/45ebe489b99583dc170564113b1ad24e)** : [Code Boxx](https://gist.github.com/code-boxx/45ebe489b99583dc170564113b1ad24e#file-0-js-sortable-table-md)
-- **[Roll Table Importer](https://github.com/ClipplerBlood/roll-table-importer)** : [???]()
-- **[Inline Roll Commands](https://github.com/kaelad02/inline-roll-cmd)**: [MIT](https://github.com/kaelad02/inline-roll-cmd/blob/main/LICENSE)
+Better Roll Tables is distributed under the [MIT License](LICENSE). The license file includes the copyright notices for the module, the module template, and the bundled libWrapper shim. Module development is also subject to the [Foundry Virtual Tabletop Limited License Agreement](https://foundryvtt.com/article/license/).
 
-This package is under an [MIT license](LICENSE) and the [Foundry Virtual Tabletop Limited License Agreement for module development](https://foundryvtt.com/article/license/).
+### Optional crafting integrations
+
+The Better Roll Tables contributors wrote both crafting wrappers specifically for this project. They call the separately installed modules at runtime. Better Roll Tables distributes only its own integration code for these modules. Each crafting module retains its own license or terms.
+
+| Module                                                               | Author      | License or terms                                                                                                               |
+| -------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| [Beaver’s Crafting](https://github.com/AngryBeaver/beavers-crafting) | AngryBeaver | [MIT License](https://github.com/AngryBeaver/beavers-crafting/blob/main/LICENSE) for the module code                           |
+| Mastercrafted                                                        | TheRipper93 | Premium module distributed under [TheRipper93’s Terms of Use](https://www.patreon.com/theripper93/posts/terms-of-use-65901721) |
+
+### Third-party credits
+
+| Project                                                                             | Author                                            | License or source                                                                                                           |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| [Enhanced RollTable Sheet](https://gitlab.com/koboldworks/agnostic/rolltable-sheet) | [Koboldworks](https://gitlab.com/koboldworks)     | [MIT License](https://gitlab.com/koboldworks/agnostic/rolltable-sheet/-/blob/main/LICENSE)                                  |
+| sortable                                                                            | [Code Boxx](https://github.com/code-boxx)         | [Original source and notes](https://gist.github.com/code-boxx/45ebe489b99583dc170564113b1ad24e#file-0-js-sortable-table-md) |
+| Roll Table Importer                                                                 | [ClipplerBlood](https://github.com/ClipplerBlood) | [Original repository](https://github.com/ClipplerBlood/roll-table-importer)                                                 |
+| [Inline Roll Commands](https://github.com/kaelad02/inline-roll-cmd)                 | [kaelad02](https://github.com/kaelad02)           | [MIT License](https://github.com/kaelad02/inline-roll-cmd/blob/main/LICENSE)                                                |
 
 ## Credit
 
-The module was updated for the 10 by [elizeuangelo](https://github.com/elizeuangelo) on commission and then perfected by [sasquach45932](https://github.com/sasquach45932) with some updates and bug fixing . Finally [p4535992](https://github.com/p4535992) applied some code best practices (module id as prefix of i18n and css rules, etc.) and taking over maintenance of the module.
-
-A special ty to the original authors [Ultrakorne#6240](https://discordapp.com/users/Ultrakorne#6240), [JackPrince#0494](https://discordapp.com/users/JackPrince#0494) and [DanielBöttner](https://github.com/DanielBoettner).
-
-- [code-boxxKoboldworks](https://gitlab.com/koboldworks) and the module [Enhanced RollTable Sheet](https://gitlab.com/koboldworks/agnostic/rolltable-sheet)
-- [code-boxx](https://github.com/code-boxx) and the module [sortable](https://gist.github.com/code-boxx/45ebe489b99583dc170564113b1ad24e)
-- [ClipplerBlood](https://github.com/ClipplerBlood) and the module [Roll Table Importer](https://github.com/ClipplerBlood/roll-table-importer)
-- [kaelad02](https://github.com/kaelad02) and the module [Inline Roll Commands](https://github.com/kaelad02/inline-roll-cmd)
+The original authors were [Ultrakorne](https://discordapp.com/users/Ultrakorne#6240), [JackPrince](https://discordapp.com/users/JackPrince#0494), and [Daniel Böttner](https://github.com/DanielBoettner). [elizeuangelo](https://github.com/elizeuangelo) updated the module for Foundry VTT 10 on commission, and [sasquach45932](https://github.com/sasquach45932) contributed updates and bug fixes. [p4535992](https://github.com/p4535992) standardized the module’s translation keys and CSS rules and took over maintenance.
