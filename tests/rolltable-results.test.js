@@ -1,0 +1,385 @@
+/** Regression coverage for Roll+ using deterministic Foundry service doubles. */
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+const getProperty = (object, path) => path.split(".").reduce((value, key) => value?.[key], object);
+function setProperty(object, path, value) {
+  const keys = path.split(".");
+  const leaf = keys.pop();
+  for (const key of keys) object = object[key] ??= {};
+  object[leaf] = value;
+}
+const totals = new Map([
+  ["2d20", 23],
+  ["1d4", 3],
+]);
+class TestRoll {
+  static validate(formula) {
+    return totals.has(formula) || /^\d+$/.test(formula);
+  }
+  static create(formula) {
+    assert.ok(this.validate(formula), `Unexpected roll ${formula}`);
+    const total = totals.get(formula) ?? Number(formula);
+    return { evaluate: async () => ({ total }), evaluateSync: () => ({ total }) };
+  }
+}
+Object.assign(globalThis, {
+  Roll: TestRoll,
+  RollTableConfig: class {},
+  DocumentSheet: class {},
+  FormApplication: class {},
+  Dialog: class {},
+  TableResult: class {},
+  game: {
+    system: { id: "dnd5e" },
+    user: { id: "gm", isGM: true },
+    users: [],
+    packs: new Map(),
+    collections: new Map(),
+    settings: { get: () => false },
+    modules: new Map(),
+    i18n: { format: (k) => k, localize: (k) => k },
+    itempiles: { API: { getCurrenciesAbbreviations: () => ["PP", "GP", "EP", "SP", "CP"] } },
+  },
+  CONFIG: { RollTable: { resultIcon: "table.svg" } },
+  CONST: { TABLE_RESULT_TYPES: { TEXT: 0, DOCUMENT: 1, COMPENDIUM: 2 } },
+  TextEditor: { decodeHTML: (text) => text, enrichHTML: async (text) => text },
+  Hooks: { call: () => true },
+  foundry: {
+    utils: {
+      getProperty,
+      setProperty,
+      hasProperty: (o, p) => getProperty(o, p) !== undefined,
+      deepClone: structuredClone,
+      mergeObject: Object.assign,
+    },
+  },
+});
+const {
+  CONSTANTS: { FLAGS, MODULE_ID },
+} = await import(new URL("../src/rolltables/constants/constants.js", import.meta.url).href);
+const { BetterResults } = await import(new URL("../src/rolltables/core/brt-table-results.js", import.meta.url).href);
+const { BetterRollTable } = await import(new URL("../src/rolltables/core/brt-table.js", import.meta.url).href);
+const { default: ItemPiles } = await import(
+  new URL("../src/rolltables/lib/item-piles-helpers.js", import.meta.url).href
+);
+const { BRTBetterHelpers } = await import(
+  new URL("../src/rolltables/tables/better/brt-helper.js", import.meta.url).href
+);
+const { StoryBuilder } = await import(new URL("../src/rolltables/tables/story/story-builder.js", import.meta.url).href);
+const { addJournalPageResult, rollFromSheet } = await import(
+  new URL("../src/rolltables/tables/sheet-actions.js", import.meta.url).href
+);
+const flags = (values) => ({ [MODULE_ID]: values });
+const table = { getFlag: () => undefined, replacement: true, formula: "1d4", results: [] };
+
+test("D&D 5e loot evaluates dice once per term and sums repeated denominations, including legacy syntax", async () => {
+  assert.deepEqual(await ItemPiles.retrieveCurrenciesSimpleFromString("2d20[gp], 2GP 0ep 4sp"), {
+    gp: 25,
+    ep: 0,
+    sp: 4,
+  });
+  assert.deepEqual(await ItemPiles.retrieveCurrenciesSimpleFromString("a pouch with 2gp"), {});
+  assert.deepEqual(await ItemPiles.retrieveCurrenciesSimpleFromString("2gp and a sword"), {});
+  const builder = new BetterResults(
+    { getFlag: () => "2gp" },
+    [
+      { type: 0, text: "/currency 2d20gp" },
+      { type: 0, text: "4sp" },
+    ],
+    false,
+    "loot",
+  );
+  await builder.buildResults();
+  assert.deepEqual(builder.getCurrencyData(), { gp: 25, sp: 4 });
+});
+
+test("ordinary table results and custom card labels contain the /roll total without changing the saved formula", async () => {
+  for (const kind of [null, "better", "loot", "harvest"]) {
+    const source = { type: 0, text: "<p>/roll 0</p>", flags: flags({ [FLAGS.GENERIC_RESULT_CUSTOM_NAME]: "old" }) };
+    const [result] = await new BetterResults(table, [source], false, kind).buildResults();
+    assert.equal(result.text, "Rolled: 0");
+    assert.equal(result.flags[MODULE_ID][FLAGS.GENERIC_RESULT_CUSTOM_NAME], result.text);
+    assert.equal(source.text, "<p>/roll 0</p>");
+    assert.equal(source.flags[MODULE_ID][FLAGS.GENERIC_RESULT_CUSTOM_NAME], "old");
+  }
+});
+
+test("compendium links resolve by current document ID, tolerate name-only legacy rows and never merge different packs", async () => {
+  const entries = [
+    { _id: "a", name: "Sword +1" },
+    { _id: "b", name: "Sword +2" },
+  ];
+  globalThis.game.packs.set("world.weapons", {
+    getDocument: async (id) => entries.find((e) => e._id === id),
+    getIndex: async () => entries,
+  });
+  const row = {
+    type: 2,
+    documentCollection: "world.weapons",
+    documentId: "b",
+    text: "Sword +2",
+    flags: flags({ [FLAGS.GENERIC_RESULT_UUID]: "Item.stale" }),
+  };
+  assert.equal(await BRTBetterHelpers.retrieveDocumentFromResult(row), entries[1]);
+  assert.equal(
+    await BRTBetterHelpers.retrieveDocumentFromResult({ type: 2, collection: "world.weapons", text: "Sword +2" }),
+    entries[1],
+  );
+  assert.deepEqual(
+    ItemPiles.stackTableResults([row, row, { ...row, documentCollection: "world.other" }]).map((r) => r.quantity),
+    [2, 1],
+  );
+  assert.equal(row.quantity, undefined);
+});
+
+test("nested encounter draws expand the quantity on each level and leave the parent roll override in place", async (t) => {
+  const link = (collection, id, qty) => ({
+    type: 1,
+    documentCollection: collection,
+    documentId: id,
+    flags: flags({ [FLAGS.GENERIC_RESULT_CUSTOM_QUANTITY]: qty }),
+  });
+  const npc = { documentName: "Actor", uuid: "Actor.wolf" };
+  const child = {
+    ...table,
+    documentName: "RollTable",
+    results: [link("Actor", "wolf", "1d4"), link("Actor", "wolf", 0)],
+  };
+  globalThis.game.collections.set("Actor", new Map([["wolf", npc]]));
+  globalThis.game.collections.set("RollTable", new Map([["encounter", child]]));
+  t.mock.method(BetterRollTable.prototype, "initialize", async () => {});
+  const calls = [];
+  t.mock.method(BetterRollTable.prototype, "drawMany", function (amount, options) {
+    calls.push([amount, this.options.roll, options.recursive]);
+    return { roll: { total: 1 }, results: this.table.results };
+  });
+  const outer = new BetterRollTable(
+    { ...table, results: [link("RollTable", "encounter", 2)] },
+    { roll: "99", rollAsTableType: "better" },
+  );
+  const { results } = await outer.rollManyOnTable(1);
+  assert.equal(results.length, 6);
+  assert.ok(results.every((r) => r.flags[MODULE_ID][FLAGS.GENERIC_RESULT_UUID] === "Actor.wolf"));
+  assert.deepEqual(calls, [
+    [1, "99", false],
+    [1, null, false],
+    [1, null, false],
+  ]);
+  assert.equal(outer.options.roll, "99");
+});
+
+test("harvest checks can fail a DC of 99, accept equality, and use the selected D&D skill", () => {
+  const row = {
+    range: [1, 1],
+    flags: flags({ [FLAGS.HARVEST_DC_VALUE_KEY]: 99, [FLAGS.HARVEST_RESULT_DYNAMIC_DC_VALUE]: "nat=15,arc=20" }),
+  };
+  const harvest = new BetterRollTable({ ...table, results: [row] }, { rollAsTableType: "harvest", dc: 0 });
+  assert.deepEqual(harvest.getResultsForRoll(1), []);
+  harvest.options.dc = 98;
+  assert.deepEqual(harvest.getResultsForRoll(1), []);
+  harvest.options.dc = 99;
+  assert.deepEqual(harvest.getResultsForRoll(1), [row]);
+  Object.assign(harvest.options, { useDynamicDc: true, skills: ["arc"], dc: 15 });
+  assert.deepEqual(harvest.getResultsForRoll(1), []);
+  harvest.options.skills = ["arc", "nat"];
+  assert.deepEqual(harvest.getResultsForRoll(1), [row]);
+});
+
+test("Roll+ ignores duplicate clicks, releases the button after failure, and an observer never edits the table", async () => {
+  const button = { disabled: false };
+  const event = { preventDefault() {}, currentTarget: button };
+  const doc = { testUserPermission: (_user, p) => p === "OBSERVER" };
+  const sheet = { document: doc, isEditable: false };
+  const gate = Promise.withResolvers();
+  let draws = 0;
+  const draw = () => {
+    draws++;
+    return gate.promise;
+  };
+  const first = rollFromSheet(sheet, event, "better", draw);
+  await rollFromSheet(sheet, event, "better", draw);
+  await rollFromSheet(sheet, { ...event, currentTarget: { disabled: false } }, "better", draw);
+  assert.equal(draws, 1);
+  gate.reject(new Error("roll failed"));
+  await assert.rejects(first, /roll failed/);
+  assert.equal(button.disabled, false);
+  assert.equal(await rollFromSheet(sheet, event, "better", () => 7), 7);
+  doc.testUserPermission = () => false;
+  await rollFromSheet(sheet, event, "better", draw);
+  assert.equal(draws, 1);
+});
+
+test("a dropped compendium journal page retains its parent link and page UUID and starts after the last result", async () => {
+  const journal = { documentName: "JournalEntry", id: "j", name: "Campaign journal", pack: "world.journals" };
+  const page = {
+    documentName: "JournalEntryPage",
+    parent: journal,
+    uuid: "Compendium.world.journals.JournalEntry.j.JournalEntryPage.p",
+    name: "Encounter",
+  };
+  globalThis.fromUuid = async (uuid) => (uuid === page.uuid ? page : null);
+  const sheet = {
+    isEditable: true,
+    document: {
+      results: [{ range: [3, 7] }, { range: [1, 2] }],
+      createEmbeddedDocuments: (type, rows) => ({ type, rows }),
+    },
+  };
+  const {
+    type,
+    rows: [row],
+  } = await addJournalPageResult(sheet, { uuid: page.uuid });
+  assert.equal(type, "TableResult");
+  assert.deepEqual(row.range, [8, 8]);
+  assert.equal(row.documentId, "j");
+  assert.equal(row.text, "Campaign journal");
+  assert.equal(row.flags[MODULE_ID][FLAGS.GENERIC_RESULT_CUSTOM_NAME], "Encounter");
+  assert.equal(row.documentCollection, "world.journals");
+  assert.equal(row.flags[MODULE_ID][FLAGS.GENERIC_RESULT_JOURNAL_PAGE_UUID], page.uuid);
+});
+
+test("Story uses the selected page of the original draw and shares token totals between public and GM text", async () => {
+  const builder = new StoryBuilder(table);
+  const page = {
+    documentName: "JournalEntryPage",
+    text: {
+      content:
+        "<p>#definition</p><p>[[0]] as {count}</p><p>#story</p><p>Public {count}</p><p>#storyGM</p><p>Secret {count}</p>",
+    },
+  };
+  globalThis.fromUuid = async (uuid) => (uuid === "JournalEntry.j.JournalEntryPage.p" ? page : null);
+  await builder.drawStory([
+    { flags: flags({ [FLAGS.GENERIC_RESULT_JOURNAL_PAGE_UUID]: "JournalEntry.j.JournalEntryPage.p" }) },
+  ]);
+  assert.equal(builder.getGeneratedStory(), "<p>Public 0</p>");
+  assert.equal(builder.getGeneratedStoryGM(), "<p>Secret 0</p>");
+  const sample = JSON.parse(await readFile(new URL("../packs-src/brt-story/random-npc.json", import.meta.url)));
+  assert.equal(sample.flags[MODULE_ID][FLAGS.TABLE_TYPE_KEY], "story");
+  for (const name of ["human-male-npc-generator", "human-female-npc-generator"]) {
+    const journal = JSON.parse(await readFile(new URL(`../packs-src/brt-gen/${name}.json`, import.meta.url)));
+    assert.ok(sample.results.some((r) => r.documentId === journal._id));
+    assert.match(journal.pages[0].text.content, /#story/i);
+  }
+});
+
+test("Better, Loot and Harvest chat attach visible rolls and omit hidden rolls from public messages", async () => {
+  const { BetterChatCard } = await import(
+    new URL("../src/rolltables/tables/better/brt-chat-card.js", import.meta.url).href
+  );
+  const { LootChatCard } = await import(
+    new URL("../src/rolltables/tables/loot/loot-chat-card.js", import.meta.url).href
+  );
+  const { HarvestChatCard } = await import(
+    new URL("../src/rolltables/tables/harvest/harvest-chat-card.js", import.meta.url).href
+  );
+  for (const Card of [BetterChatCard, LootChatCard, HarvestChatCard]) {
+    const card = Object.assign(Object.create(Card.prototype), {
+      renderMessage: async () => "",
+      numberOfDraws: 1,
+      roll: { total: 12 },
+    });
+    assert.deepEqual((await card.prepareCharCart({ displayRoll: true })).rolls, [card.roll]);
+    card.atLeastOneRollIsHidden = true;
+    assert.deepEqual((await card.prepareCharCart({ displayRoll: true })).rolls, []);
+    assert.deepEqual((await card.prepareCharCartGM({ displayRoll: true })).rolls, [card.roll]);
+    assert.deepEqual((await card.prepareCharCartGM({ displayRoll: false })).rolls, []);
+  }
+});
+
+test("Harvest Roll+ keeps the table DC separate from the entered check, including zero and cancellation", async (t) => {
+  const { BRTHarvestHelpers } = await import(
+    new URL("../src/rolltables/tables/harvest/harvest-helpers.js", import.meta.url).href
+  );
+  const { BRTUtils } = await import(new URL("../src/rolltables/core/utils.js", import.meta.url).href);
+  const data = {
+    ...table,
+    results: [{ range: [1, 1] }],
+    getFlag: (_id, k) => (k === FLAGS.HARVEST_DC_VALUE_KEY ? 99 : undefined),
+  };
+  const draws = [];
+  t.mock.method(BRTHarvestHelpers, "generateChatHarvest", async (table, opts) => {
+    const options = await BRTUtils.updateOptions(table, { ...opts, rollAsTableType: "harvest" });
+    draws.push(new BetterRollTable(table, options).getResultsForRoll(1));
+  });
+  const answers = [0, 98, 99, null];
+  globalThis.Dialog.prompt = async () => answers.shift();
+  for (let i = 0; i < 4; i++) await BRTHarvestHelpers.rollFromSheet(data);
+  assert.deepEqual(draws, [[], [], data.results]);
+});
+
+test("percentage draws honor decimal bounds and drawn rows", () => {
+  const row = {
+    flags: flags({
+      [FLAGS.GENERIC_RESULT_PERCENTAGE_LOW_VALUE]: 25.1,
+      [FLAGS.GENERIC_RESULT_PERCENTAGE_HIGH_VALUE]: 25.5,
+    }),
+  };
+  const roll = new BetterRollTable({ ...table, results: [row] }, { usePercentage: true });
+  assert.deepEqual(roll.getResultsForRoll(250), []);
+  assert.deepEqual(roll.getResultsForRoll(251), [row]);
+  assert.deepEqual(roll.getResultsForRoll(255), [row]);
+  assert.deepEqual(roll.getResultsForRoll(256), []);
+  row.drawn = true;
+  assert.deepEqual(roll.getResultsForRoll(252), []);
+});
+
+test("compendium rows create distinct clickable and draggable chat targets without changing either source item", async () => {
+  const { BetterChatCard } = await import(
+    new URL("../src/rolltables/tables/better/brt-chat-card.js", import.meta.url).href
+  );
+  const entries = ["a", "b"].map((id) =>
+    Object.freeze({
+      id,
+      uuid: `Compendium.world.weapons.Item.${id}`,
+      documentName: "Item",
+      name: `Sword ${id}`,
+      pack: "world.weapons",
+    }),
+  );
+  globalThis.JournalEntry = class {};
+  globalThis.fromUuid = async (uuid) => entries.find((d) => d.uuid === uuid);
+  const rows = entries.map((e) => ({
+    type: 2,
+    documentId: e.id,
+    documentCollection: e.pack,
+    text: e.name,
+    flags: flags({ [FLAGS.GENERIC_RESULT_UUID]: e.uuid, [FLAGS.GENERIC_RESULT_CUSTOM_NAME]: `Label ${e.id}` }),
+  }));
+  const card = new BetterChatCard(rows, "publicroll", null);
+  await card.findOrCreateItems();
+  assert.deepEqual(
+    card.itemsData.map((r) => [r.type, r.item.id, r.item.uuid, r.item.name]),
+    entries.map((e) => ["pack", e.id, e.uuid, `Label ${e.id}`]),
+  );
+});
+
+test("rolled document copies retain the TableResult API and identity without changing source text", async () => {
+  class Row extends globalThis.TableResult {
+    constructor(data) {
+      super();
+      Object.assign(this, data);
+    }
+    get uuid() {
+      return `RollTable.t.TableResult.${this._id}`;
+    }
+    getChatText() {
+      return this.text;
+    }
+    toObject() {
+      return structuredClone({ ...this });
+    }
+    clone(changes, { keepId }) {
+      assert.equal(keepId, true);
+      return new Row({ ...this.toObject(), ...changes });
+    }
+  }
+  const row = new Row({ _id: "r", type: 0, text: "/roll 0", flags: {} });
+  const [copy] = await new BetterResults(table, [row], false).buildResults();
+  assert.ok(copy instanceof Row);
+  assert.equal(copy.uuid, row.uuid);
+  assert.equal(copy.getChatText(), "Rolled: 0");
+  assert.equal(copy.isText, true);
+  assert.equal(row.getChatText(), "/roll 0");
+});

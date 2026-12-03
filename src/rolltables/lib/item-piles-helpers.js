@@ -73,18 +73,31 @@ export default class ItemPilesHelpers {
      *
      * @returns {Array<Record<string,number>>}                                 An array of object containing the data and quantity for each currency
      */
-    static retrieveCurrenciesSimpleFromString(currenciesS) {
-        const c = ItemPilesHelpers.generateCurrenciesStringFromString(currenciesS);
-        if (!c) {
-            return "";
+    static async retrieveCurrenciesSimpleFromString(currenciesS) {
+        const input = ItemPilesHelpers.generateCurrenciesStringFromString(currenciesS);
+        if (!input) return {};
+        const api = game.itempiles.API;
+        const configured = api.getCurrenciesAbbreviations?.() ?? [...(api.CURRENCIES ?? []), ...(api.SECONDARY_CURRENCIES ?? [])]
+            .map((currency) => currency.abbreviation?.replace("{#}", ""));
+        const abbreviations = configured.map((abbr) => abbr?.trim().toLowerCase()).filter(Boolean);
+        if (!abbreviations.length) return {};
+        const units = abbreviations.sort((a, b) => b.length - a.length).map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
+        // Validate the entire input before rolling: ordinary text rows are not currency.
+        const token = new RegExp(`\\s*(.+?)\\s*(${units})(?=\\s|[0-9(]|$)`, "giy");
+        let offset = 0;
+        const parts = [];
+        while (offset < input.length) {
+            const match = token.exec(input);
+            if (!match || !Roll.validate(match[1].trim())) return {};
+            parts.push([match[1].trim(), match[2].toLowerCase()]);
+            offset = token.lastIndex;
         }
-        const arr = game.itempiles.API.getCurrenciesFromString(c);
-        const currencies = {};
-        for (const cc of arr) {
-            const abbreviation = cc.abbreviation.toLowerCase().replace("{#}", "").trim();
-            currencies[abbreviation] = (cc.roll ? cc.roll.total : cc.quantity) ?? 0;
+        const totals = {};
+        for (const [formula, unit] of parts) {
+            const roll = await Roll.create(formula).evaluate();
+            totals[unit] = (totals[unit] ?? 0) + roll.total;
         }
-        return currencies;
+        return totals;
     }
 
     /**
@@ -843,19 +856,21 @@ export default class ItemPilesHelpers {
                 let isResultHidden2 = foundry.utils.getProperty(r, `flags.${CONSTANTS.MODULE_ID}.brt-hidden-table`) || false;
                 // MOD 4535992
                 if (r.documentId && newResult.documentId) {
-                    return r.documentId === newResult.documentId && isResultHidden === isResultHidden2;
+                    return r.documentCollection === newResult.documentCollection && r.documentId === newResult.documentId && isResultHidden === isResultHidden2;
                 } else {
-                    return r._id === newResult._id && isResultHidden === isResultHidden2;
+                    return Boolean(r._id) && r._id === newResult._id && r.text === newResult.text && isResultHidden === isResultHidden2;
                 }
             });
-            if (!ItemPilesHelpers._isRealNumber(newResult.quantity)) {
-                newResult.quantity = 1;
-            }
+            const quantity = ItemPilesHelpers._isRealNumber(newResult.quantity) ? newResult.quantity : 1;
             if (existingItem) {
-                existingItem.quantity += Math.max(newResult.quantity, 1);
+                existingItem.quantity += quantity;
             } else {
                 resultsStacked.push({
                     ...newResult,
+                    ...(newResult.toObject?.(false) ?? {}),
+                    id: newResult.id ?? newResult._id,
+                    uuid: newResult.uuid,
+                    quantity,
                 });
             }
         });

@@ -1,9 +1,7 @@
 import { CONSTANTS } from "../../constants/constants.js";
 import { BRTUtils } from "../../core/utils.js";
 import Logger from "../../lib/Logger.js";
-import CompendiumsHelpers from "../../lib/compendiums-helpers.js";
 import ItemPilesHelpers from "../../lib/item-piles-helpers.js";
-import { RetrieveHelpers } from "../../lib/retrieve-helpers.js";
 
 export class BRTBetterHelpers {
     /**
@@ -58,45 +56,22 @@ export class BRTBetterHelpers {
     }
 
     static async tryRoll(rollFormula, defaultValue = 1) {
+        if (rollFormula == null || String(rollFormula).trim() === "") return defaultValue;
         try {
-            const qtFormula = String(rollFormula);
-            if (qtFormula == null || qtFormula === "" || qtFormula === "1") {
-                return 1;
-            } else {
-                try {
-                    const qt = (await new Roll(qtFormula).roll()).total || defaultValue;
-                    return qt;
-                } catch (e) {
-                    Logger.debug(e.message, false, e);
-                    const qtRoll = Roll.create(qtFormula);
-                    const qt = (await qtRoll.evaluate()).total || defaultValue;
-                    return qt;
-                }
-            }
-        } catch (e) {
-            Logger.error(e.message, false, e);
+            const roll = await Roll.create(String(rollFormula)).evaluate();
+            return roll.total ?? defaultValue;
+        } catch (error) {
+            Logger.error(error.message, false, error);
             return defaultValue;
         }
     }
 
     static tryRollSync(rollFormula, defaultValue = 1) {
+        if (rollFormula == null || String(rollFormula).trim() === "") return defaultValue;
         try {
-            const qtFormula = String(rollFormula);
-            if (qtFormula == null || qtFormula === "" || qtFormula === "1") {
-                return 1;
-            } else {
-                try {
-                    const qt = new Roll(qtFormula).evaluateSync().total || defaultValue;
-                    return qt;
-                } catch (e) {
-                    Logger.debug(e.message, false, e);
-                    const qtRoll = Roll.create(qtFormula);
-                    const qt = qtRoll.evaluateSync().total || defaultValue;
-                    return qt;
-                }
-            }
-        } catch (e) {
-            Logger.error(e.message, false, e);
+            return Roll.create(String(rollFormula)).evaluateSync().total ?? defaultValue;
+        } catch (error) {
+            Logger.error(error.message, false, error);
             return defaultValue;
         }
     }
@@ -124,116 +99,31 @@ export class BRTBetterHelpers {
     }
 
     static async retrieveDocumentFromResultOnlyUuid(result, throwError) {
-        return BRTBetterHelpers.retrieveDocumentFromResult(result, throwError, true);
+        return BRTBetterHelpers.retrieveDocumentFromResult(result, throwError);
     }
 
-    static async retrieveDocumentFromResult(result, throwError, onlyUuid = false) {
-        let findDocument = null;
-        let docUuid = foundry.utils.getProperty(
-            result,
-            `flags.${CONSTANTS.MODULE_ID}.${CONSTANTS.FLAGS.GENERIC_RESULT_UUID}`,
-        );
-        if (docUuid) {
-            if (onlyUuid) {
-                findDocument = fromUuidSync(docUuid);
-            } else {
-                findDocument = await fromUuid(docUuid);
-            }
+    static async retrieveDocumentFromResult(result, throwError) {
+        if (result.type === CONST.TABLE_RESULT_TYPES.TEXT || result.type === "text") return null;
+        const collectionId = result.documentCollection || result.collection;
+        const pack = game.packs.get(collectionId);
+        const collection = pack ?? game.collections.get(collectionId);
+        const id = result.documentId ?? result.resultId;
+        let doc = null;
+        if (result.documentUuid) {
+            doc = await fromUuid(result.documentUuid);
+        } else if (collection && id) {
+            doc = pack ? await pack.getDocument(id) : collection.get(id);
+        } else if (collection && result.text) {
+            // Older generated tables stored only a name and a collection.
+            const matches = (pack ? await pack.getIndex() : collection).filter((entry) => entry.name === result.text);
+            if (matches.length === 1) doc = pack ? await pack.getDocument(matches[0]._id) : matches[0];
+        } else {
+            const uuid = result.getFlag?.(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.GENERIC_RESULT_UUID)
+                ?? foundry.utils.getProperty(result, `flags.${CONSTANTS.MODULE_ID}.${CONSTANTS.FLAGS.GENERIC_RESULT_UUID}`);
+            if (uuid) doc = await fromUuid(uuid);
         }
-        if (!findDocument) {
-            if (result.type === CONST.TABLE_RESULT_TYPES.COMPENDIUM) {
-                // Compendium.world.prodottifiniti.Item.cGvOfBMe8XQjL8ra
-                let compendium = await RetrieveHelpers.getCompendiumCollectionAsync(
-                    result.documentCollection,
-                    true,
-                    false,
-                );
-                if (!compendium) {
-                    if (throwError) {
-                        throw Logger.error(`Compendium ${result.documentCollection} was not found`);
-                    } else {
-                        Logger.warn(`Compendium ${result.documentCollection} was not found`);
-                        return null;
-                    }
-                }
-                if (onlyUuid) {
-                    //findDocument = compendium?.contents.find((m) => m.id === `${result.documentId}`);
-                    findDocument = CompendiumsHelpers.getDocumentCompendiumSync(compendium.metadata.id, {
-                        id: result.documentId,
-                    });
-                } else {
-                    // findDocument = (await compendium?.getDocuments()).find((m) => m.id === `${result.documentId}`);
-                    findDocument = await CompendiumsHelpers.getDocumentCompendiumAsync(compendium.metadata.id, {
-                        id: result.documentId,
-                    });
-                }
-
-                if (!findDocument) {
-                    if (throwError) {
-                        throw Logger.error(
-                            `The "${result.documentId}" document was not found in Compendium ${result.documentCollection}`,
-                        );
-                    } else {
-                        Logger.warn(
-                            `The "${result.documentId}" document was not found in Compendium ${result.documentCollection}`,
-                        );
-                        return null;
-                    }
-                }
-            } else if (result.type === CONST.TABLE_RESULT_TYPES.DOCUMENT) {
-                let collection = game.collections.get(result.documentCollection);
-                if (!collection) {
-                    if (throwError) {
-                        throw Logger.error(`Collection ${result.documentCollection} was not found`);
-                    } else {
-                        Logger.warn(`Collection ${result.documentCollection} was not found`);
-                        return null;
-                    }
-                }
-                if (collection) {
-                    if (onlyUuid) {
-                        findDocument = collection.contents.find((m) => m.id === `${result.documentId}`);
-                    } else {
-                        findDocument = collection.contents.find((m) => m.id === `${result.documentId}`);
-                        // findDocument = (await collection.getDocuments()).find((m) => m.id === `${result.documentId}`);
-                    }
-                    // let findDocument = compendium.contents.find((m) => m.id === `${result.documentId}`);
-                    if (!findDocument) {
-                        if (throwError) {
-                            throw Logger.error(
-                                `The "${result.documentId}" document was not found in collection ${result.documentCollection}`,
-                            );
-                        } else {
-                            Logger.warn(
-                                `The "${result.documentId}" document was not found in collection ${result.documentCollection}`,
-                            );
-                            return null;
-                        }
-                    }
-                } else {
-                    findDocument = fromUuid(`${result.documentName}.${result.documentId}`); // Actor.KjoEEN077oSC4WG4
-                    if (!findDocument) {
-                        if (throwError) {
-                            throw Logger.error(
-                                `The "${result.documentId}" document was not found in collection ${result.documentName}.${result.documentId}`,
-                            );
-                        } else {
-                            Logger.warn(
-                                `The "${result.documentId}" document was not found in collection ${result.documentName}.${result.documentId}`,
-                            );
-                            return null;
-                        }
-                    }
-                }
-            }
-        }
-        if (!findDocument) {
-            Logger.debug(
-                `The uuid can be retrieved only from result type '${CONST.TABLE_RESULT_TYPES.COMPENDIUM}' or '${CONST.TABLE_RESULT_TYPES.DOCUMENT}'`,
-            );
-            findDocument = null;
-        }
-        return findDocument;
+        if (!doc && throwError) throw Logger.error(`Cannot resolve table result "${result.text ?? result.name}".`);
+        return doc;
     }
 
     static async updateTableResult(resultToUpdate) {
@@ -415,7 +305,7 @@ export class BRTBetterHelpers {
             );
             isUpdate = true;
         }
-        if (result.text && !currentCustomName) {
+        if (result.text && (!currentCustomName || currentCustomName === currentOriginalName)) {
             foundry.utils.setProperty(
                 result,
                 `flags.${CONSTANTS.MODULE_ID}.${CONSTANTS.FLAGS.GENERIC_RESULT_CUSTOM_NAME}`,

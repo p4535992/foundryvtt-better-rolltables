@@ -115,6 +115,25 @@ export class BRTHarvestHelpers {
         // }
     }
 
+    static async rollFromSheet(table) {
+        const dcFlag = CONSTANTS.FLAGS.HARVEST_DC_VALUE_KEY;
+        const hasThreshold = (value) => Boolean(value) && Number(value) !== 0;
+        const needsCheck = hasThreshold(table.getFlag(CONSTANTS.MODULE_ID, dcFlag)) || table.results.some((row) => {
+            const flags = row.flags?.[CONSTANTS.MODULE_ID];
+            return hasThreshold(flags?.[dcFlag]) || Boolean(flags?.[CONSTANTS.FLAGS.HARVEST_RESULT_DYNAMIC_DC_VALUE]);
+        });
+        if (!needsCheck) return this.generateChatHarvest(table);
+        const title = game.i18n.localize(`${CONSTANTS.MODULE_ID}.label.harvestCheck`);
+        const label = game.i18n.localize(`${CONSTANTS.MODULE_ID}.label.harvestCheckTotal`);
+        const dc = await Dialog.prompt({
+            title,
+            content: `<label>${label}<input type="number" name="check" required step="1" autofocus></label>`,
+            callback: (html) => html.find("[name=check]")[0].valueAsNumber,
+            rejectClose: false,
+        });
+        if (Number.isFinite(dc)) return this.generateChatHarvest(table, { dc });
+    }
+
     static async generateChatHarvest(tableEntity, options = {}) {
         const brtTable = new BetterRollTable(tableEntity, options);
         await brtTable.initialize();

@@ -330,9 +330,10 @@ export class BetterTables {
      * @param {Array} options
      */
     static async enhanceRolltableContextMenu(html, options) {
-        if (game.user.isGM && game.settings.get(CONSTANTS.MODULE_ID, CONSTANTS.ADD_ROLL_IN_ROLLTABLE_CONTEXTMENU)) {
+        if (game.settings.get(CONSTANTS.MODULE_ID, CONSTANTS.ADD_ROLL_IN_ROLLTABLE_CONTEXTMENU)) {
             options.unshift({
                 name: "Roll table (BRT)",
+                condition: (li) => !!game.tables.get(li.data("documentId"))?.testUserPermission(game.user, "OBSERVER"),
                 icon: '<i class="fa-solid fa-dice"></i>',
                 callback: (li) => {
                     BetterTables.menuCallBackRollTable(li.data("documentId"));
@@ -347,7 +348,7 @@ export class BetterTables {
      */
     static async menuCallBackRollTable(rolltableId) {
         const rolltable = RetrieveHelpers.getRollTableSync(rolltableId);
-        await API.betterTableRoll(rolltable);
+        if (rolltable?.testUserPermission(game.user, "OBSERVER")) await API.betterTableRoll(rolltable);
     }
 
     /**

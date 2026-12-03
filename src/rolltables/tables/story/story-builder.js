@@ -1,3 +1,4 @@
+import { BRTBetterHelpers } from "../better/brt-helper.js";
 import { StoryBoolCondition } from "./story-bool-condition.js";
 import { BRTUtils } from "../../core/utils.js";
 import { CONSTANTS } from "../../constants/constants.js";
@@ -21,56 +22,23 @@ export class StoryBuilder {
      * Draw story from entity
      *
      */
-    async drawStory() {
-        await this.table.initialize();
-        const draw = await this.table.drawMany(1, { displayChat: false });
-
-        let journalContent, errorString;
-
-        for (const entry of draw.results) {
-            /** entity type 1 is when an entity in the world is linked */
-            if (entry.type === CONST.TABLE_RESULT_TYPES.DOCUMENT && entry.documentCollection === "JournalEntry") {
-                const storyJournal = game.journal.get(entry.documentId);
-                if (storyJournal) {
-                    const pages = [...storyJournal.pages];
-                    journalContent = pages[0].text.content?.replaceAll("</p>", "</p>\n");
-                } else {
-                    errorString = `Journal Entry ${entry.name} not found inside your world`;
-                }
-            } else if (entry.type === CONST.TABLE_RESULT_TYPES.COMPENDIUM) {
-                /** entity type 2 is when an entity inside a compendium is linked */
-                let nameEntry = foundry.utils.getProperty(
-                    entry,
-                    `flags.${CONSTANTS.MODULE_ID}.${CONSTANTS.FLAGS.GENERIC_RESULT_ORIGINAL_NAME}`,
-                )
-                    ? foundry.utils.getProperty(
-                          entry,
-                          `flags.${CONSTANTS.MODULE_ID}.${CONSTANTS.FLAGS.GENERIC_RESULT_ORIGINAL_NAME}`,
-                      )
-                    : entry.text;
-                const entity = await BRTUtils.findInCompendiumByName(entry.documentCollection, nameEntry);
-                if (!entity) {
-                    errorString = `entity ${entry.text} not found in compendium ${entry.documentCollection}`;
-                } else if (entity.documentCollection === "JournalEntry") {
-                    const pages = [...entity.pages];
-                    journalContent = pages[0].text.content?.replaceAll("</p>", "</p>\n");
-                } else {
-                    errorString = "Only Journal entries are supported in the story generation as table results";
-                }
-            } else {
-                errorString = "Only Journal entries are supported in the story generation as table results";
-            }
-
-            if (journalContent) {
-                await this._parseStoryDefinition(journalContent);
-            }
-
-            if (errorString) {
-                Logger.error(errorString, true);
-            }
+    async drawStory(results) {
+        if (!results) {
+            await this.table.initialize();
+            ({ results } = await this.table.drawMany(1, { displayChat: false }));
         }
-        // Logger.log("this._storyTokens ", this._storyTokens);
-        // Logger.log("story ", this._story);
+
+        for (const result of results) {
+            const pageUuid = result.flags?.[CONSTANTS.MODULE_ID]?.[CONSTANTS.FLAGS.GENERIC_RESULT_JOURNAL_PAGE_UUID];
+            const document = pageUuid ? await fromUuid(pageUuid) : await BRTBetterHelpers.retrieveDocumentFromResult(result, false);
+            const page = document?.documentName === "JournalEntryPage" ? document : document?.pages?.find(p => p.type === "text");
+            const content = page?.text?.content ?? document?.content;
+            if (typeof content !== "string" || !content.trim()) {
+                Logger.warn("Story results must reference a journal with a text page.", true);
+                continue;
+            }
+            await this._parseStoryDefinition(content.replaceAll("</p>", "</p>\n"));
+        }
     }
 
     /**
@@ -162,7 +130,7 @@ export class StoryBuilder {
         if (!conditionMet) {
             return;
         }
-        const regexTable = /\s*@(RollTable|Compendium)\[ *([^\]]*?) *\]/;
+        const regexTable = /\s*@(RollTable|Compendium|UUID)\[ *([^\]]*?) *\]/;
         const tableMatch = regexTable.exec(defValue);
         let valueResult;
         /** there is a table definition on the left of the AS */
@@ -173,13 +141,15 @@ export class StoryBuilder {
             const tableId = out.nameOrId;
             const compendiumName = out.compendiumName;
             let table;
-            if (compendiumName) {
+            if (tableMatch[1] === "UUID") {
+                table = await fromUuid(tableMatch[2]);
+            } else if (compendiumName) {
                 table = await BRTUtils.findInCompendiumById(compendiumName, tableId);
             } else {
                 table = RetrieveHelpers.getRollTableSync(tableId, true);
             }
 
-            if (!table) {
+            if (!table || table.documentName !== "RollTable") {
                 Logger.error(
                     `table with id ${tableId} not found in the world, check the generation journal for broken links`,
                     true,
@@ -201,10 +171,10 @@ export class StoryBuilder {
             }
 
             const tableResult = draw.results[0];
-            if (tableResult.type !== 0) {
+            if (tableResult.type !== CONST.TABLE_RESULT_TYPES.TEXT && tableResult.type !== "text") {
                 Logger.warn(`only text result from table are supported at the moment, check table ${table.name}`, true);
             }
-            valueResult = tableResult.text;
+            valueResult = tableResult?.description || tableResult?.text;
         } else {
             const regexRoll = /\s*\[\[ *([^\]]*?) *\]\]/;
             /** if no table match, lets check for a formula */
@@ -212,7 +182,7 @@ export class StoryBuilder {
             if (rollMatch) {
                 const rollFormula = rollMatch[1];
                 try {
-                    valueResult = new Roll(rollFormula).evaluateSync().total || 0;
+                    valueResult = (await Roll.create(rollFormula).evaluate()).total;
                 } catch (e) {
                     Logger.error(e.message, false, e);
                     valueResult = 0;
@@ -225,7 +195,7 @@ export class StoryBuilder {
             }
         }
 
-        if (valueResult) {
+        if (valueResult != null) {
             foundry.utils.setProperty(this._storyTokens, definition, valueResult);
         }
     }
@@ -253,11 +223,11 @@ export class StoryBuilder {
 
         while ((matches = regex.exec(story)) != null) {
             const value = foundry.utils.getProperty(this._storyTokens, matches[1]);
-            if (!value) {
+            if (value == null) {
                 Logger.error(`cannot find a value for token ${matches[1]} in #story definition`, true);
                 continue;
             }
-            replacedStory = replacedStory.replace(matches[0], value);
+            replacedStory = replacedStory.replace(matches[0], () => String(value));
         }
         return replacedStory;
     }

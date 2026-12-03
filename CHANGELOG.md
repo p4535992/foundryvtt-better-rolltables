@@ -6,6 +6,12 @@
 
 - Begin beta testing of the Foundry 12 template migration, including local development, compendium compilation, checks and release packaging.
 
+### Fixed
+
+- Roll+ handles repeated clicks and lets observers draw from tables with replacement. Journal page drops preserve the selected page.
+- Compendium results keep their individual document IDs. Nested table quantities, harvest thresholds, inline rolls and D&D currency formulas are applied to the drawn results.
+- Visible Better, Loot and Harvest chat messages carry their roll data. The Story Generator guide and NPC examples use journal text pages.
+
 ## Previous releases
 
 TODO

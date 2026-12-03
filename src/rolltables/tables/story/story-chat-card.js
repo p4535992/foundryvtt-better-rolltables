@@ -1,6 +1,6 @@
 import { BRTUtils } from "../../core/utils.js";
 import { getRollMode } from "../../lib/lib.js";
-import { BRTStoryHelpers } from "./story-helpers.js";
+import { StoryBuilder } from "./story-builder.js";
 
 export class StoryChatCard {
     /**
@@ -19,12 +19,10 @@ export class StoryChatCard {
      * @param {Object} options set of options, if gmOnly = true then the card will be set to shown only to GM regardless of the chat preferences
      */
     async createChatCard(table, options = {}) {
-        let story = null;
-        if (options.gmOnly) {
-            story = await BRTStoryHelpers.generateContentGMHtmlStory(table);
-        } else {
-            story = await BRTStoryHelpers.generateContentHtmlStory(table);
-        }
+        const builder = new StoryBuilder(table);
+        await builder.drawStory(this.betterResults);
+        let story = options.gmOnly ? builder.getGeneratedStoryGM() : builder.getGeneratedStory();
+        if (!story) return;
         // quickfix for textselection of stories
         story = '<div class="better-rolltables-story-text-selectable">' + story + "</div>";
 
@@ -41,9 +39,9 @@ export class StoryChatCard {
         if (options.gmOnly) {
             chatData.whisper = [game.users.find((u) => u.isGM).id];
         } else {
-            BRTUtils.addRollModeToChatData(chatData);
+            BRTUtils.addRollModeToChatData(chatData, this.rollMode);
         }
 
-        ChatMessage.create(chatData);
+        return ChatMessage.create(chatData);
     }
 }

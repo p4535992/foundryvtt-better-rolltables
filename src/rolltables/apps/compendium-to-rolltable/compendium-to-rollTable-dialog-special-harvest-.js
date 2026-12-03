@@ -146,8 +146,7 @@ export class CompendiumToRollTableSpecialHarvestDialog {
                 return {
                     text: e.name,
                     type: CONST.TABLE_RESULT_TYPES.COMPENDIUM,
-                    collection: compendium.type,
-                    resultId: e.id ? e.id : e._id,
+                    documentId: e._id ?? e.id,
                     img: e.thumbnail || e.img || CONFIG.RollTable.resultIcon,
                     weight: 1,
                     range: [i + 1, i + 1],

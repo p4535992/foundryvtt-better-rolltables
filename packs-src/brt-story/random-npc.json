@@ -3,7 +3,7 @@
   "name": "Random NPC",
   "flags": {
     "better-rolltables": {
-      "table-type": "loot"
+      "table-type": "story"
     }
   },
   "description": "generating a random npc",
@@ -14,8 +14,8 @@
       "type": 2,
       "text": "Human Male NPC Generator",
       "img": "icons/svg/d20-black.svg",
-      "collection": "better-rolltables.brt-gen",
-      "resultId": "cbRWiUnHpH0aDN32",
+      "documentCollection": "better-rolltables.brt-gen",
+      "documentId": "cbRWiUnHpH0aDN32",
       "weight": 1,
       "range": [
         1,
@@ -30,8 +30,8 @@
       "type": 2,
       "text": "Human Female NPC Generator",
       "img": "icons/svg/d20-black.svg",
-      "collection": "better-rolltables.brt-gen",
-      "resultId": "QznNN2bWOBmBV24Y",
+      "documentCollection": "better-rolltables.brt-gen",
+      "documentId": "QznNN2bWOBmBV24Y",
       "weight": 1,
       "range": [
         2,

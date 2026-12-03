@@ -1,3 +1,4 @@
+import { addJournalPageResult, rollFromSheet } from "../sheet-actions.js";
 import API from "../../API.js";
 import { CONSTANTS } from "../../constants/constants.js";
 import { BRTBetterHelpers } from "./brt-helper.js";
@@ -29,7 +30,7 @@ export class BetterRollTableBetterConfig extends RollTableConfig {
                     dropSelector: "section.results .table-results",
                 },
             ],
-            scrollY: [".table-results tbody"],
+            scrollY: [".window-content form"],
             resizable: true,
         });
     }
@@ -78,7 +79,7 @@ export class BetterRollTableBetterConfig extends RollTableConfig {
         const brtTypeToCheck = BRTUtils.retrieveBRTType(this.document);
 
         // Set brt type
-        if (brtTypeToCheck !== CONSTANTS.TABLE_TYPE_BETTER) {
+        if (this.isEditable && brtTypeToCheck !== CONSTANTS.TABLE_TYPE_BETTER) {
             await this.document.setFlag(
                 CONSTANTS.MODULE_ID,
                 CONSTANTS.FLAGS.TABLE_TYPE_KEY,
@@ -101,10 +102,7 @@ export class BetterRollTableBetterConfig extends RollTableConfig {
         // TODO
         // brtData.enrichedDescription = await TextEditor.enrichHTML(context.data.description);
 
-        this.canRoll = this.document.ownership[game.user.id]
-            ? this.document.ownership[game.user.id] === CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER ||
-              this.document.ownership[game.user.id] === CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER
-            : this.isEditable;
+        this.canRoll = this.document.testUserPermission(game.user, "OBSERVER");
 
         return brtData;
     }
@@ -261,34 +259,7 @@ export class BetterRollTableBetterConfig extends RollTableConfig {
             return this.reorderIndex(event, json.result, el.dataset.resultId);
         } else {
             if (json.type === "JournalEntryPage") {
-                const journalPage = await fromUuid(json.uuid);
-
-                const data = await fromUuid(journalPage.parent.uuid);
-                data.type = data.documentName;
-                const allowed = Hooks.call("dropRollTableSheetData", this.document, this, data);
-                if (allowed === false) return;
-
-                // Get the dropped document
-                if (!CONST.COMPENDIUM_DOCUMENT_TYPES.includes(data.type)) return;
-                //const cls = getDocumentClass(data.type);
-                //const document = await cls.fromDropData(data);
-                const document = data;
-                if (!document || document.isEmbedded) return;
-
-                // Delegate to the onCreate handler
-                const isCompendium = !!document.compendium;
-                return await this._onCreateResult(event, {
-                    type: isCompendium ? CONST.TABLE_RESULT_TYPES.COMPENDIUM : CONST.TABLE_RESULT_TYPES.DOCUMENT,
-                    documentCollection: isCompendium ? document.pack : document.documentName,
-                    text: document.name,
-                    documentId: document.id,
-                    img: document.img || null,
-                    flags: {
-                        [`${CONSTANTS.MODULE_ID}`]: {
-                            [`${CONSTANTS.FLAGS.GENERIC_RESULT_JOURNAL_PAGE_UUID}`]: json.uuid,
-                        },
-                    },
-                });
+                return addJournalPageResult(this, json);
             } else {
                 return super._onDrop(event);
             }
@@ -714,31 +685,7 @@ export class BetterRollTableBetterConfig extends RollTableConfig {
      * @private
      */
     async _onBetterRollTablesRoll(event) {
-        event.preventDefault();
-        await this.submit({ preventClose: true, preventRender: true });
-        if (event.currentTarget) {
-            event.currentTarget.disabled = true;
-        } else {
-            event.target.disabled = true;
-        }
-
-        const brtTypeToCheck = BRTUtils.retrieveBRTType(this.document);
-
-        // Set brt type
-        if (brtTypeToCheck !== CONSTANTS.TABLE_TYPE_BETTER) {
-            await this.document.setFlag(
-                CONSTANTS.MODULE_ID,
-                CONSTANTS.FLAGS.TABLE_TYPE_KEY,
-                CONSTANTS.TABLE_TYPE_BETTER,
-            );
-        }
-        const tableEntity = this.document;
-        await API.betterTableRoll(tableEntity);
-        if (event.currentTarget) {
-            event.currentTarget.disabled = false;
-        } else {
-            event.target.disabled = false;
-        }
+        return rollFromSheet(this, event, CONSTANTS.TABLE_TYPE_BETTER, table => API.betterTableRoll(table));
     }
 
     /* -------------------------------------------- */

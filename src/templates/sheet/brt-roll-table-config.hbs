@@ -357,7 +357,9 @@
                         <select name="results.{{i}}.documentCollection">
                             {{selectOptions @root.documentTypes selected=result.documentCollection sort=true}}
                         </select>
-                        <input class="result-target" name="results.{{i}}.text" type="hidden" value="{{result.text}}"/>
+                        <label>{{localize 'better-rolltables.label.resultTarget'}}
+                            <input class="result-target" name="results.{{i}}.text" type="text" value="{{result.text}}"/>
+                        </label>
 
                         {{#if result.isJournal}}
                             <input style="width:28%" class="result-brt-custom-name" type="text"
@@ -374,7 +376,7 @@
                             <input class="result-brt-custom-name" type="hidden"
                                 name="results.{{i}}.flags.better-rolltables.brt-result-journal-page-uuid"
                                 value="" />
-                            <input class="result-brt-custom-name" type="text"
+                            <input aria-label="{{localize 'better-rolltables.label.resultAlias'}}" title="{{localize 'better-rolltables.label.resultAlias'}}" class="result-brt-custom-name" type="text"
                                 name="results.{{i}}.flags.better-rolltables.brt-result-custom-name"
                                 value="{{result.flags.better-rolltables.brt-result-custom-name}}" />
                         {{/if}}
@@ -383,9 +385,10 @@
                         <select name="results.{{i}}.documentCollection">
                             {{selectOptions @root.compendiumPacks selected=result.documentCollection sort=true}}
                         </select>
-                        <input class="result-target" name="results.{{i}}.text" type="hidden" value="{{result.text}}"/>
-                        <input class="result-brt-custom-name" type="text"
-                            type="text"
+                        <label>{{localize 'better-rolltables.label.resultTarget'}}
+                            <input class="result-target" name="results.{{i}}.text" type="text" value="{{result.text}}"/>
+                        </label>
+                        <input aria-label="{{localize 'better-rolltables.label.resultAlias'}}" title="{{localize 'better-rolltables.label.resultAlias'}}" class="result-brt-custom-name" type="text"
                             name="results.{{i}}.flags.better-rolltables.brt-result-custom-name"
                             value="{{result.flags.better-rolltables.brt-result-custom-name}}" />
                     {{/if}}

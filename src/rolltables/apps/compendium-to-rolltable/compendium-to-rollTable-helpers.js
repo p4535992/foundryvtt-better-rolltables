@@ -81,7 +81,9 @@ export class CompendiumToRollTableHelpers {
             .then((compendiumItems) => {
                 return compendiumItems.map((item) => ({
                     type: CONST.TABLE_RESULT_TYPES.COMPENDIUM,
-                    collection: compendiumName,
+                    documentCollection: compendium.collection,
+                    documentId: item.id,
+                    flags: { [CONSTANTS.MODULE_ID]: { [CONSTANTS.FLAGS.GENERIC_RESULT_UUID]: item.uuid } },
                     text: item.name,
                     img: item.thumbnail || item.img || CONFIG.RollTable.resultIcon,
                     weight: weightPredicate ? weightPredicate(item) : 1,
@@ -94,8 +96,8 @@ export class CompendiumToRollTableHelpers {
                     results: results.filter((x) => x.weight !== 0), // remove empty results due to null weight
                 }),
             )
-            .then((rolltable) => {
-                rolltable.normalize();
+            .then(async (rolltable) => {
+                await rolltable.normalize();
                 Logger.info(game.i18n.format(`${CONSTANTS.MODULE_ID}.api.msg.rolltableGenerationFinished`, msg), true);
                 return rolltable;
             });

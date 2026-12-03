@@ -407,8 +407,7 @@ export class CompendiumToRollTableDialog extends Dialog {
             return {
                 text: e.name,
                 type: CONST.TABLE_RESULT_TYPES.COMPENDIUM,
-                collection: compendium.type,
-                resultId: e.id ? e.id : e._id,
+                documentId: e._id ?? e.id,
                 img: e.thumbnail || e.img || CONFIG.RollTable.resultIcon,
                 weight: 1,
                 range: [i + 1, i + 1],
@@ -474,10 +473,9 @@ export class CompendiumToRollTableDialog extends Dialog {
             return {
                 text: entry.name,
                 type: CONST.TABLE_RESULT_TYPES.COMPENDIUM,
-                collection: compendium.type,
-                resultId: entry.id,
+                documentId: entry.id,
                 img: entry.thumbnail || entry.img || CONFIG.RollTable.resultIcon,
-                weight: weightPredicate ? weightPredicate(item) : 1,
+                weight: weightPredicate ? weightPredicate(entry) : 1,
                 range: [i + 1, i + 1],
                 documentCollection: `${compendium.metadata.packageName}.${compendium.metadata.name}`,
                 drawn: false,

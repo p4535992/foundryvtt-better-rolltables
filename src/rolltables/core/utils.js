@@ -181,32 +181,12 @@ export class BRTUtils {
 
         newOptions.rollsAmount = rollsAmount;
 
-        let dc =
-            options?.dc ||
-            foundry.utils.getProperty(
-                tableEntity,
-                `flags.${CONSTANTS.MODULE_ID}.${CONSTANTS.FLAGS.HARVEST_DC_VALUE_KEY}`,
-            ) ||
-            undefined;
-
-        if (dc) {
-            if (isRealNumber(dc)) {
-                // DO NOTHING
-            } else if (String(dc) === "0") {
-                dc = 0;
-            } else {
-                let dcI = null;
-                try {
-                    dcI = Number(dc);
-                } catch (e) {}
-                if (dcI && isRealNumber(dcI)) {
-                    dc = dcI;
-                } else {
-                    dc = await BRTBetterHelpers.tryRoll(dc);
-                }
-            }
+        const tableDc = tableEntity.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.HARVEST_DC_VALUE_KEY);
+        const check = options.dc ?? tableDc;
+        newOptions.dc = check == null || check === "" ? undefined : await BRTBetterHelpers.tryRoll(check, 0);
+        if (options.dc != null && tableDc != null && tableDc !== "") {
+            newOptions.minimumDc = await BRTBetterHelpers.tryRoll(tableDc, 0);
         }
-        newOptions.dc = dc;
 
         newOptions.skill =
             options?.skill ||

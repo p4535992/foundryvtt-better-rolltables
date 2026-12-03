@@ -1,11 +1,9 @@
 import { CONSTANTS } from "../constants/constants.js";
 import { BRTBetterHelpers } from "../tables/better/brt-helper.js";
 import { BRTUtils } from "./utils.js";
-import { BetterRollTable } from "./brt-table.js";
 import { isEmptyObject, isRealBoolean } from "../lib/lib.js";
 import Logger from "../lib/Logger.js";
 import ItemPilesHelpers from "../lib/item-piles-helpers.js";
-import { RetrieveHelpers } from "../lib/retrieve-helpers.js";
 
 export class BetterResults {
     constructor(table, tableResults, stackResults, rollAsTableType) {
@@ -22,204 +20,38 @@ export class BetterResults {
      * @returns {Promise<TableResult[]>}
      */
     async buildResults() {
-        // START PATCH 2024-03-02
-        // this.currencyData = await this._generateCurrency(currencyString);
         const currencyString = this.table.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.LOOT_CURRENCY_STRING_KEY);
-        const currencyDataTmp = ItemPilesHelpers.retrieveCurrenciesSimpleFromString(currencyString);
-        this.currencyData = isEmptyObject(currencyDataTmp) ? undefined : currencyDataTmp;
-        // END PATCH 2024-03-02
-        // START PATCH 2024-03-02
-        /*
-    for (let i = 0; i < this.tableResults?.length; i++) {
-      const betterResults = await this._parseResult(this.tableResults[i]);
-      // if a inner table is rolled, the result returned is undefined but the array this.tableResult is extended with the new results
-      for (const r of betterResults) {
-        this.results.push(r);
-      }
-    }
-    */
-        const brtTypeToCheck = BRTUtils.retrieveBRTType(this.table, this.rollAsTableType);
-
-        for (const r of this.tableResults) {
-            const betterResult = await BRTBetterHelpers.updateTableResult(r);
-
-            // ====================
-            // BETTER Special cases
-            // =====================
-            if (brtTypeToCheck === CONSTANTS.TABLE_TYPE_BETTER) {
-                if (
-                    betterResult.result.isText &&
-                    betterResult.result.innerText?.startsWith(CONSTANTS.PRE_RESULT_TEXT_ROLL)
-                ) {
-                    betterResult.result.text =
-                        CONSTANTS.PRE_RESULT_TEXT_ROLLED +
-                        (await BRTBetterHelpers.tryRoll(
-                            betterResult.result.innerText?.replaceAll(CONSTANTS.PRE_RESULT_TEXT_ROLL, "").trim(),
-                        ));
-                    // betterResult.result.html = betterResult.result.text;
-                } else if (
-                    betterResult.result.isText &&
-                    betterResult.result.innerText?.startsWith(CONSTANTS.PRE_RESULT_TEXT_CURRENCY)
-                ) {
-                    betterResult.result.text = betterResult.result.innerText
-                        ?.replaceAll(CONSTANTS.PRE_RESULT_TEXT_CURRENCY, "")
-                        .trim();
-                    // betterResult.result.html = betterResult.result.text;
-                    const currencyDataToAddS = betterResult.result.innerText
-                        ?.replaceAll(CONSTANTS.PRE_RESULT_TEXT_CURRENCY, "")
-                        .trim();
-                    const currencyDataToAdd = ItemPilesHelpers.retrieveCurrenciesSimpleFromString(currencyDataToAddS);
-                    for (const currencyKey of Object.keys(currencyDataToAdd)) {
-                        if (this.currencyData[currencyKey]) {
-                            this.currencyData[currencyKey] =
-                                this.currencyData[currencyKey] +
-                                (await BRTBetterHelpers.tryRoll(String(currencyDataToAdd[currencyKey])));
-                        } else {
-                            this.currencyData[currencyKey] = await BRTBetterHelpers.tryRoll(
-                                String(currencyDataToAdd[currencyKey]),
-                            );
+        this.currencyData = await ItemPilesHelpers.retrieveCurrenciesSimpleFromString(currencyString);
+        for (const source of this.tableResults) {
+            const data = source.toObject ? source.toObject(false) : foundry.utils.deepClone(source);
+            const { result } = await BRTBetterHelpers.updateTableResult(data);
+            if (result.isText) {
+                const text = result.innerText;
+                if (text.startsWith(CONSTANTS.PRE_RESULT_TEXT_ROLL)) {
+                    const total = await BRTBetterHelpers.tryRoll(text.slice(CONSTANTS.PRE_RESULT_TEXT_ROLL.length), 0);
+                    result.text = result.html = CONSTANTS.PRE_RESULT_TEXT_ROLLED + total;
+                    foundry.utils.setProperty(result, `flags.${CONSTANTS.MODULE_ID}.${CONSTANTS.FLAGS.GENERIC_RESULT_CUSTOM_NAME}`, result.text);
+                } else {
+                    const explicit = text.startsWith(CONSTANTS.PRE_RESULT_TEXT_CURRENCY);
+                    if (explicit || this.rollAsTableType === CONSTANTS.TABLE_TYPE_LOOT) {
+                        const value = explicit ? text.slice(CONSTANTS.PRE_RESULT_TEXT_CURRENCY.length).trim() : text;
+                        if (explicit) result.text = value;
+                        const extra = await ItemPilesHelpers.retrieveCurrenciesSimpleFromString(value);
+                        for (const [key, quantity] of Object.entries(extra)) {
+                            this.currencyData[key] = (this.currencyData[key] ?? 0) + quantity;
                         }
                     }
                 }
             }
-            // ====================
-            // LOOT Special cases
-            // =====================
-            else if (brtTypeToCheck === CONSTANTS.TABLE_TYPE_LOOT) {
-                //
-                if (
-                    betterResult.result.isText &&
-                    betterResult.result.innerText?.startsWith(CONSTANTS.PRE_RESULT_TEXT_ROLL)
-                ) {
-                    betterResult.result.text =
-                        CONSTANTS.PRE_RESULT_TEXT_ROLLED +
-                        (await BRTBetterHelpers.tryRoll(
-                            betterResult.result.innerText?.replaceAll(CONSTANTS.PRE_RESULT_TEXT_ROLL, "").trim(),
-                        ));
-                    // betterResult.result.html = betterResult.result.text;
-                } else if (
-                    betterResult.result.isText &&
-                    betterResult.result.innerText?.startsWith(CONSTANTS.PRE_RESULT_TEXT_CURRENCY)
-                ) {
-                    betterResult.result.text = betterResult.result.innerText
-                        ?.replaceAll(CONSTANTS.PRE_RESULT_TEXT_CURRENCY, "")
-                        .trim();
-                    // betterResult.result.html = betterResult.result.text;
-                    const currencyDataToAddS = betterResult.result.innerText
-                        ?.replaceAll(CONSTANTS.PRE_RESULT_TEXT_CURRENCY, "")
-                        .trim();
-                    const currencyDataToAdd = ItemPilesHelpers.retrieveCurrenciesSimpleFromString(currencyDataToAddS);
-                    for (const currencyKey of Object.keys(currencyDataToAdd)) {
-                        if (this.currencyData[currencyKey]) {
-                            this.currencyData[currencyKey] =
-                                this.currencyData[currencyKey] +
-                                (await BRTBetterHelpers.tryRoll(String(currencyDataToAdd[currencyKey])));
-                        } else {
-                            this.currencyData[currencyKey] = await BRTBetterHelpers.tryRoll(
-                                String(currencyDataToAdd[currencyKey]),
-                            );
-                        }
-                    }
-                } else if (betterResult.result.isText) {
-                    const currencyDataToAddS = betterResult.result.text;
-                    const currencyDataToAdd = ItemPilesHelpers.retrieveCurrenciesSimpleFromString(currencyDataToAddS);
-                    for (const currencyKey of Object.keys(currencyDataToAdd)) {
-                        if (this.currencyData[currencyKey]) {
-                            this.currencyData[currencyKey] =
-                                this.currencyData[currencyKey] +
-                                (await BRTBetterHelpers.tryRoll(String(currencyDataToAdd[currencyKey])));
-                        } else {
-                            this.currencyData[currencyKey] = await BRTBetterHelpers.tryRoll(
-                                String(currencyDataToAdd[currencyKey]),
-                            );
-                        }
-                    }
+            if (source.clone) {
+                const copy = source.clone({ text: result.text, img: result.img, flags: result.flags }, { keepId: true });
+                for (const [key, value] of Object.entries(result)) {
+                    if (!(key in copy)) copy[key] = value;
                 }
+                this.results.push(copy);
+            } else {
+                this.results.push(result);
             }
-            // ====================
-            // STORY Special cases
-            // =====================
-            else if (brtTypeToCheck === CONSTANTS.TABLE_TYPE_STORY) {
-                if (
-                    betterResult.result.isText &&
-                    betterResult.result.innerText?.startsWith(CONSTANTS.PRE_RESULT_TEXT_ROLL)
-                ) {
-                    betterResult.result.text =
-                        CONSTANTS.PRE_RESULT_TEXT_ROLLED +
-                        (await BRTBetterHelpers.tryRoll(
-                            betterResult.result.innerText?.replaceAll(CONSTANTS.PRE_RESULT_TEXT_ROLL, "").trim(),
-                        ));
-                    // betterResult.result.html = betterResult.result.text;
-                } else if (
-                    betterResult.result.isText &&
-                    betterResult.result.innerText?.startsWith(CONSTANTS.PRE_RESULT_TEXT_CURRENCY)
-                ) {
-                    betterResult.result.text = betterResult.result.innerText
-                        ?.replaceAll(CONSTANTS.PRE_RESULT_TEXT_CURRENCY, "")
-                        .trim();
-                    // betterResult.result.html = betterResult.result.text;
-                    const currencyDataToAddS = betterResult.result.innerText
-                        ?.replaceAll(CONSTANTS.PRE_RESULT_TEXT_CURRENCY, "")
-                        .trim();
-                    const currencyDataToAdd = ItemPilesHelpers.retrieveCurrenciesSimpleFromString(currencyDataToAddS);
-                    for (const currencyKey of Object.keys(currencyDataToAdd)) {
-                        if (this.currencyData[currencyKey]) {
-                            this.currencyData[currencyKey] =
-                                this.currencyData[currencyKey] +
-                                (await BRTBetterHelpers.tryRoll(String(currencyDataToAdd[currencyKey])));
-                        } else {
-                            this.currencyData[currencyKey] = await BRTBetterHelpers.tryRoll(
-                                String(currencyDataToAdd[currencyKey]),
-                            );
-                        }
-                    }
-                }
-            }
-            // ====================
-            // HARVEST Special cases
-            // =====================
-            else if (brtTypeToCheck === CONSTANTS.TABLE_TYPE_HARVEST) {
-                if (
-                    betterResult.result.isText &&
-                    betterResult.result.innerText?.startsWith(CONSTANTS.PRE_RESULT_TEXT_ROLL)
-                ) {
-                    betterResult.result.text =
-                        CONSTANTS.PRE_RESULT_TEXT_ROLLED +
-                        (await BRTBetterHelpers.tryRoll(
-                            betterResult.result.innerText?.replaceAll(CONSTANTS.PRE_RESULT_TEXT_ROLL, "").trim(),
-                        ));
-                    // betterResult.result.html = betterResult.result.text;
-                } else if (
-                    betterResult.result.isText &&
-                    betterResult.result.innerText?.startsWith(CONSTANTS.PRE_RESULT_TEXT_CURRENCY)
-                ) {
-                    betterResult.result.text = betterResult.result.innerText
-                        ?.replaceAll(CONSTANTS.PRE_RESULT_TEXT_CURRENCY, "")
-                        .trim();
-                    // betterResult.result.html = betterResult.result.text;
-                    const currencyDataToAddS = betterResult.result.innerText
-                        ?.replaceAll(CONSTANTS.PRE_RESULT_TEXT_CURRENCY, "")
-                        .trim();
-                    const currencyDataToAdd = ItemPilesHelpers.retrieveCurrenciesSimpleFromString(currencyDataToAddS);
-                    for (const currencyKey of Object.keys(currencyDataToAdd)) {
-                        if (this.currencyData[currencyKey]) {
-                            this.currencyData[currencyKey] =
-                                this.currencyData[currencyKey] +
-                                (await BRTBetterHelpers.tryRoll(String(currencyDataToAdd[currencyKey])));
-                        } else {
-                            this.currencyData[currencyKey] = await BRTBetterHelpers.tryRoll(
-                                String(currencyDataToAdd[currencyKey]),
-                            );
-                        }
-                    }
-                }
-            }
-
-            // Little trick to merge my data with the standard table result object of foundry
-            delete betterResult.result.uuid;
-            delete betterResult.result._id;
-            const br = foundry.utils.mergeObject(r, betterResult.result);
-            this.results.push(br);
         }
 
         // Option to stack results

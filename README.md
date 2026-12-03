@@ -75,6 +75,17 @@ The use case you told me is very general, but to roll an inner (or child ) rollt
 
 All informations about the api can be found here [API](https://github.com/p4535992/foundryvtt-better-rolltables/blob/master/wiki/api/api.md)
 
+### Try the bundled Story generator
+
+1. Enable Better Roll Tables and its required modules in your world.
+2. Open the **BRT - Story Tables** compendium and import **Random NPC** into the world. The example draws from both **BRT - Story Generators** and **BRT - Story Tables**, so keep both packs accessible.
+3. Open the imported roll table, choose **Configure Sheet**, select **BRT - Story Rolltable**, and save. Use **Roll+** to draw a journal and generate the NPC.
+4. To write your own generator, create a journal text page. Under `#definition`, write one definition per paragraph, for example `[[2d6]] AS {age}`. Under `#story`, write a paragraph such as `The apprentice is {age} years old.` Use `#storyGM` for text sent to the GM. Drag that page onto a Story roll table and use **Roll+**.
+
+### Harvest checks
+
+On a Harvest table with a configured DC, click **Roll+** and enter the total of your character's skill check, including modifiers. A total equal to the DC succeeds. A lower total yields no item. Macros can supply the total as `options.dc` and the D&D 5e skill identifier as `options.skill`, for example `nat` for Nature.
+
 ## Development
 
 Use Node.js 24 and run `npm ci`. Build the module with `npm run build` and compile its four compendiums with `npm run pack`. The installable directory is `dist/better-rolltables/`. During development, `npm run watch` preserves existing compendium databases. To launch a local world, copy `foundryconfig.example.json` to `foundryconfig.json`, fill in your Foundry 12 paths and run `npm run link`.
