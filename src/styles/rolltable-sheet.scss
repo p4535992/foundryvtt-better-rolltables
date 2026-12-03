@@ -1,3 +1,27 @@
+// Foundry 14 keeps result rows in a scrollable tbody for keyboard navigation and the draw animation.
+.roll-table-sheet.#{$module-id}-sheet {
+    .window-content {
+        overflow-y: auto;
+    }
+
+    table[data-results] {
+        flex: 1 0 10rem;
+
+        > tbody {
+            flex: 1 1 0;
+        }
+    }
+
+    &.edit-mode section[data-tab="results"] {
+        flex: 1 0 auto;
+        height: auto;
+
+        > .checkbox {
+            flex: none;
+        }
+    }
+}
+
 // .sheet.roll-table-config.better-rolltables-roll-table-config {
 .sheet.roll-table-config.better-rolltables-roll-table-config {
     /* START ADDED 20223-10-17 */

@@ -68,7 +68,7 @@ const { BRTBetterHelpers } = await import(
   new URL("../src/rolltables/tables/better/brt-helper.js", import.meta.url).href
 );
 const { StoryBuilder } = await import(new URL("../src/rolltables/tables/story/story-builder.js", import.meta.url).href);
-const { addJournalPageResult, rollFromSheet, syncRollButton } = await import(
+const { addJournalPageResult, rollFromSheet, scrollPastResults, syncRollButton } = await import(
   new URL("../src/rolltables/tables/sheet-actions.js", import.meta.url).href
 );
 const flags = (values) => ({ [MODULE_ID]: values });
@@ -286,6 +286,79 @@ test("Roll+ ignores duplicate clicks, releases the replacement footer after fail
   doc.testUserPermission = () => false;
   await rollFromSheet(sheet, event, "better", draw);
   assert.equal(draws, 1);
+});
+
+test("the wheel scrolls the sheet only at a results boundary, respecting nested controls and wheel units", () => {
+  const content = { scrollHeight: 900, clientHeight: 300, scrollTop: 100 };
+  const list = {
+    scrollHeight: 600,
+    clientHeight: 200,
+    scrollTop: 250,
+    closest: () => content,
+    ownerDocument: { defaultView: { getComputedStyle: () => ({ lineHeight: "normal", fontSize: "16px" }) } },
+  };
+  function wheel(deltaY, options = {}) {
+    let prevented = false;
+    scrollPastResults({
+      currentTarget: list,
+      target: { closest: () => list },
+      cancelable: true,
+      deltaX: 0,
+      deltaY,
+      deltaMode: 0,
+      DOM_DELTA_LINE: 1,
+      DOM_DELTA_PAGE: 2,
+      preventDefault() {
+        prevented = true;
+      },
+      ...options,
+    });
+    return prevented;
+  }
+  assert.equal(wheel(20), false);
+  list.scrollTop = 399.7;
+  assert.equal(wheel(20), true);
+  assert.equal(content.scrollTop, 120);
+  for (const options of [
+    { ctrlKey: true },
+    { metaKey: true },
+    { shiftKey: true },
+    { deltaX: 30 },
+    { defaultPrevented: true },
+    { cancelable: false },
+    { target: { closest: () => ({}) } },
+  ]) {
+    assert.equal(wheel(20, options), false);
+  }
+  assert.equal(wheel(-1), false);
+  list.scrollTop = 0;
+  assert.equal(wheel(-2, { deltaMode: 1 }), true);
+  assert.equal(content.scrollTop, 88);
+  content.scrollTop = 350;
+  assert.equal(wheel(-1, { deltaMode: 2 }), true);
+  assert.equal(content.scrollTop, 50);
+  content.scrollTop = 0;
+  assert.equal(wheel(-20), false);
+  content.scrollTop = 600;
+  list.scrollTop = 400;
+  assert.equal(wheel(20), false);
+});
+
+test("editing a table keeps its resized height while initial and explicit render sizes remain configurable", async (t) => {
+  const { BetterRollTableSheet: Sheet } = await import(
+    new URL("../src/rolltables/tables/rolltable-sheet.js", import.meta.url).href
+  );
+  const parent = globalThis.foundry.applications.sheets.RollTableSheet.prototype;
+  parent._configureRenderOptions = (options) => ({ height: "auto", ...options.position });
+  t.after(() => delete parent._configureRenderOptions);
+  const sheet = Object.assign(new Sheet(), { position: { height: 320 } });
+  assert.deepEqual(sheet._configureRenderOptions({}), { height: 320 });
+  assert.deepEqual(sheet._configureRenderOptions({ position: { width: 720 } }), { width: 720, height: 320 });
+  assert.deepEqual(sheet._configureRenderOptions({ position: { height: 500 } }), { height: 500 });
+  assert.deepEqual(sheet._configureRenderOptions({ position: { height: "auto" } }), { height: "auto" });
+  assert.deepEqual(sheet._configureRenderOptions({ isFirstRender: true }), { height: "auto" });
+  sheet.position.height = "auto";
+  assert.deepEqual(sheet._configureRenderOptions({}), { height: "auto" });
 });
 
 test("the Foundry 14 footer dispatches Roll+ from the actual button and renders existing journal page links", async (t) => {

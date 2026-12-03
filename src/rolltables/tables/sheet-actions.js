@@ -3,6 +3,31 @@ import { BRTBetterHelpers } from "./better/brt-helper.js";
 
 const rollingSheets = new WeakSet();
 
+/** Let the surrounding sheet take over a vertical wheel gesture at either end of the results. */
+export function scrollPastResults(event) {
+    if (event.defaultPrevented || !event.cancelable || event.ctrlKey || event.metaKey || event.shiftKey
+        || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+    const list = event.currentTarget;
+    if (event.target.closest(".scrollable, input, select, textarea, [contenteditable=true]") !== list) return;
+    const down = event.deltaY > 0;
+    // scrollTop can be fractional while scrollHeight and clientHeight are rounded to whole CSS pixels.
+    const canScroll = element => down
+        ? element.scrollTop < element.scrollHeight - element.clientHeight - 1
+        : element.scrollTop > 1;
+    if (canScroll(list)) return;
+    const content = list.closest(".window-content");
+    if (!content || !canScroll(content)) return;
+    let delta = event.deltaY;
+    if (event.deltaMode === event.DOM_DELTA_LINE) {
+        const style = list.ownerDocument.defaultView.getComputedStyle(list);
+        delta *= parseFloat(style.lineHeight) || parseFloat(style.fontSize);
+    } else if (event.deltaMode === event.DOM_DELTA_PAGE) {
+        delta *= content.clientHeight;
+    }
+    event.preventDefault();
+    content.scrollTop += delta;
+}
+
 /** A render can replace the footer while a draw is still in flight. */
 export function syncRollButton(sheet) {
     const button = sheet.element?.querySelector('[data-action="brtRollPlus"]');

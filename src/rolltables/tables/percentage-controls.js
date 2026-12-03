@@ -1,15 +1,15 @@
 import { CONSTANTS } from "../constants/constants.js";
 
 /** Add percentage editing to the native v14 results part, preserving the original range and weight fields. */
-export function addPercentageControls(sheet) {
-    const table = sheet.element.querySelector("table[data-results]");
+export function addPercentageControls(resultsPart, rollTable) {
+    const table = resultsPart.querySelector("table[data-results]");
     if (!table) return;
     const { MODULE_ID, FLAGS } = CONSTANTS;
     const document = table.ownerDocument;
     const mode = document.createElement("input");
     mode.type = "checkbox";
     mode.name = `flags.${MODULE_ID}.${FLAGS.GENERIC_USE_PERCENTAGE}`;
-    mode.checked = String(sheet.document.getFlag(MODULE_ID, FLAGS.GENERIC_USE_PERCENTAGE)) === "true";
+    mode.checked = String(rollTable.getFlag(MODULE_ID, FLAGS.GENERIC_USE_PERCENTAGE)) === "true";
     const label = document.createElement("label");
     label.className = "checkbox";
     label.append(mode, game.i18n.localize(`${MODULE_ID}.label.percentageMode`));
@@ -26,7 +26,7 @@ export function addPercentageControls(sheet) {
     const header = addCell(table.querySelector("th.range"));
     header.textContent = game.i18n.localize(`${MODULE_ID}.label.usePercentageMinAndMax`);
     for (const tr of table.querySelectorAll("tr[data-result-id]")) {
-        const row = sheet.document.results.get(tr.dataset.resultId);
+        const row = rollTable.results.get(tr.dataset.resultId);
         const range = tr.querySelector("td.range");
         const cell = addCell(range);
         const prefix = range.querySelector("input").name.replace(/\.range\.0$/, `.flags.${MODULE_ID}.`);

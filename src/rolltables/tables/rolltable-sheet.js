@@ -1,17 +1,27 @@
 import { CONSTANTS } from "../constants/constants.js";
 import Logger from "../lib/Logger.js";
 import { addPercentageControls } from "./percentage-controls.js";
-import { addJournalPageResult, syncRollButton } from "./sheet-actions.js";
+import { addJournalPageResult, scrollPastResults, syncRollButton } from "./sheet-actions.js";
 
 /** Foundry 14 sheet actions shared by the four Better Roll Tables sheets. */
 export class BetterRollTableSheet extends foundry.applications.sheets.RollTableSheet {
     static DEFAULT_OPTIONS = {
+        classes: [`${CONSTANTS.MODULE_ID}-sheet`],
         actions: {
             brtRollPlus(event, button) {
                 return this._onBetterRollTablesRoll(event, button);
             },
         },
     };
+
+    _configureRenderOptions(options) {
+        // Foundry otherwise requests its default auto height again on every document update.
+        if (!options.isFirstRender && Number.isFinite(this.position.height)) {
+            options.position ??= {};
+            options.position.height ??= this.position.height;
+        }
+        return super._configureRenderOptions(options);
+    }
 
     async _preparePartContext(partId, context, options) {
         const part = await super._preparePartContext(partId, context, options);
@@ -26,9 +36,18 @@ export class BetterRollTableSheet extends foundry.applications.sheets.RollTableS
         return part;
     }
 
+    async _renderHTML(context, options) {
+        const parts = await super._renderHTML(context, options);
+        // Include the controls before Foundry restores the focused field and the results scroll position.
+        if (parts.results) addPercentageControls(parts.results, this.document);
+        return parts;
+    }
+
     async _onRender(context, options) {
         await super._onRender(context, options);
-        if (this.isEditMode && options.parts.includes("results")) addPercentageControls(this);
+        if (options.parts.includes("results") || options.parts.includes("sheet")) {
+            this.element.querySelector("table[data-results] tbody")?.addEventListener("wheel", scrollPastResults, { passive: false });
+        }
         if (options.parts.includes("footer")) syncRollButton(this);
     }
 

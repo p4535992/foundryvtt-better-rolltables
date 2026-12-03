@@ -13,6 +13,7 @@
 
 ### Fixed
 
+- Editing a Roll+ table keeps the resized sheet at its chosen height and the current results in view. In short windows or tables with long descriptions, scrolling past either end of the results list continues scrolling the sheet (#36).
 - Roll+ preserves the d1000 when a percentage draw falls outside every row’s interval, including during multiple draws. The Foundry 14 sheet supports editing percentage bounds and keeps the Roll+ button available after each completed draw (#45).
 - Restore Roll+ in the Foundry 14 table directory and on read-only sheets for observers. A connected GM or table owner can consume a result on an observer’s behalf. With neither connected, Roll+ draws from the remaining rows in preview and leaves the shared deck unchanged.
 
