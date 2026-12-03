@@ -1,3 +1,4 @@
+import { drawObserverRow } from "../observer-draw.js";
 import { NATIVE_TABLE_DRAW } from "../default-roll-plus.js";
 import { CONSTANTS } from "../constants/constants.js";
 import { isRealNumber } from "../lib/lib.js";
@@ -268,23 +269,21 @@ export class BetterRollTable {
      * @returns {Promise<{RollTableDraw}>}  The drawn results
      */
     async drawMany(number, { roll = null, recursive = true, displayChat = false, rollMode = null, _depth = 0 } = {}) {
-        if (!this.table.replacement && !this.table.pack && !this.table.isOwner) {
-            throw Logger.error(game.i18n.localize("DOCUMENT.UpdateDenied"));
-        }
+        const observerDraw = !this.table.replacement && !this.table.pack && !this.table.isOwner;
         let results = [];
         let updates = [];
         const rolls = [];
 
         // Roll the requested number of times, marking results as drawn
         for (let n = 0; n < number; n++) {
-            let draw = await this.roll({ roll, recursive, _depth });
+            const draw = observerDraw ? await drawObserverRow(this, roll, _depth) : await this.roll({ roll, recursive, _depth });
             if (draw.results.length) {
                 rolls.push(draw.roll);
                 results = results.concat(draw.results);
             } else break;
 
             // Mark results as drawn, if replacement is not used, and we are not in a Compendium pack
-            if (!this.table.replacement && !this.table.pack) {
+            if (!observerDraw && !this.table.replacement && !this.table.pack) {
                 updates = updates.concat(
                     draw.results.map((r) => {
                         r.drawn = true;
@@ -426,7 +425,7 @@ export class BetterRollTable {
      * const customResults = await table.roll({roll});
      * ```
      */
-    async roll({ roll, recursive = true, _depth = 0 } = {}) {
+    async roll({ roll, recursive = true, _depth = 0, allowTableUpdates = this.table.isOwner } = {}) {
         // Prevent excessive recursion
         if (_depth > 5) {
             throw Logger.error(
@@ -435,12 +434,10 @@ export class BetterRollTable {
         }
 
         // If there is no formula, automatically calculate an even distribution
-        if (!this.table.formula) {
+        if (!this.table.formula && allowTableUpdates) {
             await this.table.normalize();
         }
 
-        // Reference the provided roll formula
-        // roll = roll instanceof Roll ? roll : Roll.create(this.table.formula);
         let results = [];
 
         // // Ensure that at least one non-drawn result remains
@@ -455,7 +452,7 @@ export class BetterRollTable {
             roll = Roll.create(`1d1000`);
 
             // Ensure that at least one non-drawn result remains
-            const available = this.table.results.filter((r) => !r.drawn);
+            const available = this.table.results.filter((r) => this.isResultAvailable(r));
             if (!available.length) {
                 Logger.warn(game.i18n.localize("TABLE.NoAvailableResults"), true);
                 return { roll, results };
@@ -506,10 +503,11 @@ export class BetterRollTable {
                 roll = this.options.roll instanceof Roll ? this.options.roll : Roll.create(this.options.roll);
             }
             // Reference the provided roll formula
-            roll = roll instanceof Roll ? roll : Roll.create(this.table.formula);
+            const formula = this.table.formula || `1d${this.table.results.reduce((max, row) => Math.max(max, row.range[1]), 1)}`;
+            roll = roll instanceof Roll ? roll : Roll.create(formula);
 
             // Ensure that at least one non-drawn result remains
-            const available = this.table.results.filter((r) => !r.drawn);
+            const available = this.table.results.filter((r) => this.isResultAvailable(r));
             if (!available.length) {
                 Logger.warn(game.i18n.localize("TABLE.NoAvailableResults"), true);
                 return { roll, results };
@@ -528,7 +526,7 @@ export class BetterRollTable {
                 [null, null],
             );
             if (availableRange[0] > maxRoll || availableRange[1] < minRoll) {
-                if (this.table.isOwner && game.settings.get(CONSTANTS.MODULE_ID, "forceNormalizeIfNoResultAreDrawn")) {
+                if (allowTableUpdates && game.settings.get(CONSTANTS.MODULE_ID, "forceNormalizeIfNoResultAreDrawn")) {
                     await this.table.reset();
                     await this.table.update({
                         results: this.table.results.map((result) => ({
@@ -668,6 +666,10 @@ export class BetterRollTable {
 
     /* -------------------------------------------- */
 
+    isResultAvailable(row) {
+        return !row.drawn && !this.previewDrawn?.has(row.id);
+    }
+
     /**
      * Get an Array of valid results for a given rolled total
      * @param {number} value    The rolled value
@@ -698,11 +700,11 @@ export class BetterRollTable {
                     ) ?? null;
                 let percentageValueHTmp = isRealNumber(percentageValueHFlag) ? percentageValueHFlag : 100;
                 percentageValueHTmp = percentageValueHTmp * 10;
-                return !r.drawn && value >= percentageValueLTmp && value <= percentageValueHTmp;
+                return this.isResultAvailable(r) && value >= percentageValueLTmp && value <= percentageValueHTmp;
             });
         } else {
             resultsUpdate = this.table.results.filter((r) => {
-                return !r.drawn && value >= r.range[0] && value <= r.range[1];
+                return this.isResultAvailable(r) && value >= r.range[0] && value <= r.range[1];
             });
         }
 
@@ -757,7 +759,7 @@ export class BetterRollTable {
             `flags.${CONSTANTS.MODULE_ID}.${CONSTANTS.FLAGS.GENERIC_DISTINCT_RESULT_KEEP_ROLLING}`,
         );
 
-        const available = this.table.results.filter((r) => !r.drawn);
+        const available = this.table.results.filter((r) => this.isResultAvailable(r));
 
         if (isTableDistinct) {
             resultsUpdate = resultsUpdate.filter((r) => {
@@ -856,6 +858,7 @@ export class BetterRollTable {
      * @returns {Promise<RollTableDraw>}  The Roll and results drawn by that Roll
      */
     async betterRoll(rollsAmount = null, { poolRolls = false } = {}) {
+        this.previewDrawn = null;
         const amount = rollsAmount != null
             ? await BRTBetterHelpers.tryRoll(rollsAmount)
             : this.options?.customRoll ?? this.options?.rollsAmount;
@@ -929,9 +932,7 @@ export class BetterRollTable {
             // let resultToDraw = amount;
             // if we draw without replacement we need to reset the table once all entries are drawn
             if (!this.table.replacement) {
-                const resultsLeft = this.table.results.reduce(function (n, r) {
-                    return n + !r.drawn;
-                }, 0);
+                const resultsLeft = this.table.results.reduce((n, r) => n + this.isResultAvailable(r), 0);
 
                 if (!this.table.results.size && !this.table.results.length) break;
                 if (resultsLeft === 0) {
@@ -943,7 +944,7 @@ export class BetterRollTable {
                 // resultToDraw = Math.min(resultsLeft, amount);
             }
 
-            if (!this.table.formula) {
+            if (!this.table.formula && this.table.isOwner) {
                 await this.table.normalize();
                 if (!this.table.formula) break;
             }

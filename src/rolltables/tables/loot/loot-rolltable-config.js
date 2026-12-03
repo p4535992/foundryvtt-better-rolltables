@@ -14,6 +14,8 @@ import { BRTUtils } from "../../core/utils.js";
  * @param {DocumentSheetOptions} [options]  Additional application configuration options
  */
 export class BetterRollTableLootConfig extends BetterRollTableSheet {
+    static brtTableType = CONSTANTS.TABLE_TYPE_LOOT;
+
     /** @inheritdoc */
     static get defaultOptions() {
         return foundry.utils.mergeObject(super.defaultOptions, {

@@ -94,6 +94,8 @@ Use Node.js 24 and run `npm ci`. Build the module with `npm run build` and compi
 
 Better Roll Tables requires Foundry 14 and Item Piles. BRT uses Foundry's native user queries for GM actions. Item Piles 3.3.4 declares its own dependencies on socketlib and libWrapper. Existing macros use `game.modules.get("better-rolltables").api`, `game.modules.get("better-rolltables").public.API` or `game.betterTables`. The native socket is available at `.api.socket` and `.socket` on the module record. Its `.compat` adapter accepts positional calls.
 
+Players with Observer permission can use **Roll+** on a BRT sheet. Enable **Roll from rolltable contextmenu** in the module settings to also show it in the table directory. Tables with replacement work with the player alone. For a world table without replacement, a connected GM or table owner records the draw. If neither is connected, Roll+ tells the player it is drawing without consuming the result.
+
 A GM can enable **Use Roll+ for table draws** in the module's world settings and reload the world. Hexplorer's exploration events then use Roll+ chat visibility, including GM-only hidden results. Monk's Active Tile Triggers receives the processed results and its **Chat Message** option controls whether it posts its own card.
 
 ## [Changelog](./CHANGELOG.md)

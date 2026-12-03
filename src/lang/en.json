@@ -221,6 +221,8 @@
       "betterRolltableUpdateTooltip": "Updates the table with any new changes that have been made to it.",
       "betterRolltableReset": "Reset",
       "betterRolltableResetTooltip": "Resets the table to its default settings.",
+      "noGMRecipient": "This private roll requires a GM recipient.",
+      "observerDrawPreview": "No GM or table owner is connected. Rolling {table} without consuming its results.",
       "betterRolltableRollPlus": "Roll+",
       "betterRolltableRollPlusTooltip": "Roll the table with BRT",
       "quantityFormula": "Qt.",

@@ -13,6 +13,8 @@
 
 ### Fixed
 
+- Restore Roll+ in the Foundry 14 table directory and on read-only sheets for observers. A connected GM or table owner can consume a result on an observer’s behalf. With neither connected, Roll+ draws from the remaining rows in preview and leaves the shared deck unchanged.
+
 - Changing a linked result from one compendium item to another updates its ID and chat link. Editing the display name keeps the same item.
 - Restore the Roll+ button on Foundry 14 roll table sheets. Journal page drops show the selected page in the sheet and chat, including pages from compendiums. Verified on Foundry 14.371 with Forbidden Lands 14.0.4.
 - Roll+ handles repeated clicks and lets observers draw from tables with replacement. A two-client Forbidden Lands test confirmed that a hidden draw uses a native Foundry query and produces a GM-only chat card.

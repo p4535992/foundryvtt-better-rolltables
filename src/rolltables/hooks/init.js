@@ -159,7 +159,7 @@ class BetterRolltableHooks {
         registerSettings();
 
         Hooks.on("getCompendiumDirectoryEntryContext", BetterTables.enhanceCompendiumContextMenu);
-        Hooks.on("getRollTableDirectoryEntryContext", BetterTables.enhanceRolltableContextMenu);
+        Hooks.on("getRollTableContextOptions", BetterTables.enhanceRolltableContextMenu);
         Hooks.once("aipSetup", BetterRolltableHooks.onAIPSetup);
 
         Hooks.on("getActorSheetHeaderButtons", (app, array, options) => {

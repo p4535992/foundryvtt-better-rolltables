@@ -1,6 +1,7 @@
 /** Roll table actions delivered by the template's positional adapter over Foundry user queries. */
 import { moduleSocket } from "../scripts/socket/module-socket.js";
 import API from "./API.js";
+import { registerObserverDraw } from "./observer-draw.js";
 import { CONSTANTS } from "./constants/constants.js";
 
 const { MODULE_ID, FLAGS } = CONSTANTS;
@@ -83,6 +84,7 @@ async function rollTable(uuid, options) {
 
 /** Register gameplay actions before the shared native transport is activated at ready. */
 export function registerGameplayQueries() {
+  registerObserverDraw();
   moduleSocket.compat.register("invokeGenericChatCardCreateArr", createChatCard, { authorize: canReadTable });
   moduleSocket.compat.register("invokeBetterTableRollArr", rollTable, { authorize: canRollAsOwner });
 }

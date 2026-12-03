@@ -292,31 +292,25 @@ export class BetterTables {
         }
     }
 
-    /**
-     * Add a roll option in context menu of rolltables
-     * @param {HTMLElement} html
-     * @param {Array} options
-     */
-    static async enhanceRolltableContextMenu(html, options) {
-        if (game.settings.get(CONSTANTS.MODULE_ID, CONSTANTS.ADD_ROLL_IN_ROLLTABLE_CONTEXTMENU)) {
-            options.unshift({
-                name: "Roll table (BRT)",
-                condition: (li) => !!game.tables.get(li.data("documentId"))?.testUserPermission(game.user, "OBSERVER"),
-                icon: '<i class="fa-solid fa-dice"></i>',
-                callback: (li) => {
-                    BetterTables.menuCallBackRollTable(li.data("documentId"));
-                },
-            });
-        }
+    /** Add Roll+ to the Foundry 14 world table directory. Settings and permissions can change while it is open. */
+    static enhanceRolltableContextMenu(directory, options) {
+        if (directory.collection !== game.tables) return;
+        const isEnabled = () => game.settings.get(CONSTANTS.MODULE_ID, CONSTANTS.ADD_ROLL_IN_ROLLTABLE_CONTEXTMENU);
+        options.unshift({
+            label: `${CONSTANTS.MODULE_ID}.label.betterRolltableRollPlus`,
+            icon: "fa-solid fa-dice",
+            visible: (entry) => isEnabled() && !!game.tables.get(entry.dataset.entryId)?.testUserPermission(game.user, "OBSERVER"),
+            onClick: (_event, entry) => {
+                if (isEnabled()) return BetterTables.menuCallBackRollTable(entry.dataset.entryId);
+            },
+        });
     }
 
-    /**
-     *
-     * @param {String} rolltableId ID of the rolltable to roll
-     */
     static async menuCallBackRollTable(rolltableId) {
-        const rolltable = RetrieveHelpers.getRollTableSync(rolltableId);
-        if (rolltable?.testUserPermission(game.user, "OBSERVER")) await API.betterTableRoll(rolltable);
+        const table = game.tables.get(rolltableId);
+        if (!table?.testUserPermission(game.user, "OBSERVER")) return;
+        const type = table.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.TABLE_TYPE_KEY) ?? table.sheet?.constructor.brtTableType;
+        return API.betterTableRoll(table, { rollAsTableType: type });
     }
 
     /**

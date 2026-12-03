@@ -29,7 +29,7 @@ export class BetterRollTableSheet extends foundry.applications.sheets.RollTableS
         await super._onRender(context, options);
         if (!options.parts.includes("footer")) return;
         const rollPlus = this.element.querySelector('[data-action="brtRollPlus"]');
-        if (rollPlus) rollPlus.disabled = this.element.querySelector('[data-action="drawResult"]').disabled;
+        if (rollPlus) rollPlus.disabled = !this.document.replacement && !!this.document.pack;
     }
 
     async _prepareResult(result) {

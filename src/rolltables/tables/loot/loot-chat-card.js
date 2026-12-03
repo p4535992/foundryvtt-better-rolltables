@@ -1,6 +1,5 @@
-import { requestChatCardAsGM } from "../../socket.js";
+import { publishRollCard } from "../chat-card.js";
 import { CONSTANTS } from "../../constants/constants.js";
-import { BRTUtils } from "../../core/utils.js";
 import Logger from "../../lib/Logger.js";
 import ItemPilesHelpers from "../../lib/item-piles-helpers.js";
 import { getRollMode } from "../../lib/lib.js";
@@ -485,30 +484,6 @@ export class LootChatCard {
     }
 
     async createChatCard(table) {
-        if (!game.user.isGM) {
-            if (this.atLeastOneRollIsHidden || this.rollMode === "gmroll") {
-                await requestChatCardAsGM(table, this.betterResults, this.rollMode, this.roll, CONSTANTS.TABLE_TYPE_LOOT);
-            } else {
-                await this.findOrCreateItems();
-                const chatData = await this.prepareCharCart(table);
-                BRTUtils.addRollModeToChatData(chatData, this.rollMode);
-                await ChatMessage.create(chatData);
-            }
-        } else {
-            // IF IS GM
-            await this.findOrCreateItems();
-
-            if (this.itemsData?.length > 0) {
-                const chatData = await this.prepareCharCart(table);
-                BRTUtils.addRollModeToChatData(chatData, this.rollMode);
-                await ChatMessage.create(chatData);
-            }
-
-            if (this.atLeastOneRollIsHidden) {
-                const chatDataGM = await this.prepareCharCartGM(table);
-                BRTUtils.addRollModeToChatData(chatDataGM, "gmroll");
-                await ChatMessage.create(chatDataGM);
-            }
-        }
+        return publishRollCard(this, table, CONSTANTS.TABLE_TYPE_LOOT);
     }
 }

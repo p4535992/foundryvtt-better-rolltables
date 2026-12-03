@@ -257,6 +257,171 @@ test("the Foundry 14 footer dispatches Roll+ from the actual button and renders 
   assert.equal((await sheet._prepareResult(result)).documentLink, "parent link");
 });
 
+test("the v14 directory Roll+ action rechecks the world setting and Observer permission at click time", async (t) => {
+  const { BetterTables } = await import(new URL("../src/rolltables/better-tables.js", import.meta.url).href);
+  const { default: api } = await import(new URL("../src/rolltables/API.js", import.meta.url).href);
+  const game = globalThis.game;
+  let enabled = false;
+  let permitted = true;
+  const table = {
+    sheet: { constructor: { brtTableType: "better" } },
+    getFlag: () => undefined,
+    testUserPermission: (_user, level) => permitted && level === "OBSERVER",
+  };
+  const oldTables = game.tables;
+  t.after(() => {
+    game.tables = oldTables;
+  });
+  game.tables = new Map([["t", table]]);
+  t.mock.method(game.settings, "get", () => enabled);
+  const roll = t.mock.method(api, "betterTableRoll", () => {});
+  const options = [];
+  BetterTables.enhanceRolltableContextMenu({ collection: new Map() }, options);
+  assert.deepEqual(options, []);
+  BetterTables.enhanceRolltableContextMenu({ collection: game.tables }, options);
+  const [action] = options;
+  const entry = { dataset: { entryId: "t" } };
+  assert.equal(action.visible(entry), false);
+  enabled = true;
+  assert.equal(action.visible(entry), true);
+  await action.onClick({}, entry);
+  assert.deepEqual(roll.mock.calls[0].arguments, [table, { rollAsTableType: "better" }]);
+  permitted = false;
+  assert.equal(action.visible(entry), false);
+  await action.onClick({}, entry);
+  permitted = true;
+  enabled = false;
+  await action.onClick({}, entry);
+  assert.equal(roll.mock.callCount(), 1);
+});
+
+test("simultaneous observer draws consume the last shared row once and retry cleanly after a failed save", async (t) => {
+  const { registerObserverDraw } = await import(new URL("../src/rolltables/observer-draw.js", import.meta.url).href);
+  const { moduleSocket } = await import(new URL("../src/scripts/socket/module-socket.js", import.meta.url).href);
+  let receive, authorize;
+  t.mock.method(moduleSocket, "register", (_action, fn, options) => {
+    receive = fn;
+    authorize = options.authorize;
+  });
+  registerObserverDraw();
+  const game = globalThis.game;
+  const old = { tables: game.tables, users: game.users, user: game.user };
+  t.after(() => Object.assign(game, old));
+  const observer = { id: "p", active: true };
+  const owner = { id: "o", active: true };
+  const gm = { id: "gm", active: true, isGM: true };
+  const row = { id: "r", drawn: false };
+  let fail = true;
+  let saved = 0;
+  const table = {
+    id: "t",
+    isOwner: true,
+    replacement: false,
+    results: Object.assign([row], { get: (id) => (id === row.id ? row : undefined) }),
+    getFlag: () => "better",
+    testUserPermission: (user, level) => (user === observer && level === "OBSERVER") || user === owner,
+    async updateEmbeddedDocuments(type, changes) {
+      assert.equal(type, "TableResult");
+      assert.deepEqual(changes, [{ _id: "r", drawn: true }]);
+      if (fail) throw new Error("failed save");
+      await new Promise((resolve) => setImmediate(resolve));
+      row.drawn = true;
+      saved++;
+    },
+  };
+  game.user = gm;
+  game.tables = new Map([[table.id, table]]);
+  game.users = Object.assign([owner, observer, gm], { activeGM: gm });
+  t.mock.method(BetterRollTable.prototype, "initialize", async function () {
+    assert.equal(this.options.resetTable, false);
+    assert.equal(this.options.normalizeTable, false);
+  });
+  t.mock.method(BetterRollTable.prototype, "roll", async (options) => {
+    assert.deepEqual(options, { recursive: false, allowTableUpdates: false });
+    return { roll: { total: 1 }, results: [row] };
+  });
+  const request = { tableId: table.id };
+  assert.equal(authorize(observer, request), true);
+  assert.equal(authorize({ id: "limited" }, request), false);
+  await assert.rejects(receive(request, { user: observer }), /failed save/);
+  assert.equal(row.drawn, false);
+  fail = false;
+  const [a, b] = await Promise.all([receive(request, { user: observer }), receive(request, { user: observer })]);
+  assert.deepEqual(a.ids, ["r"]);
+  assert.deepEqual(b.ids, []);
+  assert.equal(saved, 1);
+  game.users.activeGM = null;
+  game.user = owner;
+  assert.equal(authorize(observer, request), true);
+  table.replacement = true;
+  assert.equal(authorize(observer, request), false);
+});
+
+test("a solo Observer previews remaining rows once per draw without consuming any shared result", async (t) => {
+  const { drawObserverRow } = await import(new URL("../src/rolltables/observer-draw.js", import.meta.url).href);
+  const game = globalThis.game;
+  const old = { users: game.users, user: game.user };
+  const oldUI = globalThis.ui;
+  t.after(() => {
+    Object.assign(game, old);
+    globalThis.ui = oldUI;
+  });
+  game.user = { id: "p", active: true };
+  game.users = [game.user];
+  const info = t.mock.fn();
+  globalThis.ui = { notifications: { info } };
+  const rows = [
+    { id: "used", drawn: true },
+    { id: "a", drawn: false },
+    { id: "b", drawn: false },
+  ];
+  const table = { results: rows, getFlag: () => undefined, testUserPermission: (_u, level) => level === "OBSERVER" };
+  const roller = new BetterRollTable(table, {});
+  t.mock.method(roller, "roll", async (options) => {
+    assert.equal(options.allowTableUpdates, false);
+    return { roll: null, results: rows.filter((row) => roller.isResultAvailable(row)).slice(0, 1) };
+  });
+  assert.deepEqual((await drawObserverRow(roller, null, 0)).results, [rows[1]]);
+  assert.deepEqual((await drawObserverRow(roller, null, 0)).results, [rows[2]]);
+  assert.deepEqual((await drawObserverRow(roller, null, 0)).results, []);
+  assert.deepEqual(
+    rows.map((row) => row.drawn),
+    [true, false, false],
+  );
+  assert.equal(info.mock.callCount(), 1);
+  table.testUserPermission = () => false;
+  await assert.rejects(drawObserverRow(roller, null, 0), /UpdateDenied/);
+});
+
+test("hidden offline cards are blind to their player author and addressed to the world’s GM accounts", async (t) => {
+  const { publishRollCard } = await import(new URL("../src/rolltables/tables/chat-card.js", import.meta.url).href);
+  const game = globalThis.game;
+  const old = { users: game.users, user: game.user };
+  const oldChat = globalThis.ChatMessage;
+  t.after(() => {
+    Object.assign(game, old);
+    globalThis.ChatMessage = oldChat;
+  });
+  game.user = { id: "p", isGM: false };
+  game.users = [game.user, { id: "gm1", isGM: true }, { id: "gm2", isGM: true }];
+  const create = t.mock.fn();
+  globalThis.ChatMessage = { create };
+  const card = {
+    atLeastOneRollIsHidden: true,
+    itemsData: [],
+    findOrCreateItems() {},
+    prepareCharCartGM: () => ({ content: "private" }),
+  };
+  await publishRollCard(card, {}, "better");
+  assert.deepEqual(
+    create.mock.calls.map((c) => c.arguments[0]),
+    [{ content: "private", whisper: ["gm1", "gm2"], blind: true }],
+  );
+  game.users = [game.user];
+  await assert.rejects(publishRollCard(card, {}, "better"), /noGMRecipient/);
+  assert.equal(create.mock.callCount(), 1);
+});
+
 test("a dropped compendium journal page retains its parent link and page UUID and starts after the last result", async () => {
   const journal = {
     documentName: "JournalEntry",

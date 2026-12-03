@@ -13,6 +13,8 @@ import { BRTUtils } from "../../core/utils.js";
  * @param {DocumentSheetOptions} [options]  Additional application configuration options
  */
 export class BetterRollTableBetterConfig extends BetterRollTableSheet {
+    static brtTableType = CONSTANTS.TABLE_TYPE_BETTER;
+
     /** @inheritdoc */
     static get defaultOptions() {
         return foundry.utils.mergeObject(super.defaultOptions, {
@@ -668,7 +670,7 @@ export class BetterRollTableBetterConfig extends BetterRollTableSheet {
      * @private
      */
     async _onBetterRollTablesRoll(event, button) {
-        return rollFromSheet(this, event, CONSTANTS.TABLE_TYPE_BETTER, table => API.betterTableRoll(table), button);
+        return rollFromSheet(this, event, CONSTANTS.TABLE_TYPE_BETTER, table => API.betterTableRoll(table, { rollAsTableType: this.constructor.brtTableType }), button);
     }
 
     /* -------------------------------------------- */

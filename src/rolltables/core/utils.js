@@ -22,7 +22,8 @@ export class BRTUtils {
             // no break needed, if so please change this comment ?
 
             case "gmroll":
-                chatData.whisper = [game.users.find((u) => u.isGM).id];
+                chatData.whisper = game.users.filter(user => user.isGM).map(user => user.id);
+                if (!chatData.whisper.length) throw new Error(game.i18n.localize(`${CONSTANTS.MODULE_ID}.label.noGMRecipient`));
                 break;
             case "selfroll":
                 chatData.whisper = [game.userId];

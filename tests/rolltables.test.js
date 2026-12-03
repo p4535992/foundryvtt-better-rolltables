@@ -80,6 +80,7 @@ test("Foundry 14 registers the sheets, macro aliases and native gameplay queries
   for (const action of [
     "getStatus",
     "compat-getStatus",
+    "drawObserverRow",
     "compat-invokeBetterTableRollArr",
     "compat-invokeGenericChatCardCreateArr",
   ]) {
@@ -94,4 +95,5 @@ test("Foundry 14 registers the sheets, macro aliases and native gameplay queries
   assert.deepEqual(templates, [`modules/${id}/templates/module-settings.hbs`]);
   assert.ok(helpers.has("format-currencies"));
   assert.ok(hooks.has("renderChatMessage"));
+  assert.ok(hooks.has("getRollTableContextOptions"));
 });
