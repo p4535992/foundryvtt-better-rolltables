@@ -2,39 +2,29 @@
 
 ## [Unreleased]
 
+## [14.0.0] - 2026-12-03
+
 ### Added
 
-- The illustrated guide covers all four Foundry 14 sheets, percentage draws, harvest checks and optional crafting rewards.
-
-- Better, Loot, Harvest and Story sheets include a keyboard-accessible result selector in view and edit mode, clearer row focus and a highlighted Roll+ action.
-- World settings independently enable the Beaver’s Crafting (D&D 5e) and Mastercrafted integrations. Both default to off. Existing table check numbers are preserved.
-
-- A BRT table can use a recipe check total to select item rewards in Beaver’s Crafting (D&D 5e) and Mastercrafted. Set the check number in the table’s Summary tab (#19). Verified on Foundry 14.371 with D&D 5e 6.1.2, Beaver’s Crafting 4.20.0 and Mastercrafted 7.0.4.
-
-- The world setting **Use Roll+ for table draws** enables Roll+ for single and multiple draws by macros and other modules. Silent draws return their results to the caller.
+- The Better, Loot, Harvest and Story sheets include a keyboard-accessible result selector in view and edit mode. The illustrated guide shows how to use all four sheets, set percentage ranges, resolve harvest checks and configure crafting rewards.
+- Beaver’s Crafting (D&D 5e) and Mastercrafted can use a recipe check total to select item rewards. Each integration has its own world setting and starts off. Enable the integration and select the check number in the table’s Summary tab. Existing table check numbers are preserved (#19). Tested with D&D 5e 6.1.2, Beaver’s Crafting 4.20.0 and Mastercrafted 7.0.4.
+- The **Use Roll+ for table draws** world setting lets macros and other modules use Roll+ for single and multiple draws. Silent draws return results to the caller. The setting defaults to on when Hexplorer or Monk’s Active Tile Triggers is active, and respects the GM’s saved choice. Tested with Hexplorer 3.0.5 and Monk’s Active Tile Triggers 14.01.
+- Module settings include a direct link to the Better Roll Tables issue tracker.
 
 ### Changed
 
-- **Use Roll+ for table draws** now defaults to on when Hexplorer or Monk’s Active Tile Triggers is active. The GM’s saved choice takes precedence.
-
-- Target Foundry 14 exclusively in 14.0.0-beta.1 and use native Foundry user queries for GM actions. The manifest lists p4535992 as the current maintainer. The opt-in Roll+ integration was tested on Foundry 14.371 with D&D 5e 6.1.2, Monk’s Active Tile Triggers 14.01, and Hexplorer 3.0.5.
-- Begin beta testing of the Foundry 12 template migration, including local development, compendium compilation, checks and release packaging.
+- Better Roll Tables now requires Foundry VTT 14. It uses native Foundry user queries for GM actions and retains the positional adapter for existing macros. Item Piles remains a required dependency.
+- The development tools generate TypeScript declarations and an HTML reference from the JavaScript gameplay API. The build validates the source, compiles the compendiums and verifies the installable package.
+- The manifest lists p4535992 as the current maintainer.
 
 ### Fixed
 
-- Restore the template’s full source checks and generate validated TypeScript declarations and an HTML reference for the gameplay API from its JavaScript sources.
-
-- Roll+ chat cards identify their source table and include the evaluated dice for nested draws and item quantities, so Dice So Nice can animate the values used to generate the results (#31). Verified on the canvas with Foundry 14.371, D&D 5e 6.1.2 and Dice So Nice 6.4.5.
-
-- Editing a Roll+ table keeps the resized sheet at its chosen height and the current results in view. In short windows or tables with long descriptions, scrolling past either end of the results list continues scrolling the sheet (#36).
-- Roll+ preserves the d1000 when a percentage draw falls outside every row’s interval, including during multiple draws. The Foundry 14 sheet supports editing percentage bounds and keeps the Roll+ button available after each completed draw (#45).
-- Restore Roll+ in the Foundry 14 table directory and on read-only sheets for observers. A connected GM or table owner can consume a result on an observer’s behalf. With neither connected, Roll+ draws from the remaining rows in preview and leaves the shared deck unchanged.
-
-- Changing a linked result from one compendium item to another updates its ID and chat link. Editing the display name keeps the same item.
-- Restore the Roll+ button on Foundry 14 roll table sheets. Journal page drops show the selected page in the sheet and chat, including pages from compendiums. Verified on Foundry 14.371 with Forbidden Lands 14.0.4.
-- Roll+ handles repeated clicks and lets observers draw from tables with replacement. A two-client Forbidden Lands test confirmed that a hidden draw uses a native Foundry query and produces a GM-only chat card.
-- Compendium results keep their individual document IDs. Nested table quantities, harvest thresholds, inline rolls and D&D currency formulas are applied to the drawn results.
-- Visible Better, Loot and Harvest chat messages carry their roll data. The Story Generator guide and NPC examples use journal text pages.
+- Players with Observer permission can use Roll+ from the sheet or table directory. On world tables without replacement, a connected GM or table owner can record the draw. When neither is connected, players can preview a result without consuming it (#32).
+- Editing a table preserves its window height and keeps the current results in view. Scrolling past either end of the results list continues scrolling the sheet (#36).
+- Percentage draws preserve the d1000 even when no interval matches, including during multiple draws. The sheet accepts percentage bounds in steps of 0.1% and keeps Roll+ available after a draw (#45).
+- Roll+ chat cards identify their source table and include the evaluated dice for nested draws and item quantities, so Dice So Nice! can animate the dice that produced the result (#31). Verified on the canvas with Dice So Nice! 6.4.5.
+- Replacing a linked compendium item updates its document ID and chat link. Editing the display name keeps the same item. Dropping a journal page from the world or a compendium preserves the selected page in the sheet and in chat. Verified on Foundry 14.371 with Forbidden Lands 14.0.4.
+- Roll+ handles repeated clicks and sends hidden draws to the GM. Nested table quantities, harvest thresholds, inline rolls and D&D currency formulas apply to the drawn results. The bundled Story examples use journal text pages.
 
 ## Previous releases
 
