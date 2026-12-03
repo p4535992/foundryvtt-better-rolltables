@@ -357,7 +357,7 @@ export class HarvestChatCard {
         return this.historyFolder;
     }
 
-    async prepareCharCart(table) {
+    async prepareCharCart(table, additionalRolls = []) {
         // await this.findOrCreateItems();
 
         const htmlDescription = await TextEditor.enrichHTML(table.description, {
@@ -405,11 +405,12 @@ export class HarvestChatCard {
 
         const chatData = {
             flavor: flavorString,
-            rolls: table.displayRoll && this.roll && !this.atLeastOneRollIsHidden ? [this.roll] : [],
+            rolls: table.displayRoll && this.roll && !this.atLeastOneRollIsHidden ? [this.roll, ...additionalRolls] : [],
             sound: "sounds/dice.wav",
             user: game.user._id,
             content: cardHtml,
             flags: {
+                core: { RollTable: table.id },
                 [`${CONSTANTS.MODULE_ID}`]: {
                     [`${CONSTANTS.FLAGS.HARVEST}`]: chatCardData,
                 },
@@ -418,7 +419,7 @@ export class HarvestChatCard {
         return chatData;
     }
 
-    async prepareCharCartGM(table) {
+    async prepareCharCartGM(table, additionalRolls = []) {
         // await this.findOrCreateItems();
 
         const htmlDescription = await TextEditor.enrichHTML(table.description, {
@@ -466,11 +467,12 @@ export class HarvestChatCard {
 
         const chatData = {
             flavor: flavorString,
-            rolls: table.displayRoll && this.roll ? [this.roll] : [],
+            rolls: table.displayRoll && this.roll ? [this.roll, ...additionalRolls] : [],
             sound: "sounds/dice.wav",
             user: game.user._id,
             content: cardHtml,
             flags: {
+                core: { RollTable: table.id },
                 [`${CONSTANTS.MODULE_ID}`]: {
                     [`${CONSTANTS.FLAGS.HARVEST}`]: chatCardData,
                 },
@@ -479,7 +481,7 @@ export class HarvestChatCard {
         return chatData;
     }
 
-    async createChatCard(table) {
-        return publishRollCard(this, table, CONSTANTS.TABLE_TYPE_HARVEST);
+    async createChatCard(table, additionalRolls = []) {
+        return publishRollCard(this, table, CONSTANTS.TABLE_TYPE_HARVEST, additionalRolls);
     }
 }

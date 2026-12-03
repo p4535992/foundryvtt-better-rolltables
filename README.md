@@ -98,6 +98,10 @@ Players with Observer permission can use **Roll+** on a BRT sheet. Enable **Roll
 
 A GM can enable **Use Roll+ for table draws** in the module's world settings and reload the world. Hexplorer's exploration events then use Roll+ chat visibility, including GM-only hidden results. Monk's Active Tile Triggers receives the processed results and its **Chat Message** option controls whether it posts its own card.
 
+### Dice So Nice
+
+To see the dice from a Roll+ draw, enable **Enable 3D dice on Roll Tables** in Dice So Nice and enable **Display Roll Formula to Chat** on the table. Roll+ sends the original table dice, visible nested table dice and item quantity dice in the same chat message. For macros that call `table.draw()` or `table.drawMany()`, also enable **Use Roll+ for table draws** and reload the world.
+
 ## [Changelog](./CHANGELOG.md)
 
 ## Issues

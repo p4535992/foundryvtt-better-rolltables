@@ -55,10 +55,11 @@ export class BRTBetterHelpers {
         }
     }
 
-    static async tryRoll(rollFormula, defaultValue = 1) {
+    static async tryRoll(rollFormula, defaultValue = 1, additionalRolls = null) {
         if (rollFormula == null || String(rollFormula).trim() === "") return defaultValue;
         try {
             const roll = await Roll.create(String(rollFormula)).evaluate();
+            if (additionalRolls && roll.dice?.length) additionalRolls.push(roll);
             return roll.total ?? defaultValue;
         } catch (error) {
             Logger.error(error.message, false, error);
@@ -81,20 +82,20 @@ export class BRTBetterHelpers {
      * @deprecated maybe to remove they are all use the same flag property ?
      * @returns {Number} how many times to roll on this table
      */
-    static async rollsAmount(table) {
+    static async rollsAmount(table, additionalRolls = null) {
         const brtTypeToCheck = BRTUtils.retrieveBRTType(table);
         if (brtTypeToCheck === CONSTANTS.TABLE_TYPE_BETTER) {
             const rollFormula = table.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.GENERIC_AMOUNT_KEY);
-            return await BRTBetterHelpers.tryRoll(rollFormula);
+            return await BRTBetterHelpers.tryRoll(rollFormula, 1, additionalRolls);
         } else if (brtTypeToCheck === CONSTANTS.TABLE_TYPE_LOOT) {
             const rollFormula = table.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.LOOT_AMOUNT_KEY);
-            return await BRTBetterHelpers.tryRoll(rollFormula);
+            return await BRTBetterHelpers.tryRoll(rollFormula, 1, additionalRolls);
         } else if (brtTypeToCheck === CONSTANTS.TABLE_TYPE_HARVEST) {
             const rollFormula = table.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.HARVEST_AMOUNT_KEY);
-            return await BRTBetterHelpers.tryRoll(rollFormula);
+            return await BRTBetterHelpers.tryRoll(rollFormula, 1, additionalRolls);
         } else {
             const rollFormula = table.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.GENERIC_AMOUNT_KEY);
-            return await BRTBetterHelpers.tryRoll(rollFormula);
+            return await BRTBetterHelpers.tryRoll(rollFormula, 1, additionalRolls);
         }
     }
 

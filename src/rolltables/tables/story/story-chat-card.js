@@ -1,3 +1,4 @@
+import { CONSTANTS } from "../../constants/constants.js";
 import { BRTUtils } from "../../core/utils.js";
 import { getRollMode } from "../../lib/lib.js";
 import { StoryBuilder } from "./story-builder.js";
@@ -26,10 +27,12 @@ export class StoryChatCard {
         // quickfix for textselection of stories
         story = '<div class="better-rolltables-story-text-selectable">' + story + "</div>";
 
-        const rollHTML = null; // TODO ? table.displayRoll && this.roll ? await this.roll.render() : null;
+        const hidden = table.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.HIDDEN_TABLE)
+            || this.betterResults.some(result => result.flags?.[CONSTANTS.MODULE_ID]?.[CONSTANTS.FLAGS.GENERIC_RESULT_HIDDEN_TABLE]);
 
         const chatData = {
-            rollHTML: rollHTML,
+            rolls: table.displayRoll && this.roll && (options.gmOnly || !hidden) ? [this.roll, ...(options.additionalRolls ?? [])] : [],
+            flags: { core: { RollTable: table.id } },
             flavor: table.name,
             sound: "sounds/dice.wav",
             user: game.user._id,

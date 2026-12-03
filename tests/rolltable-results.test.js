@@ -151,15 +151,26 @@ test("nested encounter draws expand the quantity on each level and leave the par
   globalThis.game.collections.set("RollTable", new Map([["encounter", child]]));
   t.mock.method(BetterRollTable.prototype, "initialize", async () => {});
   const calls = [];
+  const childRoll = { total: 4, dice: [{ faces: 6 }] };
+  const quantityRoll = { total: 3, dice: [{ faces: 4 }] };
+  const originalCreate = TestRoll.create.bind(TestRoll);
+  t.mock.method(TestRoll, "create", (formula) =>
+    formula === "1d4" ? { evaluate: async () => quantityRoll } : originalCreate(formula),
+  );
   t.mock.method(BetterRollTable.prototype, "drawMany", function (amount, options) {
     calls.push([amount, this.options.roll, options.recursive]);
-    return { roll: { total: 1 }, results: this.table.results };
+    return {
+      roll: this.table === child ? childRoll : { total: 1, dice: [{ faces: 20 }] },
+      results: this.table.results,
+    };
   });
   const outer = new BetterRollTable(
     { ...table, results: [link("RollTable", "encounter", 2)] },
     { roll: "99", rollAsTableType: "better" },
   );
-  const { results } = await outer.rollManyOnTable(1);
+  const additionalRolls = [];
+  const { results } = await outer.rollManyOnTable(1, { additionalRolls });
+  assert.deepEqual(additionalRolls, [childRoll, quantityRoll, childRoll, quantityRoll]);
   assert.equal(results.length, 6);
   assert.ok(results.every((r) => r.flags[MODULE_ID][FLAGS.GENERIC_RESULT_UUID] === "Actor.wolf"));
   assert.deepEqual(calls, [
@@ -168,6 +179,12 @@ test("nested encounter draws expand the quantity on each level and leave the par
     [1, null, false],
   ]);
   assert.equal(outer.options.roll, "99");
+  child.displayRoll = false;
+  const concealed = [];
+  outer.mainRoll = undefined;
+  const privateDraw = await outer.rollManyOnTable(1, { additionalRolls: concealed });
+  assert.equal(privateDraw.results.length, 6);
+  assert.deepEqual(concealed, []);
 });
 
 test("harvest checks can fail a DC of 99, accept equality, and use the selected D&D skill", () => {
@@ -683,6 +700,33 @@ test("Story uses the selected page of the original draw and shares token totals 
   }
 });
 
+test("Story chat attaches the original table dice to visible stories and withholds hidden dice", async (t) => {
+  const { StoryChatCard } = await import(
+    new URL("../src/rolltables/tables/story/story-chat-card.js", import.meta.url).href
+  );
+  t.mock.method(StoryBuilder.prototype, "drawStory", async () => {});
+  t.mock.method(StoryBuilder.prototype, "getGeneratedStory", () => "<p>Public story</p>");
+  const previous = globalThis.ChatMessage;
+  t.after(() => {
+    globalThis.ChatMessage = previous;
+  });
+  globalThis.ChatMessage = { create: async (data) => data };
+  const rootRoll = { total: 14 };
+  const childRoll = { total: 5 };
+  const row = { flags: flags({}) };
+  const source = { ...table, id: "story", displayRoll: true };
+  const card = new StoryChatCard([row], "publicroll", rootRoll);
+  const draw = () => card.createChatCard(source, { additionalRolls: [childRoll] });
+  const visible = await draw();
+  assert.deepEqual(visible.rolls, [rootRoll, childRoll]);
+  assert.equal(visible.flags.core.RollTable, source.id);
+  row.flags[MODULE_ID][FLAGS.GENERIC_RESULT_HIDDEN_TABLE] = true;
+  assert.deepEqual((await draw()).rolls, []);
+  row.flags[MODULE_ID][FLAGS.GENERIC_RESULT_HIDDEN_TABLE] = false;
+  source.displayRoll = false;
+  assert.deepEqual((await draw()).rolls, []);
+});
+
 test("Better, Loot and Harvest chat attach visible rolls and omit hidden rolls from public messages", async () => {
   const { BetterChatCard } = await import(
     new URL("../src/rolltables/tables/better/brt-chat-card.js", import.meta.url).href
@@ -699,11 +743,18 @@ test("Better, Loot and Harvest chat attach visible rolls and omit hidden rolls f
       numberOfDraws: 1,
       roll: { total: 12 },
     });
-    assert.deepEqual((await card.prepareCharCart({ displayRoll: true })).rolls, [card.roll]);
+    const source = { id: "treasure", displayRoll: true };
+    const additionalRolls = [{ total: 4 }, { total: 2 }];
+    const visible = await card.prepareCharCart(source, additionalRolls);
+    assert.deepEqual(visible.rolls, [card.roll, ...additionalRolls]);
+    assert.equal(visible.flags.core.RollTable, source.id);
     card.atLeastOneRollIsHidden = true;
-    assert.deepEqual((await card.prepareCharCart({ displayRoll: true })).rolls, []);
-    assert.deepEqual((await card.prepareCharCartGM({ displayRoll: true })).rolls, [card.roll]);
-    assert.deepEqual((await card.prepareCharCartGM({ displayRoll: false })).rolls, []);
+    assert.deepEqual((await card.prepareCharCart(source, additionalRolls)).rolls, []);
+    const privateCard = await card.prepareCharCartGM(source, additionalRolls);
+    assert.deepEqual(privateCard.rolls, visible.rolls);
+    assert.equal(privateCard.flags.core.RollTable, source.id);
+    source.displayRoll = false;
+    assert.deepEqual((await card.prepareCharCartGM(source, additionalRolls)).rolls, []);
   }
 });
 
@@ -1184,7 +1235,7 @@ test("the v14 adapter sends a player's private draw to the GM using native queri
     ["loot", LootChatCard],
     ["harvest", HarvestChatCard],
   ]) {
-    t.mock.method(Card.prototype, "createChatCard", function (table) {
+    t.mock.method(Card.prototype, "createChatCard", function (table, additionalRolls) {
       messages.push({
         type,
         table,
@@ -1193,6 +1244,7 @@ test("the v14 adapter sends a player's private draw to the GM using native queri
         hidden: this.atLeastOneRollIsHidden,
         quantity: this.betterResults[0].quantity,
         total: this.roll.total,
+        additional: additionalRolls.map((r) => [r instanceof SentRoll, r.total]),
         rollMode: this.rollMode,
       });
     });
@@ -1202,6 +1254,7 @@ test("the v14 adapter sends a player's private draw to the GM using native queri
       "gmroll",
       new SentRoll(),
       type,
+      [new SentRoll()],
     );
     assert.deepEqual(messages.at(-1), {
       type,
@@ -1211,6 +1264,7 @@ test("the v14 adapter sends a player's private draw to the GM using native queri
       hidden: true,
       quantity: 2,
       total: 3,
+      additional: [[true, 3]],
       rollMode: "gmroll",
     });
   }

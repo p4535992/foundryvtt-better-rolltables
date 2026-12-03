@@ -709,7 +709,7 @@ const API = {
             throw Logger.error("invokeGenericTableRollArr | inAttributes must be of type array");
         }
 
-        const [tableReferenceUuid, results, rollMode, roll, stackResultsWithBRTLogic, rollAsTableType] = inAttributes;
+        const [tableReferenceUuid, results, rollMode, roll, stackResultsWithBRTLogic, rollAsTableType, additionalRolls = []] = inAttributes;
         const tableEntity = await fromUuid(tableReferenceUuid);
 
         const br = new BetterResults(tableEntity, results, stackResultsWithBRTLogic, rollAsTableType); // NOTE: Stack is always false here
@@ -719,21 +719,21 @@ const API = {
 
         if (brtTypeToCheck === CONSTANTS.TABLE_TYPE_BETTER) {
             const betterChatCard = new BetterChatCard(betterResults, rollMode, roll);
-            await betterChatCard.createChatCard(tableEntity);
+            await betterChatCard.createChatCard(tableEntity, additionalRolls);
         } else if (brtTypeToCheck === CONSTANTS.TABLE_TYPE_LOOT) {
             const currencyData = br.getCurrencyData();
             const lootChatCard = new LootChatCard(betterResults, currencyData, rollMode, roll);
-            await lootChatCard.createChatCard(tableEntity);
+            await lootChatCard.createChatCard(tableEntity, additionalRolls);
         } else if (brtTypeToCheck === CONSTANTS.TABLE_TYPE_STORY) {
             const storyChatCard = new StoryChatCard(betterResults, rollMode, roll);
-            await storyChatCard.createChatCard(tableEntity);
+            await storyChatCard.createChatCard(tableEntity, { additionalRolls });
         } else if (brtTypeToCheck === CONSTANTS.TABLE_TYPE_HARVEST) {
             const harvestChatCard = new HarvestChatCard(betterResults, rollMode, roll);
-            await harvestChatCard.createChatCard(tableEntity);
+            await harvestChatCard.createChatCard(tableEntity, additionalRolls);
         } else {
             const brtTable = new BetterRollTable(tableEntity, { rollMode });
             brtTable.mainRoll = roll;
-            await brtTable.createChatCard(betterResults, rollMode);
+            await brtTable.createChatCard(betterResults, rollMode, { additionalRolls });
         }
     },
 

@@ -3,17 +3,17 @@ import { BRTUtils } from "../core/utils.js";
 import { requestChatCardAsGM } from "../socket.js";
 
 /** Preserve the public and GM views of a card when a player draws with or without a connected GM. */
-export async function publishRollCard(card, table, type) {
+export async function publishRollCard(card, table, type, additionalRolls = []) {
     const missed = !card.betterResults?.length && card.roll?.options?.[CONSTANTS.MODULE_ID]?.percentageMiss;
     const hiddenMiss = missed && String(table.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.HIDDEN_TABLE)) === "true";
     const rollMode = hiddenMiss ? (game.user.isGM ? "gmroll" : "blindroll") : card.rollMode;
     const privateCard = card.atLeastOneRollIsHidden || rollMode === "gmroll";
     if (!game.user.isGM && privateCard && game.users.activeGM) {
-        return requestChatCardAsGM(table, card.betterResults, rollMode, card.roll, type);
+        return requestChatCardAsGM(table, card.betterResults, rollMode, card.roll, type, additionalRolls);
     }
     await card.findOrCreateItems();
     if (missed || card.itemsData?.length || (!game.user.isGM && !privateCard)) {
-        const message = await card.prepareCharCart(table);
+        const message = await card.prepareCharCart(table, additionalRolls);
         if (missed) {
             message.flavor = game.i18n.format(`${CONSTANTS.MODULE_ID}.DrawNoMatch`, { name: foundry.utils.escapeHTML(table.name) });
         }
@@ -21,7 +21,7 @@ export async function publishRollCard(card, table, type) {
         await ChatMessage.create(message);
     }
     if (card.atLeastOneRollIsHidden) {
-        const message = await card.prepareCharCartGM(table);
+        const message = await card.prepareCharCartGM(table, additionalRolls);
         // Foundry hides blind content from its player author as well as from other players.
         BRTUtils.addRollModeToChatData(message, game.user.isGM ? "gmroll" : "blindroll");
         await ChatMessage.create(message);

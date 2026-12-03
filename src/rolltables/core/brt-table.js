@@ -23,6 +23,10 @@ function poolTableRolls(rolls) {
     return roll;
 }
 
+function isHiddenResult(result) {
+    return result.flags?.[CONSTANTS.MODULE_ID]?.[CONSTANTS.FLAGS.GENERIC_RESULT_HIDDEN_TABLE];
+}
+
 function percentageBound(value, fallback) {
     if (typeof value === "string" && value.trim()) value = Number(value);
     return Number.isFinite(value) ? value : fallback;
@@ -56,8 +60,8 @@ export class BetterRollTable {
         this.options.rollAsTableType = this.rollAsTableType;
     }
 
-    async initialize() {
-        let optionsTmp = await BRTUtils.updateOptions(this.table, this.options);
+    async initialize(amountRolls = null) {
+        let optionsTmp = await BRTUtils.updateOptions(this.table, this.options, amountRolls);
         this.options = foundry.utils.mergeObject(
             {
                 roll: null,
@@ -107,7 +111,7 @@ export class BetterRollTable {
      * @param {Object} [options.messageData={}]     Additional data which customizes the created messages
      * @param {Object} [options.messageOptions={}]  Additional options which customize the created messages
      */
-    async toMessage(results, { roll = null, messageData = {}, messageOptions = {} } = {}) {
+    async toMessage(results, { roll = null, messageData = {}, messageOptions = {}, additionalRolls = [] } = {}) {
         const speaker = ChatMessage.getSpeaker();
 
         // Construct chat data
@@ -117,8 +121,7 @@ export class BetterRollTable {
                 flavor: game.i18n.format(flavorKey, { number: results.length, name: this.table.name }),
                 user: game.user.id,
                 speaker: speaker,
-                type: roll ? CONST.CHAT_MESSAGE_TYPES.ROLL : CONST.CHAT_MESSAGE_TYPES.OTHER,
-                rolls: this.table.displayRoll && roll ? [roll] : [],
+                rolls: this.table.displayRoll && roll ? [roll, ...additionalRolls] : [],
                 sound: roll ? CONFIG.sounds.dice : null,
                 flags: { "core.RollTable": this.table.id },
             },
@@ -157,19 +160,19 @@ export class BetterRollTable {
 
         if (this.rollAsTableType === CONSTANTS.TABLE_TYPE_BETTER) {
             const betterChatCard = new BetterChatCard(betterResults, this.rollMode, roll);
-            await betterChatCard.createChatCard(this.table);
+            await betterChatCard.createChatCard(this.table, additionalRolls);
         } else if (this.rollAsTableType === CONSTANTS.TABLE_TYPE_LOOT) {
             const br = new BetterResults(this.table, results, false, CONSTANTS.TABLE_TYPE_LOOT);
             betterResults = await br.buildResults();
             const currencyData = br.getCurrencyData();
             const lootChatCard = new LootChatCard(betterResults, currencyData, this.rollMode, roll);
-            await lootChatCard.createChatCard(this.table);
+            await lootChatCard.createChatCard(this.table, additionalRolls);
         } else if (this.rollAsTableType === CONSTANTS.TABLE_TYPE_STORY) {
             const storyChatCard = new StoryChatCard(betterResults, this.rollMode, roll);
-            await storyChatCard.createChatCard(this.table);
+            await storyChatCard.createChatCard(this.table, { additionalRolls });
         } else if (this.rollAsTableType === CONSTANTS.TABLE_TYPE_HARVEST) {
             const harvestChatCard = new HarvestChatCard(betterResults, this.rollMode, roll);
-            await harvestChatCard.createChatCard(this.table);
+            await harvestChatCard.createChatCard(this.table, additionalRolls);
         } else {
             // Render the chat card which combines the dice roll with the drawn results
             messageData.content = await renderTemplate(CONFIG.RollTable.resultTemplate, {
@@ -810,15 +813,16 @@ export class BetterRollTable {
      *
      * @returns {Promise<RollTableDraw>}  The Roll and results drawn by that Roll
      */
-    async betterRoll(rollsAmount = null, { poolRolls = false } = {}) {
+    async betterRoll(rollsAmount = null, { poolRolls = false, additionalRolls = null } = {}) {
         this.previewDrawn = null;
         const amount = rollsAmount != null
-            ? await BRTBetterHelpers.tryRoll(rollsAmount)
+            ? await BRTBetterHelpers.tryRoll(rollsAmount, 1, additionalRolls)
             : this.options?.customRoll ?? this.options?.rollsAmount;
 
         this.mainRoll = undefined;
         // TODO add this setting to the API ??? (DONE ?)
         const firstResults = {
+            additionalRolls,
             roll: this.options.roll,
             recursive: this.options.recursive,
             displayChat: this.options.displayChat,
@@ -847,8 +851,8 @@ export class BetterRollTable {
      *
      * @param {array} results
      */
-    async createChatCard(results, rollMode = null) {
-        let msgData = { roll: this.mainRoll, messageData: {} };
+    async createChatCard(results, rollMode = null, { additionalRolls = [] } = {}) {
+        let msgData = { roll: this.mainRoll, messageData: {}, additionalRolls };
         let rollModeToUse = rollMode ? rollMode : this.options.rollMode;
         BRTUtils.addRollModeToChatData(msgData.messageData, rollModeToUse);
         await this.toMessage(results, msgData);
@@ -865,7 +869,7 @@ export class BetterRollTable {
      *
      * @returns {Promise<RollTableDraw>}  The Roll and results drawn by that Roll
      */
-    async rollManyOnTable(amount, { roll = null, recursive = true, _depth = 0 } = {}, rolls = null) {
+    async rollManyOnTable(amount, { roll = null, recursive = true, _depth = 0, additionalRolls = null } = {}, rolls = null) {
         const maxRecursions = 5;
         // Prevent infinite recursion
         if (_depth > maxRecursions) {
@@ -902,6 +906,11 @@ export class BetterRollTable {
             const draw = await this.drawMany(1, { roll, recursive: false, displayChat: false, _depth });
 
             if (rolls) rolls.push(...(draw.roll.terms[0].rolls ?? []));
+            // The primary roll contains the first draw, or every top-level draw when pooling.
+            const isAdditionalDraw = _depth > 0 || (!rolls && this.mainRoll);
+            if (additionalRolls && isAdditionalDraw && draw.roll.dice?.length && !draw.results.some(isHiddenResult)) {
+                additionalRolls.push(draw.roll);
+            }
             if (!this.mainRoll) {
                 this.mainRoll = draw.roll;
             }
@@ -910,7 +919,8 @@ export class BetterRollTable {
                 const flags = entry.flags?.[CONSTANTS.MODULE_ID] ?? {};
                 const quantity = flags[CONSTANTS.FLAGS.GENERIC_RESULT_CUSTOM_QUANTITY];
                 const formula = quantity === "" || quantity == null ? flags[CONSTANTS.FLAGS.RESULTS_FORMULA_KEY_FORMULA] : quantity;
-                const entryAmount = entry.type === CONST.TABLE_RESULT_TYPES.TEXT ? 1 : await BRTBetterHelpers.tryRoll(formula);
+                const visibleRolls = isHiddenResult(entry) ? null : additionalRolls;
+                const entryAmount = entry.type === CONST.TABLE_RESULT_TYPES.TEXT ? 1 : await BRTBetterHelpers.tryRoll(formula, 1, visibleRolls);
 
                 let innerTable;
                 if (recursive && entry.type !== CONST.TABLE_RESULT_TYPES.TEXT) {
@@ -926,7 +936,13 @@ export class BetterRollTable {
                     };
                     const child = new BetterRollTable(innerTable, innerOptions);
                     await child.initialize();
-                    const nested = await child.rollManyOnTable(count, { recursive: true, displayChat: false, _depth: _depth + 1 });
+                    const concealDice = innerTable.displayRoll === false
+                        || innerTable.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.HIDDEN_TABLE);
+                    const nested = await child.rollManyOnTable(count, {
+                        recursive: true,
+                        _depth: _depth + 1,
+                        additionalRolls: concealDice ? null : visibleRolls,
+                    });
                     drawnResults.push(...nested.results);
                 } else {
                     for (let i = 0; i < count; i++) drawnResults.push(entry);

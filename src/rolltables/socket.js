@@ -19,7 +19,7 @@ const canRollAsOwner = requireTablePermission("OWNER");
 const delegatedCards = [CONSTANTS.TABLE_TYPE_BETTER, CONSTANTS.TABLE_TYPE_LOOT, CONSTANTS.TABLE_TYPE_HARVEST];
 
 /** Send row references and the evaluated roll. Foundry documents never cross the transport boundary. */
-export function requestChatCardAsGM(table, results, rollMode, roll, tableType) {
+export function requestChatCardAsGM(table, results, rollMode, roll, tableType, additionalRolls = []) {
   const rows = results.map((result) => ({
     uuid: result.uuid || table.results.get(result.id ?? result._id)?.uuid,
     quantity: result.quantity ?? 1,
@@ -34,10 +34,11 @@ export function requestChatCardAsGM(table, results, rollMode, roll, tableType) {
     roll ? JSON.parse(JSON.stringify(roll)) : null,
     false,
     tableType,
+    JSON.parse(JSON.stringify(additionalRolls)),
   );
 }
 
-async function createChatCard(uuid, rows, rollMode, roll, stack, type) {
+async function createChatCard(uuid, rows, rollMode, roll, stack, type, additionalRolls = []) {
   const table = await fromUuid(uuid);
   const sender = game.users.get(this.socketdata.userId);
   if (!Array.isArray(rows) || !delegatedCards.includes(type)) throw new Error("Invalid Roll+ chat card.");
@@ -74,7 +75,15 @@ async function createChatCard(uuid, rows, rollMode, roll, stack, type) {
     }
     results.push(data);
   }
-  await API.invokeGenericChatCardCreateArr(uuid, results, rollMode, roll ? Roll.fromData(roll) : null, stack, type);
+  await API.invokeGenericChatCardCreateArr(
+    uuid,
+    results,
+    rollMode,
+    roll ? Roll.fromData(roll) : null,
+    stack,
+    type,
+    additionalRolls.map((data) => Roll.fromData(data)),
+  );
 }
 
 async function rollTable(uuid, options) {

@@ -163,7 +163,7 @@ export class BRTUtils {
      * @param {string} options.rollAsTableType
      * @returns {Promise<{rollsAmount: number, dc: number, skill: string, isTokenActor: boolean, stackSame: boolean, customRoll: string, itemLimit: number, rollMode: string, distinct: boolean, distinctKeepRolling: string; rollAsTableType:string;}>},
      */
-    static async updateOptions(tableEntity, options = {}) {
+    static async updateOptions(tableEntity, options = {}, amountRolls = null) {
         let newOptions = {};
         if (!options) {
             options = {};
@@ -174,10 +174,10 @@ export class BRTUtils {
             if (isRealNumber(options?.rollsAmount)) {
                 rollsAmount = options?.rollsAmount;
             } else {
-                rollsAmount = await BRTBetterHelpers.tryRoll(options?.rollsAmount);
+                rollsAmount = await BRTBetterHelpers.tryRoll(options.rollsAmount, 1, amountRolls);
             }
         } else {
-            rollsAmount = await BRTBetterHelpers.rollsAmount(tableEntity);
+            rollsAmount = await BRTBetterHelpers.rollsAmount(tableEntity, amountRolls);
         }
 
         newOptions.rollsAmount = rollsAmount;
