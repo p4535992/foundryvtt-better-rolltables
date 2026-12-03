@@ -587,3 +587,98 @@ test("BRT sheet submissions persist the linked weapon and preserve explicit disp
   assert.equal(disambiguated.results[0].documentId, two.id);
   assert.equal(saved.documentId, one.id);
 });
+
+test("the Roll+ world setting is opt-in and external draws preserve caller contracts", async (t) => {
+  const { registerSettings } = await import(new URL("../src/rolltables/settings.js", import.meta.url).href);
+  const { registerDefaultRollPlus, NATIVE_TABLE_DRAW } = await import(
+    new URL("../src/rolltables/default-roll-plus.js", import.meta.url).href
+  );
+  const settings = new Map();
+  const { game } = globalThis;
+  const previousSettings = game.settings;
+  const previousLibWrapper = globalThis.libWrapper;
+  const wrappers = new Map();
+  t.after(() => {
+    game.settings = previousSettings;
+    if (previousLibWrapper === undefined) delete globalThis.libWrapper;
+    else globalThis.libWrapper = previousLibWrapper;
+  });
+  game.settings = { ...previousSettings, register: (_id, name, data) => settings.set(name, data) };
+  registerSettings();
+  const opt = settings.get("default-roll-plus");
+  assert.deepEqual(
+    [opt.scope, opt.type, opt.default, opt.config, opt.requiresReload],
+    ["world", Boolean, false, true, true],
+  );
+  globalThis.libWrapper = {
+    is_fallback: false,
+    register: (id, path, wrapper, mode) => {
+      assert.equal(id, MODULE_ID);
+      assert.equal(mode, "MIXED");
+      wrappers.set(path.split(".").at(-1), wrapper);
+    },
+  };
+  const doc = { id: "result" };
+  const roll = { total: 7 };
+  const calls = [];
+  registerDefaultRollPlus({
+    async executeRollPlus(tableDoc, options, args) {
+      calls.push({ tableDoc, options, args });
+      return { results: [doc], roll, currenciesData: {} };
+    },
+  });
+  const native = t.mock.fn(() => "native draw");
+  const single = wrappers.get("draw");
+  const many = wrappers.get("drawMany");
+  const supplied = { results: [doc], roll };
+  assert.equal(await single.call(table, native, supplied), "native draw");
+  assert.strictEqual(native.mock.calls[0].arguments[0], supplied);
+  assert.equal(await single.call(table, native, { messageMode: "custom-private" }), "native draw");
+  assert.equal(await many.call(table, native, 0), "native draw");
+  assert.deepEqual(
+    await many.call(table, native, "2", { displayChat: false, rollMode: "gmroll", recursive: false, roll }),
+    { results: [doc], roll },
+  );
+  assert.equal(calls[0].tableDoc, table);
+  assert.deepEqual(calls[0].options, {
+    displayChat: false,
+    rollMode: "gmroll",
+    recursive: false,
+    roll,
+    resetTable: false,
+  });
+  assert.deepEqual(calls[0].args, { number: 2, skipEmptyChat: true });
+  await single.call(table, native, { messageMode: "blind" });
+  assert.equal(calls[1].options.rollMode, "blindroll");
+  assert.equal(calls[1].options.displayChat, true);
+  assert.equal(calls[1].args.number, null);
+  const localMode = t.mock.method(game.settings, "get", () => "selfroll");
+  await single.call(table, native);
+  assert.equal(calls[2].options.rollMode, "selfroll");
+  assert.deepEqual(localMode.mock.calls[0].arguments, ["core", "rollMode"]);
+  assert.equal(await many.call(table, native, 1, { [NATIVE_TABLE_DRAW]: true }), "native draw");
+  assert.equal(calls.length, 3);
+});
+
+test("Foundry 14 text draws expose the evaluated command to Monk's and preserve authored labels", async () => {
+  for (const [label, expected] of [
+    ["/roll 7", "Rolled: 7"],
+    ["Treasure", "Treasure"],
+  ]) {
+    const data = { type: 0, name: label, description: "<p>/roll 7</p>", flags: {} };
+    const source = {
+      toObject: () => structuredClone(data),
+      clone: (changes) => ({ ...data, ...changes }),
+    };
+    const [result] = await new BetterResults(table, [source], false, "better").buildResults();
+    assert.equal(result.name, expected);
+    assert.equal(result.description, "Rolled: 7");
+    assert.equal(data.description, "<p>/roll 7</p>");
+  }
+});
+
+test("external draws stop at exhaustion and leave resetting to the caller", async () => {
+  const exhausted = { ...table, results: [{ drawn: true }], replacement: false, isOwner: true };
+  const roller = new BetterRollTable(exhausted, { resetTable: false });
+  assert.deepEqual((await roller.rollManyOnTable(2)).results, []);
+});

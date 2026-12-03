@@ -1,3 +1,4 @@
+import { NATIVE_TABLE_DRAW } from "../../default-roll-plus.js";
 import { BRTBetterHelpers } from "../better/brt-helper.js";
 import { StoryBoolCondition } from "./story-bool-condition.js";
 import { BRTUtils } from "../../core/utils.js";
@@ -156,10 +157,10 @@ export class StoryBuilder {
                 );
                 return;
             }
-            let draw = await table.drawMany(1, { displayChat: false });
+            let draw = await table.drawMany(1, { displayChat: false, [NATIVE_TABLE_DRAW]: true });
             if (!draw) {
                 await table.resetResults();
-                draw = await table.drawMany(1, { displayChat: false });
+                draw = await table.drawMany(1, { displayChat: false, [NATIVE_TABLE_DRAW]: true });
             }
 
             if (draw.results.length !== 1) {

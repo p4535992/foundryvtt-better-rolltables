@@ -92,7 +92,9 @@ Use Node.js 24 and run `npm ci`. Build the module with `npm run build` and compi
 
 `npm run check` runs the same checks as GitHub Actions. Release packaging compiles clean compendiums from `packs-src/` and writes `module.zip` and `module.json` in isolation. Add a dated entry for the requested version to `CHANGELOG.md` before using the release workflow. The [build guide](build/README.md) lists the available development commands.
 
-The module currently targets Foundry 12 and requires socketlib and Item Piles. Existing macros use `game.modules.get("better-rolltables").api`, `game.modules.get("better-rolltables").public.API` or `game.betterTables`. The gameplay socket is provided by socketlib at `game.modules.get("better-rolltables").socket`.
+The module requires socketlib and Item Piles. The 14.0.0-beta.1 manifest supports installation on Foundry 12–14. The Roll+ integration was verified on Foundry 14.371 with D&D 5e 6.1.2. Existing macros use `game.modules.get("better-rolltables").api`, `game.modules.get("better-rolltables").public.API` or `game.betterTables`. The gameplay socket is provided by socketlib at `game.modules.get("better-rolltables").socket`.
+
+A GM can enable **Use Roll+ for table draws** in the module's world settings and reload the world. Hexplorer's exploration events then use Roll+ chat visibility, including GM-only hidden results. Monk's Active Tile Triggers receives the processed results and its **Chat Message** option controls whether it posts its own card.
 
 ## [Changelog](./CHANGELOG.md)
 

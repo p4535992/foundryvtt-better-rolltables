@@ -8,7 +8,7 @@ export const MODULE_ID = "better-rolltables";
 /** Display name used in application windows. */
 export const MODULE_TITLE = "Better Roll Tables";
 /** Source version validated against the manifest. */
-export const MODULE_VERSION = "12.0.1";
+export const MODULE_VERSION = "14.0.0-beta.1";
 /** Base path for resources served by this module. */
 export const MODULE_PATH = `modules/${MODULE_ID}`;
 

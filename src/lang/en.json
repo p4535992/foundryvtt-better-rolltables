@@ -71,6 +71,10 @@
     "DrawReroll": "Reroll",
     "OpenRolltable": "Open rolltable",
     "Settings": {
+      "DefaultRollPlus": {
+        "Title": "Use Roll+ for table draws",
+        "Description": "Use Roll+ when Foundry, macros, or other modules draw from a roll table. Modules that request a silent draw keep control of their chat messages."
+      },
       "Module": {
         "AdvancedSettings": {
           "Title": "BetterRolltables Advanced Settings",

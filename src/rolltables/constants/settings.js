@@ -5,6 +5,8 @@ const SETTINGS = {
 
     // Module Settings
 
+    DEFAULT_ROLL_PLUS: "default-roll-plus",
+
     SPELL_COMPENDIUM_KEY: "default-spell-compendium",
     // LOOT_SHEET_TO_USE_KEY: "loot-sheet-to-use",
     SHOW_REROLL_BUTTONS: "show-reroll-buttons",

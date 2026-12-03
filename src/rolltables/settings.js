@@ -36,6 +36,16 @@ export const GROUP_TAGS = "Tags";
 // }
 
 export function registerSettings() {
+    game.settings.register(CONSTANTS.MODULE_ID, SETTINGS.DEFAULT_ROLL_PLUS, {
+        name: `${CONSTANTS.MODULE_ID}.Settings.DefaultRollPlus.Title`,
+        hint: `${CONSTANTS.MODULE_ID}.Settings.DefaultRollPlus.Description`,
+        scope: WORLD,
+        config: true,
+        type: Boolean,
+        default: false,
+        requiresReload: true,
+    });
+
     /*
     for (let [name, data] of Object.entries(SETTINGS.GET_DEFAULT())) {
         game.settings.register(CONSTANTS.MODULE_ID, name, data);

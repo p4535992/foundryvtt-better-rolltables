@@ -323,7 +323,7 @@ export class BRTUtils {
                 ? true
                 : false
             : true;
-        newOptions.roll = options.roll ? String(options.roll) : null;
+        newOptions.roll = options.roll instanceof Roll ? options.roll : options.roll ? String(options.roll) : null;
 
         let brtTypeToCheck = BRTUtils.retrieveBRTType(tableEntity, options?.rollAsTableType);
         if (!CONSTANTS.TYPES.includes(brtTypeToCheck)) {

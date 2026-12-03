@@ -44,7 +44,15 @@ export class BetterResults {
                 }
             }
             if (source.clone) {
-                const changes = { ...linkChanges, text: result.text, img: result.img, flags: result.flags };
+                const changes = { ...linkChanges, img: result.img, flags: result.flags };
+                if ("description" in data && "name" in data) {
+                    if (result.isText && result.text !== result.textOriginal) {
+                        changes.description = result.text;
+                        if (!data.name || data.name === result.innerText) changes.name = result.text;
+                    }
+                } else {
+                    changes.text = result.text;
+                }
                 const copy = source.clone(changes, { keepId: true });
                 for (const [key, value] of Object.entries(result)) {
                     if (!(key in copy)) copy[key] = value;

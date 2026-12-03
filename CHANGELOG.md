@@ -2,8 +2,13 @@
 
 ## [Unreleased]
 
+### Added
+
+- The world setting **Use Roll+ for table draws** enables Roll+ for single and multiple draws by macros and other modules. Silent draws return their results to the caller.
+
 ### Changed
 
+- Set the module version to 14.0.0-beta.1 and mark Foundry 14 as verified in the manifest. The opt-in Roll+ integration was tested on Foundry 14.371 with D&D 5e 6.1.2, Monk’s Active Tile Triggers 14.01, and Hexplorer 3.0.5.
 - Begin beta testing of the Foundry 12 template migration, including local development, compendium compilation, checks and release packaging.
 
 ### Fixed

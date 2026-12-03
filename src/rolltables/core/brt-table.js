@@ -1,3 +1,4 @@
+import { NATIVE_TABLE_DRAW } from "../default-roll-plus.js";
 import { CONSTANTS } from "../constants/constants.js";
 import { isRealNumber } from "../lib/lib.js";
 import { BRTBetterHelpers } from "../tables/better/brt-helper.js";
@@ -193,7 +194,7 @@ export class BetterRollTable {
      *                                      produced results.
      */
     async draw({ roll, recursive = true, results = [], displayChat = true, rollMode } = {}) {
-        const draw = await this.table.draw({ roll, recursive, results, displayChat: false, rollMode });
+        const draw = await this.table.draw({ roll, recursive, results, displayChat: false, rollMode, [NATIVE_TABLE_DRAW]: true });
 
         let newResults = [];
         for (let i = 0; i < draw.results.length; i++) {
@@ -294,7 +295,7 @@ export class BetterRollTable {
         }
 
         // Construct a Roll object using the constructed pool
-        const pool = PoolTerm.fromRolls(rolls);
+        const pool = (CONFIG.Dice?.termTypes?.PoolTerm ?? globalThis.PoolTerm).fromRolls(rolls);
         roll = Roll.defaultImplementation.fromTerms([pool]);
 
         // Commit updates to child results
@@ -854,7 +855,7 @@ export class BetterRollTable {
      *
      * @returns {Promise<RollTableDraw>}  The Roll and results drawn by that Roll
      */
-    async betterRoll(rollsAmount = null) {
+    async betterRoll(rollsAmount = null, { poolRolls = false } = {}) {
         const amount = rollsAmount != null
             ? await BRTBetterHelpers.tryRoll(rollsAmount)
             : this.options?.customRoll ?? this.options?.rollsAmount;
@@ -867,7 +868,12 @@ export class BetterRollTable {
             displayChat: this.options.displayChat,
             _depth: 0,
         };
-        const { results: resultsTmp } = await this.rollManyOnTable(amount, firstResults);
+        const rolls = poolRolls ? [] : null;
+        const { results: resultsTmp } = await this.rollManyOnTable(amount, firstResults, rolls);
+        if (rolls) {
+            const pool = (CONFIG.Dice?.termTypes?.PoolTerm ?? globalThis.PoolTerm).fromRolls(rolls);
+            this.mainRoll = Roll.defaultImplementation.fromTerms([pool]);
+        }
         if (resultsTmp.length === 0) {
             Logger.warn(
                 `No results are be drawn with this table and with these options`,
@@ -906,7 +912,7 @@ export class BetterRollTable {
      *
      * @returns {Promise<RollTableDraw>}  The Roll and results drawn by that Roll
      */
-    async rollManyOnTable(amount, { roll = null, recursive = true, _depth = 0 } = {}) {
+    async rollManyOnTable(amount, { roll = null, recursive = true, _depth = 0 } = {}, rolls = null) {
         const maxRecursions = 5;
         // Prevent infinite recursion
         if (_depth > maxRecursions) {
@@ -929,7 +935,7 @@ export class BetterRollTable {
 
                 if (!this.table.results.size && !this.table.results.length) break;
                 if (resultsLeft === 0) {
-                    if (!this.table.isOwner || this.table.pack) break;
+                    if (this.options.resetTable === false || !this.table.isOwner || this.table.pack) break;
                     await this.table.resetResults();
                     continue;
                 }
@@ -938,15 +944,13 @@ export class BetterRollTable {
             }
 
             if (!this.table.formula) {
-                let msg = game.i18n.format(`${CONSTANTS.MODULE_ID}.RollTable.NoFormula`, {
-                    name: this.table.name,
-                });
-                Logger.error(msg, true);
-                return;
+                await this.table.normalize();
+                if (!this.table.formula) break;
             }
 
             const draw = await this.drawMany(1, { roll, recursive: false, displayChat: false, _depth });
 
+            if (rolls && draw.results.length) rolls.push(...draw.roll.terms[0].rolls);
             if (!this.mainRoll) {
                 this.mainRoll = draw.roll;
             }

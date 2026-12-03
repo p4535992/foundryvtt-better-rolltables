@@ -182,7 +182,10 @@ export class BRTBetterHelpers {
         result.isDocument = result.type === CONST.TABLE_RESULT_TYPES.DOCUMENT;
         result.isCompendium = result.type === CONST.TABLE_RESULT_TYPES.COMPENDIUM;
         result.img = result.icon || result.img || CONFIG.RollTable.resultIcon;
-        result.text = TextEditor.decodeHTML(result.text);
+        const text = "description" in result && "name" in result
+            ? (result.isText ? result.description || result.name : result.name)
+            : result.text;
+        result.text = TextEditor.decodeHTML(text ?? "");
 
         result.innerText = result.text || "";
         // Remove html code base

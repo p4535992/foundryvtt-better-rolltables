@@ -1,4 +1,5 @@
 import API from "../API.js";
+import { registerDefaultRollPlus } from "../default-roll-plus.js";
 import { CONSTANTS } from "../constants/constants.js";
 import { BetterTables } from "../better-tables.js";
 import { BRTUtils } from "../core/utils.js";
@@ -33,6 +34,9 @@ class BetterRolltableHooks {
 
     static foundrySetup(api = API) {
         game.modules.get(CONSTANTS.MODULE_ID).api = api;
+        if (game.settings.get(CONSTANTS.MODULE_ID, SETTINGS.DEFAULT_ROLL_PLUS)) {
+            registerDefaultRollPlus(api.betterTables);
+        }
 
         // For retrocompatibility only...
         // game.betterTables

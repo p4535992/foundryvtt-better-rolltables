@@ -15,7 +15,7 @@
 - Keep package, source-manifest, and literal constant versions synchronized; the initial project version follows the Better Roll Tables manifest.
 - Preserve the ModuleApi readiness contract and public paths `game.modules.get(MODULE_ID).api` and, after readiness, `game.modules.get(MODULE_ID).socket`. The canonical service is `.api.socket`; on Foundry 12 it is the existing socketlib instance.
 - Guard the runtime socket alias and preserve the boolean core manifest flag in source and serialization. Never overwrite an unknown accessor; record a real Foundry smoke test before claiming compatibility.
-- Better Roll Tables currently supports Foundry 12. Keep its socketlib transport and the existing macro API and aliases. The template's native query service is for Foundry 14 and has separate tests.
+- The beta permits Foundry 12 through 14. Keep its socketlib transport and the existing macro API and aliases. The template's native query service is for Foundry 14 and has separate tests.
 - Keep Better Roll Tables gameplay code under `src/rolltables/` and pack sources under `packs-src/`. Preserve compendium names, document IDs, setting keys and flag names.
 
 ## Build and release
