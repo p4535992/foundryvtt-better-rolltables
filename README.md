@@ -1,14 +1,12 @@
-# Better Rolltables (Powered by item Piles)
-
-**Beta.** This version targets Foundry VTT 14 and can be tested from source.
+# Better Roll Tables
 
 ![Latest Release Download Count](https://img.shields.io/github/downloads/p4535992/foundryvtt-better-rolltables/latest/module.zip?color=2b82fc&label=DOWNLOADS&style=for-the-badge)
 
 [![Forge Installs](https://img.shields.io/badge/dynamic/json?label=Forge%20Installs&query=package.installs&suffix=%25&url=https%3A%2F%2Fforge-vtt.com%2Fapi%2Fbazaar%2Fpackage%2Fbetter-rolltables&colorB=006400&style=for-the-badge)](https://forge-vtt.com/bazaar#package=better-rolltables)
 
-![Foundry Core Compatible Version](https://img.shields.io/badge/dynamic/json.svg?url=https%3A%2F%2Fraw.githubusercontent.com%2Fp4535992%2Ffoundryvtt-better-rolltables%2Fmaster%2Fmodule.json&label=Foundry%20Version&query=$.compatibleCoreVersion&colorB=orange&style=for-the-badge)
+![Foundry Core Compatible Version](https://img.shields.io/badge/dynamic/json.svg?url=https%3A%2F%2Fraw.githubusercontent.com%2Fp4535992%2Ffoundryvtt-better-rolltables%2Fmaster%2Fsrc%2Fmodule.json&label=Foundry%20Version&query=$.compatibility.verified&colorB=orange&style=for-the-badge)
 
-![Latest Version](https://img.shields.io/badge/dynamic/json.svg?url=https%3A%2F%2Fraw.githubusercontent.com%2Fp4535992%2Ffoundryvtt-better-rolltables%2Fmaster%2Fmodule.json&label=Latest%20Release&prefix=v&query=$.version&colorB=red&style=for-the-badge)
+![Source Version](https://img.shields.io/badge/dynamic/json.svg?url=https%3A%2F%2Fraw.githubusercontent.com%2Fp4535992%2Ffoundryvtt-better-rolltables%2Fmaster%2Fsrc%2Fmodule.json&label=Source%20Version&prefix=v&query=$.version&colorB=red&style=for-the-badge)
 
 [![Foundry Hub Endorsements](https://img.shields.io/endpoint?logoColor=white&url=https%3A%2F%2Fwww.foundryvtt-hub.com%2Fwp-json%2Fhubapi%2Fv1%2Fpackage%2Fbetter-rolltables%2Fshield%2Fendorsements&style=for-the-badge)](https://www.foundryvtt-hub.com/package/better-rolltables/)
 
@@ -18,82 +16,23 @@
 
 ### If you want to buy me a coffee [![alt-text](https://img.shields.io/badge/-Patreon-%23ff424d?style=for-the-badge)](https://www.patreon.com/p4535992)
 
-_better-rolltables_ is Module for FoundryVTT to improve and add functionality to Rollable tables
-Implementing for example the Treasure Hoard" Tables from the Dungeon master manual becomes possible!
+Better Roll Tables adds four sheets to Foundry VTT 14. Use **Better** to draw encounters and other results, **Loot** to draw treasure, **Harvest** to resolve a skill check for materials, and **Story** to turn journal pages into text for chat. Item Piles is required.
 
-For every BRT Rolltable there is a specific sheet for manage the many use cases, so make sure to check if you see these before open any issues.
+![An encounter table in Foundry VTT 14, with The orchard in focus and Roll+ in the footer](wiki/img/foundry-14/better-draw.png)
 
-![](https://github.com/p4535992/foundryvtt-better-rolltables/blob/master/wiki/img/brt_screen.png)
+## Using the module
 
-## Features
+Start with the [illustrated guide](wiki/Home.md#choose-a-sheet) to choose a sheet for your first table. Each walkthrough shows the controls in Foundry and gives you an example to try.
 
-- Weight normalization: Generates appropriate weight value to results based on range, as opposed to doing the inverse with base sheet.
-- Drag & drop re-ordering: Allows drag & dropping results to re-order them. This involves above weight normalization being called automatically as ordering is based on ranges, and doing it without weights is unnecessarily difficult, so make sure this is intended.
-- Text result rich editor: Allows editing a text result in ProseMirror.
-- Enhance your RollTables with Drag and Drop, Generate Loot, Encounters and and build your NPC Generator!
-- Roll on multiple tables with roll formulas
-- Auto create a loot actor to store generated loot
-- (REMOVED) Automatically select a random spells when a scroll item is selected
-- A table can specify multiple currencies (with roll formulas) to always be awarded
-- Adds an option to change the table roll to GM only.
-- Adds the option to automatically import rolled items in controlled actors
-- Red colored background for broken references to a document on the specific row of the results table
-- To roll by percentage, edit a Better Rolltables sheet, open **Results**, and enable **Use percentages for Roll+**. Enter a minimum and maximum for each row in steps of 0.1%. Roll+ rolls 1d1000 and selects one of the rows whose interval includes the roll. If no interval matches, the draw ends with no result and the chat card reports the miss.
-- Inline roll for text table result with the prefix `/roll` (e.g. `/roll (1d4)+5`)
+| I want to…                                         | Walkthrough                                                       |
+| -------------------------------------------------- | ----------------------------------------------------------------- |
+| Find an encounter, draw a result or set its chance | [Better tables and percentage ranges](wiki/Home.md#better-tables) |
+| Draw linked items or coins                         | [Loot tables](wiki/Home.md#loot-tables)                           |
+| Use a skill check to harvest materials             | [Harvest tables](wiki/Home.md#harvest-tables)                     |
+| Generate a scene or NPC from a journal             | [Story tables](wiki/Home.md#story-tables)                         |
+| Pick a recipe reward using a crafting check        | [Optional crafting integrations](wiki/Home.md#crafting-rewards)   |
 
-### Add some contextual action on the compendium directory
-
-![](https://github.com/p4535992/foundryvtt-better-rolltables/blob/master/wiki/img/context_menu_compendium.png)
-
-## Integration with the module [Better Harvesting and Looting](https://github.com/OhhLoz/Harvester)
-
-In the BRT Harvest Rolltable sheet, the "Source Reference" field is the one used by the [Better Harvesting and Looting](https://github.com/OhhLoz/Harvester) module to connect the monster to the rolltable ! So **"Source Reference" === "Name of The Monster"** , and REMEMBER YOU MUST PUT THE NEW ROLLTABLE IN THE BRT COMPENDIUM "better-rolltables.brt-harvest-harvester" or in the Rolltable directory of the world itself (for now).
-
-## NOTE: This module is under maintenance, I have no plans to update or add features. However, I will try to fix any bugs as possible. Any contribution is welcome.
-
-### Intro video (very old now everything is manage from specific sheet)
-
-[![Overview video](https://img.youtube.com/vi/TRg4y0joOKA/0.jpg)](https://www.youtube.com/watch?v=TRg4y0joOKA)
-
-[How to Wiki](https://github.com/p4535992/foundryvtt-better-rolltables/blob/master/wiki/Home.md)
-
-## How to use it
-
-### Documentation
-
-At the moment the documentation is in progress, any help on this front is more than welcomed, the module is intuitive enough.
-
-[**Wiki**](https://github.com/p4535992/foundryvtt-better-rolltables/blob/master/wiki/Home.md)
-
-## FAQ
-
-**Is there a way to from a rolltable to call another roll table and have it roll 4d4 times?**
-
-The use case you told me is very general, but to roll an inner (or child ) rolltable 4d4 times of you just need to set in the quantity field the string "4d4" and an amount roll of at least 1.
-
-## Api
-
-All informations about the api can be found here [API](https://github.com/p4535992/foundryvtt-better-rolltables/blob/master/wiki/api/api.md)
-
-### Try the bundled Story generator
-
-1. Enable Better Roll Tables and its required modules in your world.
-2. Open the **BRT - Story Tables** compendium and import **Random NPC** into the world. The example draws from both **BRT - Story Generators** and **BRT - Story Tables**, so keep both packs accessible.
-3. Open the imported roll table, choose **Configure Sheet**, select **BRT - Story Rolltable**, and save. Use **Roll+** to draw a journal and generate the NPC.
-4. To write your own generator, create a journal text page. Under `#definition`, write one definition per paragraph, for example `[[2d6]] AS {age}`. Under `#story`, write a paragraph such as `The apprentice is {age} years old.` Use `#storyGM` for text sent to the GM. Drag that page onto a Story roll table and use **Roll+**.
-
-### Harvest checks
-
-On a Harvest table with a configured DC, click **Roll+** and enter the total of your character's skill check, including modifiers. A total equal to the DC succeeds. A lower total yields no item. Macros can supply the total as `options.dc` and the D&D 5e skill identifier as `options.skill`, for example `nat` for Nature.
-
-### Crafting rewards by check total
-
-With Beaver’s Crafting or Mastercrafted active, edit a BRT table and open **Summary**. Set **Crafting check for item rewards** to the step to use (1 for the first check, 2 for the second). Set it to 0 to disable the option. Give the table direct Item results with inclusive ranges. For example, link a common potion at 1–14 and a greater potion at 15–25. The recipe uses the selected check’s total, including modifiers, without rolling the table again.
-
-- **Beaver’s Crafting (D&D 5e)** — Add the table as a recipe output. The selected step can use a skill, ability or tool check. A reroll uses the final total, and a crafting attempt saved for later retains its result.
-- **Mastercrafted** — Configure the checks on the recipe. In the recipe book’s edit mode, drag the enabled BRT table into a product slot. Regular items and currencies can share that product. Mastercrafted applies its quantity modifiers and batch size to the selected items.
-
-A failed recipe grants no items. A successful recipe grants all available Item rows matching the total, using their BRT quantities. A gap in the ranges grants nothing from that table. Looking up the reward leaves the rows available for future crafts.
+For macros and module integrations, see the [gameplay API](wiki/api/api.md).
 
 ## Development
 
@@ -107,7 +46,7 @@ Better Roll Tables requires Foundry 14 and Item Piles. BRT uses Foundry's native
 
 Players with Observer permission can use **Roll+** on a BRT sheet. Enable **Roll from rolltable contextmenu** in the module settings to also show it in the table directory. Tables with replacement work with the player alone. For a world table without replacement, a connected GM or table owner records the draw. If neither is connected, Roll+ tells the player it is drawing without consuming the result.
 
-A GM can enable **Use Roll+ for table draws** in the module's world settings and reload the world. Hexplorer's exploration events then use Roll+ chat visibility, including GM-only hidden results. Monk's Active Tile Triggers receives the processed results and its **Chat Message** option controls whether it posts its own card.
+When Hexplorer or Monk’s Active Tile Triggers is active, **Use Roll+ for table draws** defaults to on. This world setting applies to standard table draws by all modules and macros. A GM can change it and reload the world. Hexplorer's exploration events then use Roll+ chat visibility, including GM-only hidden results. Monk's Active Tile Triggers receives the processed results and its **Chat Message** option controls whether it posts its own card.
 
 ### Dice So Nice
 
@@ -122,10 +61,10 @@ Item Piles is required. Enable any of the other modules when you want the featur
 | [Item Piles](https://github.com/fantasycalendar/FoundryVTT-ItemPiles)            | Adds items and currencies from Loot and Harvest tables to actors and item piles.                                                                                                                            |
 | [Better Harvesting and Looting (Harvester)](https://github.com/OhhLoz/Harvester) | Matches a creature to a Harvest table by its **Source Reference**. Set it to the creature’s name and keep the table in the world or the **BRT - Harvest Tables (Harvester Module Integration)** compendium. |
 | [Dice So Nice!](https://gitlab.com/riccisi/foundryvtt-dice-so-nice)              | Animates the dice used for Roll+ draws, nested tables and item quantities. See [Dice So Nice settings](#dice-so-nice).                                                                                      |
-| [Beaver’s Crafting](https://github.com/AngryBeaver/beavers-crafting)             | In D&D 5e, a skill, ability or tool check can select item rewards from a BRT table. Add the table as a recipe output. See [crafting setup](#crafting-rewards-by-check-total).                               |
-| [Mastercrafted](https://foundryvtt.com/packages/mastercrafted)                   | Drag a BRT table into a recipe’s product slot to select the reward using a crafting check. See [crafting setup](#crafting-rewards-by-check-total).                                                          |
-| [Hexplorer](https://foundryvtt.com/packages/hexplorer)                           | Enable **Use Roll+ for table draws** and reload the world. Exploration events then respect the table’s chat visibility, including GM-only results.                                                          |
-| [Monk’s Active Tile Triggers](https://github.com/ironmonk108/monks-active-tiles) | Enable **Use Roll+ for table draws** and reload the world. The **Roll Table** tile action receives the results, and **Add Chat Message** controls whether it posts them.                                    |
+| [Beaver’s Crafting](https://github.com/AngryBeaver/beavers-crafting)             | In D&D 5e, a skill, ability or tool check can select item rewards from a BRT table. Add the table as a recipe output. See [crafting setup](wiki/Home.md#crafting-rewards).                                  |
+| [Mastercrafted](https://foundryvtt.com/packages/mastercrafted)                   | Drag a BRT table into a recipe’s product slot to select the reward using a crafting check. See [crafting setup](wiki/Home.md#crafting-rewards).                                                             |
+| [Hexplorer](https://foundryvtt.com/packages/hexplorer)                           | With **Use Roll+ for table draws** enabled (the default with Hexplorer), exploration events respect the table’s chat visibility, including GM-only results.                                                 |
+| [Monk’s Active Tile Triggers](https://github.com/ironmonk108/monks-active-tiles) | With **Use Roll+ for table draws** enabled (the default with Monk’s), the **Roll Table** tile action receives the results, and **Add Chat Message** controls whether it posts them.                         |
 | [Quick Insert](https://gitlab.com/fvtt-modules-lab/quick-insert)                 | When a compendium result is replaced, BRT updates the item link in chat. This behavior was tested on the BRT side only.                                                                                     |
 
 ## [Changelog](./CHANGELOG.md)

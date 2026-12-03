@@ -1,5 +1,5 @@
 import { registerWrapper } from "../../scripts/wrappers.js";
-import { craftingNotice, craftingRewards, craftingStep } from "./tables.js";
+import { craftingIntegrationEnabled, craftingNotice, craftingRewards, craftingStep } from "./tables.js";
 
 const STATE = "betterRolltablesRewards";
 const craftClass = 'game["beavers-crafting"].Crafting.prototype';
@@ -45,8 +45,9 @@ function trackChoice(bsi, choice, state) {
 
 /** Beaver resolves normal tables before any checks. Keep opted-in rewards inside the serialized crafting instead. */
 export function registerBeaverCrafting(api) {
+  if (!craftingIntegrationEnabled("beavers-crafting")) return;
   const bsi = globalThis.beaversSystemInterface;
-  if (game.system.id !== "dnd5e" || !api?.Crafting?.prototype?._rollTableToComponents || !bsi) return;
+  if (!api?.Crafting?.prototype?._rollTableToComponents || !bsi) return;
   registerWrapper(
     `${craftClass}._rollTableToComponents`,
     async function (wrapped, component, result) {

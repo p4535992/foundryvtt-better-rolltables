@@ -1,5 +1,6 @@
 {
   "__MODULE_ID__": {
+    "JumpToResult": "Ir a un resultado ({count})",
     "api": {
       "msg": {
         "compendiumEmpty": "Compendium named {title} ({name}) is empty.`",
@@ -46,6 +47,12 @@
     "DrawResultSingular": "Obtiene {amount} resultado de {name}",
     "DrawResultZero": "Lanzar de {name}",
     "Settings": {
+      "CraftingIntegrations": {
+        "beavers-crafting": "Activar la integración con Beaver’s Crafting (D&D 5e)",
+        "mastercrafted": "Activar la integración con Mastercrafted",
+        "Hint": "Usa el total de una prueba de fabricación para elegir objetos de una tabla BRT configurada. Recarga el mundo para aplicar el cambio."
+      },
+      "IssueTracker": "Informar de un problema en GitHub",
       "Module": {
         "AdvancedSettings": {
           "Title": "BetterRolltables Advanced Settings",

@@ -4,6 +4,16 @@ import { BRTBetterHelpers } from "../tables/better/brt-helper.js";
 const { MODULE_ID, FLAGS } = CONSTANTS;
 export const CRAFTING_STEP = "crafting-check-step";
 
+/**
+ * Whether the world uses this crafting integration on the current system.
+ * @param {"beavers-crafting"|"mastercrafted"} id The crafting module ID.
+ * @returns {boolean}
+ */
+export function craftingIntegrationEnabled(id) {
+  return (id !== "beavers-crafting" || game.system?.id === "dnd5e")
+    && !!game.modules.get(id)?.active && game.settings.get(MODULE_ID, `integration-${id}`) === true;
+}
+
 /** Read the one-based recipe check number, or zero when disabled. */
 export function craftingStep(table) {
   const step = Number(table?.getFlag(MODULE_ID, CRAFTING_STEP));
@@ -33,8 +43,7 @@ export async function craftingRewards(table, total) {
 
 /** Add the check-number field to the summary when a supported crafting module is active. */
 export function addCraftingControl(summary, table) {
-  const beaver = game.system?.id === "dnd5e" && game.modules.get("beavers-crafting")?.active;
-  if (!beaver && !game.modules.get("mastercrafted")?.active) return;
+  if (!craftingIntegrationEnabled("beavers-crafting") && !craftingIntegrationEnabled("mastercrafted")) return;
   const field = new foundry.data.fields.NumberField({ integer: true, min: 0, initial: 0 });
   const name = `flags.${MODULE_ID}.${CRAFTING_STEP}`;
   summary.append(

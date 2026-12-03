@@ -1,16 +1,8 @@
-# API DOCUMENTATION
+# Better Roll Tables macro API
 
-The api is reachable from the variable `game.modules.get('better-rolltables').api` or from the socket libary `socketLib` on the variable `game.modules.get('better-rolltables').socket` if present and active.
+Access the module through `game.modules.get("better-rolltables").api`. A macro can await `api.whenReady` before calling its gameplay methods. Existing macros can also use `game.betterTables` or `game.modules.get("better-rolltables").public.API`.
 
-### The documentation can be out of sync with the API code checkout the code if you want to dig up [API](../../src/scripts/API.js)
-
-You can find some javascript examples here **=> [macros](./macros/) <=**
-
-### NOTE: The refrence to the old api, it will remain for retrocompatibility, `game.betterTables` and `game.modules.get("better-rolltables").public.API`, but all the api references are moved from ` game.betterTables` and `game.modules.get("better-rolltables").public.API` to `game.modules.get("better-rolltables").api`, so please use  `game.modules.get("better-rolltables").api` for get api from this module.
-
-### The documentation can be out of sync with the API code checkout the code if you want to dig up [API](../../src/scripts/API.js)
-
-The api is reachable from the variable `game.modules.get('better-rolltables').api` or from the socket libary `socketLib` on the variable `game.modules.get('better-rolltables').socket` if present and active.
+For GM actions, the module exposes Foundry’s native user queries through `api.socket`. See the [JavaScript API](../../src/rolltables/API.js) and the [build guide](../../build/README.md#javascript-api-declarations-and-reference) for the current signatures and generated TypeScript declarations.
 
 ### Roll a table (OLD METHOD)
 

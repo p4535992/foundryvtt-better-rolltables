@@ -1,4 +1,4 @@
-import { craftingNotice, craftingRewards, craftingStep } from "./tables.js";
+import { craftingIntegrationEnabled, craftingNotice, craftingRewards, craftingStep } from "./tables.js";
 
 const MODULE = "mastercrafted";
 const PAGE_TYPE = "mastercrafted.mastercrafted";
@@ -99,6 +99,7 @@ function wrapProductDrop(sheet) {
 
 /** Mastercrafted exposes its recipe model through the recipe book's page adapter. */
 export function registerMastercrafted() {
+  if (!craftingIntegrationEnabled(MODULE)) return;
   const book = game.modules.get(MODULE)?.API?.RecipeBookApplication?.prototype;
   const rsa = game.modules.get("ripper-system-abstraction")?.API;
   if (!book?.toRecipe || !rsa?.tests?.processCheck) return;

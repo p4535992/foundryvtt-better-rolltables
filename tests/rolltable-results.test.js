@@ -1058,7 +1058,52 @@ test("BRT sheet submissions persist the linked weapon and preserve explicit disp
   assert.equal(saved.documentId, one.id);
 });
 
-test("the Roll+ world setting is opt-in and external draws preserve caller contracts", async (t) => {
+test("crafting integrations require independent world settings and active modules", async (t) => {
+  const { game } = globalThis;
+  const { craftingIntegrationEnabled } = await import("../src/rolltables/crafting/tables.js");
+  const { registerSettings } = await import("../src/rolltables/settings.js");
+  const modules = new Map();
+  const settings = new Map();
+  const values = new Map();
+  t.mock.method(game.modules, "get", (id) => modules.get(id));
+  t.mock.method(game.settings, "get", (_module, key) => values.get(key) ?? settings.get(key)?.default);
+  const savedRegister = game.settings.register;
+  game.settings.register = (_module, key, options) => settings.set(key, options);
+  t.after(() => {
+    if (savedRegister) game.settings.register = savedRegister;
+    else delete game.settings.register;
+  });
+  registerSettings();
+  for (const id of ["beavers-crafting", "mastercrafted"]) {
+    const option = settings.get(`integration-${id}`);
+    assert.deepEqual(
+      [option.scope, option.type, option.default, option.requiresReload],
+      ["world", Boolean, false, true],
+    );
+    modules.set(id, { active: true });
+    assert.equal(craftingIntegrationEnabled(id), false);
+  }
+  for (const [id, other] of [
+    ["beavers-crafting", "mastercrafted"],
+    ["mastercrafted", "beavers-crafting"],
+  ]) {
+    values.clear();
+    values.set(`integration-${id}`, true);
+    assert.equal(craftingIntegrationEnabled(id), true);
+    assert.equal(craftingIntegrationEnabled(other), false);
+    modules.set(id, { active: false });
+    assert.equal(craftingIntegrationEnabled(id), false);
+    modules.set(id, { active: true });
+  }
+  for (const id of ["hexplorer", "monks-active-tiles"]) {
+    modules.set(id, { active: true });
+    registerSettings();
+    assert.equal(settings.get("default-roll-plus").default, true);
+    modules.delete(id);
+  }
+});
+
+test("the Roll+ world setting is opt-in without tile integrations and external draws preserve caller contracts", async (t) => {
   const { registerSettings } = await import(new URL("../src/rolltables/settings.js", import.meta.url).href);
   const { registerDefaultRollPlus, NATIVE_TABLE_DRAW } = await import(
     new URL("../src/rolltables/default-roll-plus.js", import.meta.url).href

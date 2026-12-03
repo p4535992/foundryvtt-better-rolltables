@@ -1,14 +1,81 @@
 // Foundry 14 keeps result rows in a scrollable tbody for keyboard navigation and the draw animation.
 .roll-table-sheet.#{$module-id}-sheet {
+    --brt-accent: #37867e;
+    --brt-line: color-mix(in srgb, currentColor 23%, transparent);
+
     .window-content {
         overflow-y: auto;
     }
 
+    .sheet-header {
+        padding: 0.6rem 0.8rem;
+        border-inline-start: 0.25rem solid var(--brt-accent);
+        border-radius: 0.3rem;
+        background: linear-gradient(110deg, color-mix(in srgb, var(--brt-accent) 18%, transparent), transparent 85%);
+    }
+
+    .sheet-header img {
+        border-radius: 0.35rem;
+    }
+
+    &.view-mode .sheet-header h1 {
+        font-size: 1.8rem;
+        line-height: 1.15;
+        overflow-wrap: anywhere;
+    }
+
+    .brt-results-toolbar {
+        display: flex;
+        flex: none;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.35rem 0.75rem;
+        margin-block-end: 0.3rem;
+
+        select {
+            flex: 0 1 16rem;
+            width: 16rem;
+            max-width: 100%;
+        }
+    }
+
     table[data-results] {
         flex: 1 0 10rem;
+        border: 1px solid var(--brt-line);
+        border-radius: 0.35rem;
+
+        thead {
+            border-block-end: 2px solid var(--brt-accent);
+        }
+
+        :is(.weight, .range) {
+            font-variant-numeric: tabular-nums;
+        }
+
+        tbody tr:not(.roulette):is(:hover, :focus-within) {
+            background: color-mix(in srgb, var(--brt-accent) 18%, transparent);
+            box-shadow: inset 3px 0 var(--brt-accent);
+        }
+
+        tbody tr:focus-visible {
+            outline: 2px solid currentColor;
+            outline-offset: -2px;
+        }
 
         > tbody {
             flex: 1 1 0;
+        }
+    }
+
+    .form-footer button[data-action="brtRollPlus"]:enabled {
+        background: #245f59;
+        border-color: var(--brt-accent);
+        color: #fff;
+        font-weight: 600;
+
+        &:is(:hover, :focus-visible) {
+            background: #174e49;
         }
     }
 

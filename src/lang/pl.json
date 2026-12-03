@@ -1,5 +1,6 @@
 {
   "__MODULE_ID__": {
+    "JumpToResult": "Przejdź do wyniku ({count})",
     "api": {
       "msg": {
         "compendiumEmpty": "Kompendium o nazwie {title} ({name}) jest puste.",
@@ -71,6 +72,12 @@
     "DrawReroll": "Przerzuć",
     "OpenRolltable": "Otwórz tabelę losową",
     "Settings": {
+      "CraftingIntegrations": {
+        "beavers-crafting": "Włącz integrację z Beaver’s Crafting (D&D 5e)",
+        "mastercrafted": "Włącz integrację z Mastercrafted",
+        "Hint": "Suma testu wytwarzania określa nagrody z wybranej tabeli BRT. Wczytaj świat ponownie, aby zastosować zmianę."
+      },
+      "IssueTracker": "Zgłoś problem na GitHubie",
       "Module": {
         "AdvancedSettings": {
           "Title": "Zaawansowane ustawienia BetterRolltables",

@@ -3,7 +3,7 @@ import { registerDefaultRollPlus } from "../default-roll-plus.js";
 import { CONSTANTS } from "../constants/constants.js";
 import { BetterTables } from "../better-tables.js";
 import { BRTUtils } from "../core/utils.js";
-import { registerSettings } from "../settings.js";
+import { addIssueTrackerLink, registerSettings } from "../settings.js";
 import { BetterRollTableBetterConfig } from "../tables/better/brt-rolltable-config.js";
 import SETTINGS from "../constants/settings.js";
 import { BetterRollTableLootConfig } from "../tables/loot/loot-rolltable-config.js";
@@ -59,6 +59,7 @@ class BetterRolltableHooks {
         // if (game.settings.get(CONSTANTS.MODULE_ID, SETTINGS.ENABLE_OLD_BEHAVIOR)) {
         //   Hooks.on("renderRollTableConfig", BetterRT.enhanceRollTableView);
         // }
+        Hooks.on("renderSettingsConfig", addIssueTrackerLink);
         Hooks.on("renderRollTableConfig", BetterTables.checkRenderDefaultRollTableConfig);
         Hooks.on("renderChatMessage", BetterTables.handleChatMessageButtons);
 

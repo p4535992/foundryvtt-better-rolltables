@@ -3,6 +3,42 @@ import { BRTBetterHelpers } from "./better/brt-helper.js";
 
 const rollingSheets = new WeakSet();
 
+/**
+ * Add a keyboard-accessible selector for navigating the sheet's visible results.
+ * @param {HTMLTableElement|null} table The native Foundry results table.
+ */
+export function addResultNavigator(table) {
+    const rows = table?.tBodies[0]?.rows;
+    if (!rows || rows.length < 2) return;
+    const document = table.ownerDocument;
+    const bar = document.createElement("div");
+    bar.className = "brt-results-toolbar";
+    const select = document.createElement("select");
+    const label = game.i18n.format(`${CONSTANTS.MODULE_ID}.JumpToResult`, { count: rows.length });
+    select.setAttribute("aria-label", label);
+    select.add(new document.defaultView.Option(label, ""));
+    for (const [index, row] of Array.from(rows).entries()) {
+        const details = row.querySelector(".details");
+        const name = details?.querySelector("strong.name, a.content-link")?.textContent || details?.textContent || "";
+        const text = name.trim().replace(/\s+/gu, " ");
+        const caption = text ? `${text.slice(0, 100)} · #${index + 1}` : `#${index + 1}`;
+        select.add(new document.defaultView.Option(caption, String(index)));
+    }
+    select.addEventListener("change", event => {
+        event.stopPropagation();
+        if (!select.value) return;
+        const row = rows[Number(select.value)];
+        row.tabIndex = -1;
+        row.focus({ preventScroll: true });
+        row.scrollIntoView({ block: "nearest", inline: "nearest" });
+        select.selectedIndex = 0;
+    });
+    const percentage = table.previousElementSibling;
+    table.before(bar);
+    bar.append(select);
+    if (percentage?.matches("label.checkbox")) bar.append(percentage);
+}
+
 /** Let the surrounding sheet take over a vertical wheel gesture at either end of the results. */
 export function scrollPastResults(event) {
     if (event.defaultPrevented || !event.cancelable || event.ctrlKey || event.metaKey || event.shiftKey

@@ -1,5 +1,6 @@
 {
   "__MODULE_ID__": {
+    "JumpToResult": "Zu Ergebnis springen ({count})",
     "api": {
       "msg": {
         "compendiumEmpty": "Compendium named {title} ({name}) is empty.`",
@@ -52,6 +53,12 @@
     "DrawReroll": "Reroll",
     "OpenRolltable": "Öffne Würfeltabelle",
     "Settings": {
+      "CraftingIntegrations": {
+        "beavers-crafting": "Integration für Beaver’s Crafting aktivieren (D&D 5e)",
+        "mastercrafted": "Integration für Mastercrafted aktivieren",
+        "Hint": "Das Ergebnis einer Herstellungsprobe bestimmt die Gegenstände aus einer konfigurierten BRT-Tabelle. Die Änderung wird nach dem Neuladen der Welt wirksam."
+      },
+      "IssueTracker": "Ein Problem auf GitHub melden",
       "Module": {
         "AdvancedSettings": {
           "Title": "Erweiterte Einstellungen",

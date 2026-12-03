@@ -2,7 +2,7 @@ import { CONSTANTS } from "../constants/constants.js";
 import Logger from "../lib/Logger.js";
 import { addCraftingControl } from "../crafting/tables.js";
 import { addPercentageControls } from "./percentage-controls.js";
-import { addJournalPageResult, scrollPastResults, syncRollButton } from "./sheet-actions.js";
+import { addJournalPageResult, addResultNavigator, scrollPastResults, syncRollButton } from "./sheet-actions.js";
 
 /** Foundry 14 sheet actions shared by the four Better Roll Tables sheets. */
 export class BetterRollTableSheet extends foundry.applications.sheets.RollTableSheet {
@@ -46,12 +46,17 @@ export class BetterRollTableSheet extends foundry.applications.sheets.RollTableS
         // Include the controls before Foundry restores the focused field and the results scroll position.
         if (parts.summary) addCraftingControl(parts.summary, this.document);
         if (parts.results) addPercentageControls(parts.results, this.document);
+        const resultsPart = parts.results ?? parts.sheet;
+        if (resultsPart) addResultNavigator(resultsPart.querySelector("table[data-results]"));
         return parts;
     }
 
     /** Restore the results scroll behavior and update the Roll+ button. */
     async _onRender(context, options) {
         await super._onRender(context, options);
+        // Foundry disables all form fields for observers. This selector only moves the keyboard focus.
+        const navigator = this.element.querySelector(".brt-results-toolbar select");
+        if (navigator) navigator.disabled = false;
         if (options.parts.includes("results") || options.parts.includes("sheet")) {
             this.element.querySelector("table[data-results] tbody")?.addEventListener("wheel", scrollPastResults, { passive: false });
         }

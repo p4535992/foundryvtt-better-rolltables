@@ -1,5 +1,6 @@
 {
   "__MODULE_ID__": {
+    "JumpToResult": "Jump to result ({count})",
     "Crafting": {
       "Step": "Crafting check for item rewards",
       "Hint": "Set to 0 to disable. Enter 1 for the first recipe check, 2 for the second, and so on. Its total selects the matching Item rows.",
@@ -80,6 +81,12 @@
     "DrawReroll": "Reroll",
     "OpenRolltable": "Open rolltable",
     "Settings": {
+      "CraftingIntegrations": {
+        "beavers-crafting": "Enable Beaver’s Crafting integration (D&D 5e)",
+        "mastercrafted": "Enable Mastercrafted integration",
+        "Hint": "Use a recipe check total to select item rewards from a configured BRT table. Reload the world to apply."
+      },
+      "IssueTracker": "Report an issue on GitHub",
       "DefaultRollPlus": {
         "Title": "Use Roll+ for table draws",
         "Description": "Use Roll+ when Foundry, macros, or other modules draw from a roll table. Modules that request a silent draw keep control of their chat messages."

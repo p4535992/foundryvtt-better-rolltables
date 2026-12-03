@@ -35,6 +35,30 @@ export const GROUP_TAGS = "Tags";
 //   });
 // }
 
+/**
+ * Add the manifest's issue tracker to the module's category in Configure Settings.
+ * @param {object} _app The Foundry settings window.
+ * @param {HTMLElement} html The rendered settings window.
+ */
+export function addIssueTrackerLink(_app, html) {
+    const category = html.querySelector(`section[data-category="${CONSTANTS.MODULE_ID}"]`);
+    const url = game.modules.get(CONSTANTS.MODULE_ID)?.bugs;
+    if (!category || !url || category.querySelector("[data-issue-tracker]")) return;
+
+    const link = document.createElement("a");
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.dataset.searchable = "";
+    link.textContent = game.i18n.localize(`${CONSTANTS.MODULE_ID}.Settings.IssueTracker`);
+
+    const row = document.createElement("div");
+    row.className = "form-group";
+    row.dataset.issueTracker = "";
+    row.append(link);
+    category.prepend(row);
+}
+
 /** Register world and client options for BRT gameplay. */
 export function registerSettings() {
     game.settings.register(CONSTANTS.MODULE_ID, SETTINGS.DEFAULT_ROLL_PLUS, {
@@ -43,9 +67,21 @@ export function registerSettings() {
         scope: WORLD,
         config: true,
         type: Boolean,
-        default: false,
+        default: ["hexplorer", "monks-active-tiles"].some(id => game.modules.get(id)?.active),
         requiresReload: true,
     });
+
+    for (const id of ["beavers-crafting", "mastercrafted"]) {
+        game.settings.register(CONSTANTS.MODULE_ID, `integration-${id}`, {
+            name: `${CONSTANTS.MODULE_ID}.Settings.CraftingIntegrations.${id}`,
+            hint: `${CONSTANTS.MODULE_ID}.Settings.CraftingIntegrations.Hint`,
+            scope: WORLD,
+            config: true,
+            type: Boolean,
+            default: false,
+            requiresReload: true,
+        });
+    }
 
     /*
     for (let [name, data] of Object.entries(SETTINGS.GET_DEFAULT())) {

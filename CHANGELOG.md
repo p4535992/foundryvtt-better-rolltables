@@ -4,11 +4,18 @@
 
 ### Added
 
+- The illustrated guide covers all four Foundry 14 sheets, percentage draws, harvest checks and optional crafting rewards.
+
+- Better, Loot, Harvest and Story sheets include a keyboard-accessible result selector in view and edit mode, clearer row focus and a highlighted Roll+ action.
+- World settings independently enable the Beaver’s Crafting (D&D 5e) and Mastercrafted integrations. Both default to off. Existing table check numbers are preserved.
+
 - A BRT table can use a recipe check total to select item rewards in Beaver’s Crafting (D&D 5e) and Mastercrafted. Set the check number in the table’s Summary tab (#19). Verified on Foundry 14.371 with D&D 5e 6.1.2, Beaver’s Crafting 4.20.0 and Mastercrafted 7.0.4.
 
 - The world setting **Use Roll+ for table draws** enables Roll+ for single and multiple draws by macros and other modules. Silent draws return their results to the caller.
 
 ### Changed
+
+- **Use Roll+ for table draws** now defaults to on when Hexplorer or Monk’s Active Tile Triggers is active. The GM’s saved choice takes precedence.
 
 - Target Foundry 14 exclusively in 14.0.0-beta.1 and use native Foundry user queries for GM actions. The manifest lists p4535992 as the current maintainer. The opt-in Roll+ integration was tested on Foundry 14.371 with D&D 5e 6.1.2, Monk’s Active Tile Triggers 14.01, and Hexplorer 3.0.5.
 - Begin beta testing of the Foundry 12 template migration, including local development, compendium compilation, checks and release packaging.
@@ -344,7 +351,7 @@ TODO
 ### v1.8.0
 
 - Another update from Daimakaicho for this update
-- add new currency sharing feature (to be activated in the options) <img src="https://user- images.githubusercontent.com/1334405/127393996- 4be06643- dbcc- 47d7- 8b43- b996b19a2398.gif" />
+- add new currency sharing feature (to be activated in the options)
 - remove all .mjs extension to help with reverse proxy
 - fix images not loaded in compendiums when better- rolltables is enabled
 - fix text results handled as items when using new tables mode
