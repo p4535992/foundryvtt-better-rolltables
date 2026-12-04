@@ -22,9 +22,9 @@ Better Roll Tables adds four sheets to Foundry VTT 14. Use **Better** to draw en
 
 ## Install and configure
 
-1. In Foundry Setup, open **Add-on Modules → Install Module**. Search for **Arms Reach** or paste the [release manifest](https://github.com/p4535992/foundryvtt-arms-reach/releases/latest/download/module.json) into **Manifest URL**.
-2. Launch the world, open **Manage Modules**, enable **Arms Reach** and reload.
-3. In **Configure Settings → Arms Reach**, enable the interactions you want and choose their maximum distances. Reload clients after changing which integrations are active. Distances use the scene’s units, such as feet or metres.
+1. In Foundry Setup, open **Add-on Modules → Install Module**. Search for **Better Roll Tables** or paste the [release manifest](https://github.com/p4535992/foundryvtt-better-rolltables/releases/latest/download/module.json) into **Manifest URL**.
+2. Launch the world, open **Manage Modules**, enable **Better Roll Tables** and reload.
+3. In **Configure Settings → Better Roll Tables**, enable the interactions you want and choose their maximum distances. Reload clients after changing which integrations are active. Distances use the scene’s units, such as feet or metres.
 
 This branch targets Foundry VTT 14. The installer uses the latest published release. A checkout of this branch can be built and linked to a local Foundry installation with the development tools below.
 
