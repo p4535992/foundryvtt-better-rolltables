@@ -20,6 +20,8 @@
 
 Better Roll Tables extends Foundry VTT's native roll tables with specialized sheets and an enhanced Roll+ workflow for generating encounters, treasure, harvesting rewards and dynamic stories. It gives GMs more control over random results, probabilities, item quantities and chat visibility while supporting automated gameplay and macro integrations. Item Piles is required.
 
+For the complete and most up-to-date guide, including installation, configuration, usage and API documentation, see the [official project README on GitHub](https://github.com/p4535992/foundryvtt-better-rolltables/blob/master/README.md).
+
 ## Features
 
 - **Better tables:** Generate encounters and other random results using dice formulas, percentage ranges, nested tables and rollable quantities.
@@ -40,7 +42,7 @@ Better Roll Tables extends Foundry VTT's native roll tables with specialized she
 
 1. In Foundry Setup, open **Add-on Modules → Install Module**. Search for **Better Roll Tables** or paste the [release manifest](https://github.com/p4535992/foundryvtt-better-rolltables/releases/latest/download/module.json) into **Manifest URL**.
 2. Launch the world, open **Manage Modules**, enable **Better Roll Tables** and reload.
-3. In **Configure Settings → Better Roll Tables**, enable the interactions you want and choose their maximum distances. Reload clients after changing which integrations are active. Distances use the scene’s units, such as feet or metres.
+3. Ensure **Item Piles** and its required dependencies are installed and enabled. In **Configure Settings → Better Roll Tables**, review the available Roll+ options and optional integrations. Reload the world after changing settings that require it. Open **Rollable Tables**, create or open a table, and use **Configure Sheet** to select a Better, Loot, Harvest or Story sheet. See the [illustrated user guide](wiki/Home.md#choose-a-sheet) for detailed instructions.
 
 This branch targets Foundry VTT 14. The installer uses the latest published release. A checkout of this branch can be built and linked to a local Foundry installation with the development tools below.
 
