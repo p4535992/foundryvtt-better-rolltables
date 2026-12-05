@@ -16,7 +16,23 @@
 
 ### If you want to buy me a coffee [![alt-text](https://img.shields.io/badge/-Patreon-%23ff424d?style=for-the-badge)](https://www.patreon.com/p4535992)
 
-Better Roll Tables adds four sheets to Foundry VTT 14. Use **Better** to draw encounters and other results, **Loot** to draw treasure, **Harvest** to resolve a skill check for materials, and **Story** to turn journal pages into text for chat. Item Piles is required.
+## Summary
+
+Better Roll Tables extends Foundry VTT's native roll tables with specialized sheets and an enhanced Roll+ workflow for generating encounters, treasure, harvesting rewards and dynamic stories. It gives GMs more control over random results, probabilities, item quantities and chat visibility while supporting automated gameplay and macro integrations. Item Piles is required.
+
+## Features
+
+- **Better tables:** Generate encounters and other random results using dice formulas, percentage ranges, nested tables and rollable quantities.
+- **Loot tables:** Generate treasure, linked items and random currencies, with Item Piles integration for distributing rewards to actors and item piles.
+- **Harvest tables:** Resolve skill checks against difficulty classes to determine whether characters obtain harvesting materials.
+- **Story tables:** Generate dynamic narratives from journal pages using dice, variables and separate GM-only passages.
+- **Enhanced Roll+ workflow:** Browse results without consuming them, roll from specialized sheets or the optional directory context menu, and optionally route native table draws through Roll+.
+- **Player access and draw management:** Support Observer-level player draws, replacement and non-replacement workflows, and GM or owner-assisted result consumption.
+- **Crafting rewards:** Select item rewards based on crafting check totals through optional Beaver's Crafting and Mastercrafted integrations.
+- **Chat and dice integration:** Control result visibility and display table, nested-table and quantity dice through Dice So Nice.
+- **Gameplay integrations:** Support Harvester, Hexplorer, Monk's Active Tile Triggers and Quick Insert integration workflows.
+- **Ready-to-use compendiums:** Includes four compendiums, with example story generators and harvesting content.
+- **Macro and socket API:** Automate draws and gameplay workflows using the public JavaScript API and native Foundry user queries.
 
 ![An encounter table in Foundry VTT 14, with The orchard in focus and Roll+ in the footer](wiki/img/foundry-14/better-draw.png)
 
