@@ -36,6 +36,14 @@ For the complete and most up-to-date guide, including installation, configuratio
 - **Ready-to-use compendiums:** Includes four compendiums, with example story generators and harvesting content.
 - **Macro and socket API:** Automate draws and gameplay workflows using the public JavaScript API and native Foundry user queries.
 
+## How to use it and Documentation
+
+For the complete and most up-to-date guide, see the [official README on GitHub](https://github.com/p4535992/foundryvtt-better-rolltables/blob/master/README.md).
+
+## API
+
+All information about the API can be found here: [API](https://github.com/p4535992/foundryvtt-better-rolltables/blob/master/wiki/api/api.md).
+
 ![An encounter table in Foundry VTT 14, with The orchard in focus and Roll+ in the footer](wiki/img/foundry-14/better-draw.png)
 
 ## Install and configure
