@@ -44,6 +44,10 @@ For the complete and most up-to-date guide, see the [official README on GitHub](
 
 All information about the API can be found here: [API](https://github.com/p4535992/foundryvtt-better-rolltables/blob/master/wiki/api/api.md).
 
+## Issues
+
+Report bugs and feature requests in the [Better Roll Tables issue tracker](https://github.com/p4535992/foundryvtt-better-rolltables/issues). In Foundry, open **Configure Settings → Better Roll Tables** and select **Report an issue on GitHub**.
+
 ![An encounter table in Foundry VTT 14, with The orchard in focus and Roll+ in the footer](wiki/img/foundry-14/better-draw.png)
 
 ## Install and configure
@@ -102,10 +106,6 @@ Item Piles is required. Enable any of the other modules when you want the featur
 | [Quick Insert](https://gitlab.com/fvtt-modules-lab/quick-insert)                 | When a compendium result is replaced, BRT updates the item link in chat. This behavior was tested on the BRT side only.                                                                                     |
 
 ## [Changelog](./CHANGELOG.md)
-
-## Issues
-
-Report bugs and request features in the [Better Roll Tables issue tracker](https://github.com/p4535992/foundryvtt-better-rolltables/issues). In Foundry, open **Configure Settings → Better Roll Tables** and select **Report an issue on GitHub**.
 
 ## License
 
