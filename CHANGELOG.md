@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The release workflow checks the dated changelog entry before installing dependencies and explains how to fix invalid or missing notes in the run summary.
+
 ## [14.0.0] - 2026-12-03
 
 ### Added
