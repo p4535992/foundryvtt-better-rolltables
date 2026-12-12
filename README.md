@@ -44,7 +44,7 @@ All information about the API can be found here: [API](https://github.com/p45359
 
 ## Issues
 
-Report bugs and feature requests in the [Better Roll Tables issue tracker](https://github.com/p4535992/foundryvtt-better-rolltables/issues). In Foundry, open **Configure Settings → Better Roll Tables** and select **Report an issue on GitHub**.
+To report a bug or request a feature, visit the project’s [GitHub Issues page](https://github.com/p4535992/foundryvtt-better-rolltables/issues) and search for similar issues. If you don’t find a match, select **New issue**.
 
 ![An encounter table in Foundry VTT 14, with The orchard in focus and Roll+ in the footer](wiki/img/foundry-14/better-draw.png)
 
