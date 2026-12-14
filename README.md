@@ -54,7 +54,7 @@ To report a bug or request a feature, visit the project’s [GitHub Issues page]
 2. Launch the world, open **Manage Modules**, enable **Better Roll Tables** and reload.
 3. Ensure **Item Piles** and its required dependencies are installed and enabled. In **Configure Settings → Better Roll Tables**, review the available Roll+ options and optional integrations. Reload the world after changing settings that require it. Open **Rollable Tables**, create or open a table, and use **Configure Sheet** to select a Better, Loot, Harvest or Story sheet. See the [illustrated user guide](wiki/Home.md#choose-a-sheet) for detailed instructions.
 
-The installer uses the latest published release. A checkout of this branch can be built and linked to a local Foundry installation with the development tools below.
+The installer uses the latest published release.
 
 ## Using the module
 
@@ -70,39 +70,11 @@ Start with the [illustrated guide](wiki/Home.md#choose-a-sheet) to choose a shee
 
 For macros and module integrations, see the [gameplay API](wiki/api/api.md).
 
-## Development
-
-Generate TypeScript declarations from the JavaScript sources with `npm run types`. Run `npm run types:check` to validate them and `npm run docs` for the HTML reference. The [build guide](build/README.md#javascript-api-declarations-and-reference) includes an integration example.
-
-Use Node.js 24 and run `npm ci` to install dependencies and enable Prettier on staged files before each local commit. Build the module with `npm run build` and compile its four compendiums with `npm run pack`. The installable directory is `dist/better-rolltables/`. During development, `npm run watch` preserves existing compendium databases. To launch a local world, copy `foundryconfig.example.json` to `foundryconfig.json`, fill in your Foundry 14 paths and run `npm run link`.
-
-`npm run check` runs the same checks as GitHub Actions. Release packaging compiles clean compendiums from `packs-src/` and writes `module.zip` and `module.json` in isolation. Add a dated entry for the requested version to `CHANGELOG.md` before using the release workflow. The [build guide](build/README.md) lists the available development commands.
-
-Better Roll Tables requires Item Piles. See the [module manifest](src/module.json) for Foundry compatibility. BRT uses Foundry's native user queries for GM actions. Item Piles 3.3.4 declares its own dependencies on socketlib and libWrapper. Existing macros use `game.modules.get("better-rolltables").api`, `game.modules.get("better-rolltables").public.API` or `game.betterTables`. The native socket is available at `.api.socket` and `.socket` on the module record. Its `.compat` adapter accepts positional calls.
+### Player draws and Roll+
 
 Players with Observer permission can use **Roll+** on a BRT sheet. Enable **Roll from rolltable contextmenu** in the module settings to also show it in the table directory. Tables with replacement work with the player alone. For a world table without replacement, a connected GM or table owner records the draw. If neither is connected, Roll+ tells the player it is drawing without consuming the result.
 
 When Hexplorer or Monk’s Active Tile Triggers is active, **Use Roll+ for table draws** defaults to on. This world setting applies to standard table draws by all modules and macros. A GM can change it and reload the world. Hexplorer's exploration events then use Roll+ chat visibility, including GM-only hidden results. Monk's Active Tile Triggers receives the processed results and its **Chat Message** option controls whether it posts its own card.
-
-### Source and API conventions
-
-The runtime uses JavaScript ES modules under `src/`, with `module.js` as its entry point. Keep `module.json`, `lang/`, `styles/`, `templates/`, `assets/` and `scripts/` under `src/`. Keep the Node development, build and release scripts in `build/`. Use typed JSDoc with type-only JSDoc imports for public contracts. Run the declaration consumer and TypeDoc checks before a release. Write documentation, comments, workflow labels and source translations in English.
-
-The three authored sources of module identity are `src/module.json`, `package.json` and `src/scripts/constants.js`. Export `MODULE_ID`, `MODULE_TITLE` and `MODULE_VERSION` as literals consistent with the metadata. Derive paths and keys from those constants. During build, watch and hot reload, transform only the translation root `__MODULE_ID__` and inject the Sass variable `$module-id`. A rename preserves translation values, styles and unrelated source files.
-
-Keep application classes and template filenames generic. Use `ModuleSettingsApplication` with the registered client debug setting and register Handlebars helpers through the module-scoped registry during `init`. Keep lifecycle handlers short and expose asynchronous readiness through `ModuleApi`. Keep libWrapper optional for the module’s own wrappers and leave demonstration patches disabled. Keep gameplay code in `src/rolltables/` and compendium sources in `packs-src/`. Preserve compendium names, document IDs, setting keys, flag names and public macro aliases. The initial source version follows the Better Roll Tables manifest. Maintain the module’s own documentation independently of the template wiki.
-
-The native Foundry 14 query service backs the public API and its positional socket adapter. Guard the runtime socket alias so that an existing unknown accessor is preserved. The core manifest field stays boolean in the source and after serialization. Verify both the alias and serialization in a running Foundry world.
-
-### Release and maintenance
-
-Keep source metadata and `MODULE_VERSION` synchronized. Record changes in English under `Unreleased` in `CHANGELOG.md` and prepare a dated, human-written entry for the version selected in **Create Release**. Use an unprefixed semantic version for source metadata and tags, such as `14.0.0` for stable or `14.0.1-rc.1` for prerelease. The workflow stamps the requested version into generated artifacts only. Generate the English installation section from `.github/RELEASE_TEMPLATE.md`.
-
-Build the installable module in `dist/<module-id>/`. Prepare a release in a clean staging directory to protect live compendium data. Attach `module.json` and `module.zip`, with `<module-id>/` as the archive root and byte-identical copies of the manifest inside and outside the ZIP. Point `download` to the exact tag. Stable releases use the stable manifest feed. Prerelease manifests point to their own tags.
-
-Publication validates the selected commit, creates its tag or verifies the existing tag already points there, then verifies both uploaded assets before publishing the draft. Published releases are immutable. Retain all upstream licenses and credits in the source and distribution. The package declares `main: "module.js"` and `license: "SEE LICENSE IN LICENSE"`. The license files contain the applicable terms.
-
-When adopting upstream changes, preserve local architectural decisions and record the reviewed template file hashes in `upstream.json`. Lock dependencies, pin workflow actions to reviewed revisions and keep EditorConfig indentation consistent with Prettier. Test build or release changes with behavioral tests and package validation. Record the results of a real Foundry smoke test separately from source checks.
 
 ### Dice So Nice
 
@@ -110,7 +82,7 @@ To see the dice from a Roll+ draw, enable **Enable 3D dice on Roll Tables** in D
 
 ## Module integrations
 
-Item Piles is required. Enable any of the other modules when you want the features listed below.
+Item Piles is required. If you use Item Piles 3.3.4, enable socketlib and libWrapper as well. Enable the other integrations as needed.
 
 | Module                                                                           | How it works with Better Roll Tables                                                                                                                                                                        |
 | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -122,8 +94,6 @@ Item Piles is required. Enable any of the other modules when you want the featur
 | [Hexplorer](https://foundryvtt.com/packages/hexplorer)                           | With **Use Roll+ for table draws** enabled (the default with Hexplorer), exploration events respect the table’s chat visibility, including GM-only results.                                                 |
 | [Monk’s Active Tile Triggers](https://github.com/ironmonk108/monks-active-tiles) | With **Use Roll+ for table draws** enabled (the default with Monk’s), the **Roll Table** tile action receives the results, and **Add Chat Message** controls whether it posts them.                         |
 | [Quick Insert](https://gitlab.com/fvtt-modules-lab/quick-insert)                 | When a compendium result is replaced, BRT updates the item link in chat. This behavior was tested on the BRT side only.                                                                                     |
-
-## [Changelog](./CHANGELOG.md)
 
 ## License
 
