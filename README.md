@@ -63,7 +63,7 @@ To report a bug or request a feature, visit the project’s [GitHub Issues page]
 
 1. In Foundry Setup, open **Add-on Modules → Install Module**. Search for **Better Roll Tables** or paste the [release manifest](https://github.com/p4535992/foundryvtt-better-rolltables/releases/latest/download/module.json) into **Manifest URL**.
 2. Launch the world, open **Manage Modules**, enable **Better Roll Tables** and reload.
-3. Ensure **Item Piles** and its required dependencies are installed and enabled. In **Configure Settings → Better Roll Tables**, review the available Roll+ options and optional integrations. Reload the world after changing settings that require it. Open **Rollable Tables**, create or open a table, and use **Configure Sheet** to select a Better, Loot, Harvest or Story sheet. See the [feature pages](wiki/features/README.md) for detailed instructions.
+3. Ensure **Item Piles** and its required dependencies are installed and enabled. In **Configure Settings → Better Roll Tables**, review the available Roll+ options and optional integrations. Reload the world after changing settings that require it. Open **Rollable Tables**, create or open a table, and use **Configure Sheet** to select a Better, Loot, Harvest or Story sheet. See the [feature list](#features) above for detailed instructions.
 
 The installer uses the latest published release.
 
@@ -84,15 +84,7 @@ The Better Roll Tables contributors wrote both crafting wrappers specifically fo
 | -------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | [Beaver’s Crafting](https://github.com/AngryBeaver/beavers-crafting) | AngryBeaver | [MIT License](https://github.com/AngryBeaver/beavers-crafting/blob/main/LICENSE) for the module code                           |
 | Mastercrafted                                                        | TheRipper93 | Premium module distributed under [TheRipper93’s Terms of Use](https://www.patreon.com/theripper93/posts/terms-of-use-65901721) |
-
-### Third-party credits
-
-| Project                                                                             | Author                                            | License or source                                                                                                           |
-| ----------------------------------------------------------------------------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| [Enhanced RollTable Sheet](https://gitlab.com/koboldworks/agnostic/rolltable-sheet) | [Koboldworks](https://gitlab.com/koboldworks)     | [MIT License](https://gitlab.com/koboldworks/agnostic/rolltable-sheet/-/blob/main/LICENSE)                                  |
-| sortable                                                                            | [Code Boxx](https://github.com/code-boxx)         | [Original source and notes](https://gist.github.com/code-boxx/45ebe489b99583dc170564113b1ad24e#file-0-js-sortable-table-md) |
-| Roll Table Importer                                                                 | [ClipplerBlood](https://github.com/ClipplerBlood) | [Original repository](https://github.com/ClipplerBlood/roll-table-importer)                                                 |
-| [Inline Roll Commands](https://github.com/kaelad02/inline-roll-cmd)                 | [kaelad02](https://github.com/kaelad02)           | [MIT License](https://github.com/kaelad02/inline-roll-cmd/blob/main/LICENSE)                                                |
+                                         |
 
 ## Credit
 
