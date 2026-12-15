@@ -148,6 +148,10 @@
         "Title": "Auto-populate item piles on placement",
         "Description": "When a GM places a token whose Item Piles data has population tables, roll them and add the results to the pile. Set the token flag better-rolltables.brt-auto-populated to true or false to include or exclude that token; an absent flag follows this setting. A completed run records better-rolltables.brt-auto-populated-at."
       },
+      "AutoPopulateActorList": {
+        "Title": "Auto-populate actor lists on placement",
+        "Description": "When a GM places a token whose actor is not an Item Piles pile and has a Better Roll Tables actor list, roll the listed tables and add the results to the actor. Set the token flag better-rolltables.brt-auto-populated to true or false to include or exclude that token; an absent flag follows this setting. A completed run records better-rolltables.brt-auto-populated-at."
+      },
       "Module": {
         "AdvancedSettings": {
           "Title": "BetterRolltables Advanced Settings",

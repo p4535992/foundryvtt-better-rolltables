@@ -9,6 +9,10 @@ An actor can keep a list of roll tables with a quantity and a table type. The li
 > [!NOTE]
 > **Availability.** The header button is added through Foundry’s legacy actor-sheet header hook. Sheets that use the ApplicationV2 framework, including D&D 5e 6.x, do not emit that hook, so the window is not reachable from their header. The same data and operations are available through the API on every supported system.
 
+## Populate on token placement
+
+The **Auto-populate actor lists on placement** world setting is off by default. When a GM places a token whose actor is not an Item Piles pile and has an actor list, the module draws every listed table and adds the items to the actor. The token flag `better-rolltables.brt-auto-populated` includes or excludes a single token, and `better-rolltables.brt-auto-populated-at` prevents a second run; the same flags control the Item Piles population. `api.autoPopulateActorList` runs the actor list path and `api.autoPopulateToken` chooses the Item Piles tables for a pile and the actor list for every other actor. The `removeExistingActorItems` option clears the actor's existing items before adding the rolled ones; it requires a token target. An unlinked token keeps the rolled items on its synthetic actor; a linked token shares the base actor's inventory. The currencies saved in the actor list are not added by this path.
+
 ## API
 
 | Method | Use |
@@ -16,6 +20,8 @@ An actor can keep a list of roll tables with a quantity and a table type. The li
 | `addRollTablesToActorList(actor, data, options)` | Adds tables and quantities to the actor list. |
 | `retrieveActorList(actor, options)` | Returns the saved list and currencies. |
 | `retrieveItemsDataFromRollTableResultActorList(actor, options)` | Draws every listed table and returns the items. |
+| `autoPopulateActorList(target, options)` | Draws the actor list and adds the items to the actor. |
+| `autoPopulateToken(target, options)` | Uses the Item Piles tables for a pile and the actor list for every other actor. |
 
 The list is stored in `flags.better-rolltables.brt-actor-list-roll-table-list` and the currencies in `flags.better-rolltables.brt-actor-list-currencies`. See the [API reference](../api/api.md).
 

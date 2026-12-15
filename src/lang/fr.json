@@ -55,6 +55,10 @@
         "Title": "Remplir automatiquement les piles d'objets lors du placement",
         "Description": "Lorsqu'un MJ place un token dont les données Item Piles contiennent des tables de population, celles-ci sont tirées et les résultats sont ajoutés à la pile. Définissez le flag de token better-rolltables.brt-auto-populated sur true ou false pour inclure ou exclure ce token ; un flag absent suit ce réglage. Une exécution terminée est enregistrée dans better-rolltables.brt-auto-populated-at."
       },
+      "AutoPopulateActorList": {
+        "Title": "Remplir automatiquement les listes d'acteurs lors du placement",
+        "Description": "Lorsqu'un MJ place un token dont l'acteur n'est pas une pile Item Piles et possède une liste d'acteurs Better Roll Tables, les tables de la liste sont tirées et les résultats sont ajoutés à l'acteur. Définissez le flag de token better-rolltables.brt-auto-populated sur true ou false pour inclure ou exclure ce token ; un flag absent suit ce réglage. Une exécution terminée est enregistrée dans better-rolltables.brt-auto-populated-at."
+      },
       "IssueTracker": "Signaler un problème sur GitHub",
       "Module": {
         "AdvancedSettings": {

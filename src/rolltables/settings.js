@@ -80,6 +80,15 @@ export function registerSettings() {
         default: false,
     });
 
+    game.settings.register(CONSTANTS.MODULE_ID, SETTINGS.AUTO_POPULATE_ACTOR_LIST, {
+        name: `${CONSTANTS.MODULE_ID}.Settings.AutoPopulateActorList.Title`,
+        hint: `${CONSTANTS.MODULE_ID}.Settings.AutoPopulateActorList.Description`,
+        scope: WORLD,
+        config: true,
+        type: Boolean,
+        default: false,
+    });
+
     for (const id of ["beavers-crafting", "mastercrafted"]) {
         game.settings.register(CONSTANTS.MODULE_ID, `integration-${id}`, {
             name: `${CONSTANTS.MODULE_ID}.Settings.CraftingIntegrations.${id}`,

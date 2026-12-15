@@ -238,10 +238,37 @@ const API = {
      * @param {Token|TokenDocument|Actor} target The token or actor to populate.
      * @param {object} [options] Options for this run.
      * @param {boolean} [options.force=false] Ignore the opt-in flag and the completed marker.
+     * @param {boolean} [options.removeExistingActorItems=false] Clear the actor's existing items before adding the rolled ones. Requires a token target.
      * @returns {Promise<{items: ItemData[], skipped: boolean, reason?: string}>} The items added and why the run was skipped.
      */
     async autoPopulateItemPile(target, options = {}) {
         return await ItemPilesHelpers.autoPopulateItemPile(target, options);
+    },
+
+    /**
+     * Populate a standard actor from its Better Roll Tables actor list.
+     * The token flag `better-rolltables.brt-auto-populated` includes or excludes that token;
+     * an absent flag follows the world setting.
+     * @param {Token|TokenDocument|Actor} target The token or actor to populate.
+     * @param {object} [options] Options for this run.
+     * @param {boolean} [options.force=false] Ignore the opt-in flag and the completed marker.
+     * @param {boolean} [options.removeExistingActorItems=false] Clear the actor's existing items before adding the rolled ones. Requires a token target.
+     * @returns {Promise<{items: ItemData[], skipped: boolean, reason?: string}>} The items added and why the run was skipped.
+     */
+    async autoPopulateActorList(target, options = {}) {
+        return await ItemPilesHelpers.autoPopulateActorList(target, options);
+    },
+
+    /**
+     * Populate a token from its Item Piles data or, for a standard actor, from its BRT actor list.
+     * @param {Token|TokenDocument|Actor} target The token or actor to populate.
+     * @param {object} [options] Options for this run.
+     * @param {boolean} [options.force=false] Ignore the opt-in flag and the completed marker.
+     * @param {boolean} [options.removeExistingActorItems=false] Clear the actor's existing items before adding the rolled ones. Requires a token target.
+     * @returns {Promise<{items: ItemData[], skipped: boolean, reason?: string}>} The items added and why the run was skipped.
+     */
+    async autoPopulateToken(target, options = {}) {
+        return await ItemPilesHelpers.autoPopulateToken(target, options);
     },
 
     /**

@@ -7,6 +7,7 @@ const SETTINGS = {
 
     DEFAULT_ROLL_PLUS: "default-roll-plus",
     AUTO_POPULATE_ITEM_PILES: "auto-populate-item-piles",
+    AUTO_POPULATE_ACTOR_LIST: "auto-populate-actor-list",
 
     SPELL_COMPENDIUM_KEY: "default-spell-compendium",
     // LOOT_SHEET_TO_USE_KEY: "loot-sheet-to-use",

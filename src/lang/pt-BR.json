@@ -55,6 +55,10 @@
         "Title": "Preencher automaticamente as pilhas de itens ao posicionar",
         "Description": "Quando um GM posiciona um token cujos dados do Item Piles têm tabelas de população, elas são roladas e os resultados são adicionados à pilha. Defina o flag do token better-rolltables.brt-auto-populated como true ou false para incluir ou excluir esse token; um flag ausente segue esta configuração. Uma execução concluída é registrada em better-rolltables.brt-auto-populated-at."
       },
+      "AutoPopulateActorList": {
+        "Title": "Preencher automaticamente as listas de atores ao posicionar",
+        "Description": "Quando um GM posiciona um token cujo ator não é uma pilha do Item Piles e tem uma lista de atores do Better Roll Tables, as tabelas da lista são roladas e os resultados são adicionados ao ator. Defina o flag do token better-rolltables.brt-auto-populated como true ou false para incluir ou excluir esse token; um flag ausente segue esta configuração. Uma execução concluída é registrada em better-rolltables.brt-auto-populated-at."
+      },
       "IssueTracker": "Relatar um problema no GitHub",
       "Module": {
         "AdvancedSettings": {

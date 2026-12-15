@@ -28,6 +28,8 @@ Set the flag on the prototype token to apply the choice to every token of that a
 
 Only the GM client runs the hook. An unlinked token keeps the rolled inventory on its synthetic actor, so each placement can have its own contents; a linked token shares the inventory of the base actor. Both Item Piles population modes are supported: `timesToRoll` draws the table the configured number of times, while `addAll` adds every configured result with its own quantity formula.
 
+For a standard actor that is not an item pile, `api.autoPopulateToken` uses the [actor table list](actor-list.md) instead; the same opt-in flags apply.
+
 ## API
 
 | Method | Use |
@@ -36,6 +38,7 @@ Only the GM client runs the hook. An unlinked token keeps the rolled inventory o
 | `retrieveItemsDataFromRollTableResultSpecialHarvester(table, options)` | The same conversion for a Harvester table. |
 | `addRollTableItemsToActor(table, actor, options)` | Draws the table and adds the items to an actor. |
 | `autoPopulateItemPile(target, options)` | Rolls the population tables of a pile and adds the results; `force` ignores the opt-in flag and the completed marker. |
+| `autoPopulateToken(target, options)` | Uses the pile tables for an item pile and the actor list for every other actor. |
 
 The `itemFilters` option applies the same conditions as the dialog. `rollsAmount` or `timesToRoll` sets how many times the table is drawn. See the [API reference](../api/api.md).
 

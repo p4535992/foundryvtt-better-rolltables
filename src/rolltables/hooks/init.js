@@ -66,8 +66,8 @@ class BetterRolltableHooks {
         Hooks.on("renderChatMessage", BetterTables.handleChatMessageButtons);
         Hooks.on("createToken", (tokenDocument) => {
             if (!game.user.isGM) return;
-            ItemPilesHelpers.autoPopulateItemPile(tokenDocument).catch((error) => {
-                Logger.error("autoPopulateItemPile | Could not populate the item pile", false, error);
+            ItemPilesHelpers.autoPopulateToken(tokenDocument).catch((error) => {
+                Logger.error("autoPopulateToken | Could not populate the token", false, error);
             });
         });
 

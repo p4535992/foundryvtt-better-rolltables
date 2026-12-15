@@ -512,6 +512,7 @@ export default class ItemPilesHelpers {
      * @param {Token|TokenDocument|Actor} target The token or actor to populate.
      * @param {object} [options] Options for this run.
      * @param {boolean} [options.force=false] Ignore the opt-in flag and the completed marker.
+     * @param {boolean} [options.removeExistingActorItems=false] Clear the actor's existing items before adding the rolled ones. Requires a token target.
      * @returns {Promise<{items: ItemData[], skipped: boolean, reason?: string}>} The items added and why the run was skipped.
      */
     static async autoPopulateItemPile(target, options = {}) {
@@ -520,16 +521,13 @@ export default class ItemPilesHelpers {
         if (!actor || !ItemPilesHelpers.isValidItemPile(actor)) {
             return { items: [], skipped: true, reason: "not-an-item-pile" };
         }
-        if (
-            !options.force &&
-            targetDocument.getFlag(CONSTANTS.MODULE_ID, ItemPilesHelpers.AUTO_POPULATE_FLAGS.COMPLETED_AT)
-        ) {
-            return { items: [], skipped: true, reason: "already-populated" };
-        }
-        const enabled = targetDocument.getFlag(CONSTANTS.MODULE_ID, ItemPilesHelpers.AUTO_POPULATE_FLAGS.ENABLED);
-        const setting = game.settings.get(CONSTANTS.MODULE_ID, CONSTANTS.AUTO_POPULATE_ITEM_PILES);
-        if (!options.force && enabled !== true && (enabled === false || !setting)) {
-            return { items: [], skipped: true, reason: "disabled" };
+        const decision = ItemPilesHelpers._shouldAutoPopulate(
+            targetDocument,
+            CONSTANTS.AUTO_POPULATE_ITEM_PILES,
+            options,
+        );
+        if (!decision.run) {
+            return { items: [], skipped: true, reason: decision.reason };
         }
         const pileData = actor.getFlag("item-piles", "data") ?? {};
         const tables = Array.isArray(pileData.tablesForPopulate)
@@ -545,13 +543,118 @@ export default class ItemPilesHelpers {
             items.push(...(await ItemPilesHelpers._rollPopulationTable(tableData)));
         }
         if (items.length) {
-            await ItemPilesHelpers.addItems(actor, items);
+            await ItemPilesHelpers.addItems(options.removeExistingActorItems ? targetDocument : actor, items, {
+                removeExistingActorItems: !!options.removeExistingActorItems,
+            });
         }
         await targetDocument.update({
             [`flags.${CONSTANTS.MODULE_ID}.${ItemPilesHelpers.AUTO_POPULATE_FLAGS.ENABLED}`]: true,
             [`flags.${CONSTANTS.MODULE_ID}.${ItemPilesHelpers.AUTO_POPULATE_FLAGS.COMPLETED_AT}`]: new Date().toISOString(),
         });
         return { items, skipped: false };
+    }
+
+    /**
+     * Check the token opt-in flag and the completed marker for an auto-populate run.
+     *
+     * @param {TokenDocument|Actor} targetDocument The document that stores the flags.
+     * @param {string} settingKey The world setting used when the token has no flag.
+     * @param {{force?: boolean}} [options] Options for this run.
+     * @returns {{run: boolean, reason?: string}} Whether the run should continue.
+     */
+    static _shouldAutoPopulate(targetDocument, settingKey, options = {}) {
+        if (
+            !options.force &&
+            targetDocument.getFlag(CONSTANTS.MODULE_ID, ItemPilesHelpers.AUTO_POPULATE_FLAGS.COMPLETED_AT)
+        ) {
+            return { run: false, reason: "already-populated" };
+        }
+        const enabled = targetDocument.getFlag(CONSTANTS.MODULE_ID, ItemPilesHelpers.AUTO_POPULATE_FLAGS.ENABLED);
+        const setting = game.settings.get(CONSTANTS.MODULE_ID, settingKey);
+        if (!options.force && enabled !== true && (enabled === false || !setting)) {
+            return { run: false, reason: "disabled" };
+        }
+        return { run: true };
+    }
+
+    /**
+     * Populate a standard actor from its Better Roll Tables actor list when a token is placed.
+     * Item piles are handled by {@link ItemPilesHelpers.autoPopulateItemPile}.
+     *
+     * The same `better-rolltables.brt-auto-populated` and
+     * `better-rolltables.brt-auto-populated-at` token flags used by the item pile
+     * population control this run.
+     *
+     * @param {Token|TokenDocument|Actor} target The token or actor to populate.
+     * @param {object} [options] Options for this run.
+     * @param {boolean} [options.force=false] Ignore the opt-in flag and the completed marker.
+     * @param {boolean} [options.removeExistingActorItems=false] Clear the actor's existing items before adding the rolled ones. Requires a token target.
+     * @returns {Promise<{items: ItemData[], skipped: boolean, reason?: string}>} The items added and why the run was skipped.
+     */
+    static async autoPopulateActorList(target, options = {}) {
+        const targetDocument = ItemPilesHelpers._getAutoPopulateDocument(target);
+        const actor = targetDocument?.actor ?? targetDocument;
+        if (!actor) {
+            return { items: [], skipped: true, reason: "not-an-actor" };
+        }
+        if (ItemPilesHelpers.isValidItemPile(actor)) {
+            return { items: [], skipped: true, reason: "item-pile" };
+        }
+        const decision = ItemPilesHelpers._shouldAutoPopulate(
+            targetDocument,
+            CONSTANTS.AUTO_POPULATE_ACTOR_LIST,
+            options,
+        );
+        if (!decision.run) {
+            return { items: [], skipped: true, reason: decision.reason };
+        }
+        const api = game.modules.get(CONSTANTS.MODULE_ID).api;
+        const actorList = await api.retrieveActorList(actor, {});
+        const tables = actorList?.rollTableList ?? [];
+        if (!tables.length) {
+            return { items: [], skipped: true, reason: "no-tables" };
+        }
+        const items = [];
+        for (const tableData of tables) {
+            if (!tableData.rollTable) {
+                continue;
+            }
+            items.push(
+                ...(await ItemPilesHelpers.rollTable(tableData.rollTable, {
+                    timesToRoll: tableData.options?.rollsAmount ?? "1",
+                    rollAsTableType: tableData.options?.rollAsTableType,
+                    resetTable: true,
+                })),
+            );
+        }
+        if (items.length) {
+            await ItemPilesHelpers.addItems(options.removeExistingActorItems ? targetDocument : actor, items, {
+                removeExistingActorItems: !!options.removeExistingActorItems,
+            });
+        }
+        await targetDocument.update({
+            [`flags.${CONSTANTS.MODULE_ID}.${ItemPilesHelpers.AUTO_POPULATE_FLAGS.ENABLED}`]: true,
+            [`flags.${CONSTANTS.MODULE_ID}.${ItemPilesHelpers.AUTO_POPULATE_FLAGS.COMPLETED_AT}`]: new Date().toISOString(),
+        });
+        return { items, skipped: false };
+    }
+
+    /**
+     * Populate a token from the source that matches its actor: the Item Piles population
+     * tables for an item pile, otherwise the Better Roll Tables actor list.
+     *
+     * @param {Token|TokenDocument|Actor} target The token or actor to populate.
+     * @param {object} [options] Options for this run.
+     * @param {boolean} [options.force=false] Ignore the opt-in flag and the completed marker.
+     * @param {boolean} [options.removeExistingActorItems=false] Clear the actor's existing items before adding the rolled ones. Requires a token target.
+     * @returns {Promise<{items: ItemData[], skipped: boolean, reason?: string}>} The items added and why the run was skipped.
+     */
+    static async autoPopulateToken(target, options = {}) {
+        const itemPileResult = await ItemPilesHelpers.autoPopulateItemPile(target, options);
+        if (itemPileResult.reason !== "not-an-item-pile") {
+            return itemPileResult;
+        }
+        return await ItemPilesHelpers.autoPopulateActorList(target, options);
     }
 
     /**

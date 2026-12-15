@@ -56,6 +56,10 @@
         "Title": "Rellenar automáticamente los montones de objetos al colocarlos",
         "Description": "Cuando un GM coloca un token cuyos datos de Item Piles tienen tablas de población, se tiran y los resultados se añaden al montón. Establece el flag del token better-rolltables.brt-auto-populated en true o false para incluir o excluir ese token; un flag ausente sigue esta configuración. Una ejecución completada se registra en better-rolltables.brt-auto-populated-at."
       },
+      "AutoPopulateActorList": {
+        "Title": "Rellenar automáticamente las listas de actores al colocarlos",
+        "Description": "Cuando un GM coloca un token cuyo actor no es un montón de Item Piles y tiene una lista de actores de Better Roll Tables, se tiran las tablas de la lista y los resultados se añaden al actor. Establece el flag del token better-rolltables.brt-auto-populated en true o false para incluir o excluir ese token; un flag ausente sigue esta configuración. Una ejecución completada se registra en better-rolltables.brt-auto-populated-at."
+      },
       "IssueTracker": "Informar de un problema en GitHub",
       "Module": {
         "AdvancedSettings": {
