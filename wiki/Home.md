@@ -9,6 +9,8 @@ Choose a sheet based on what you want the players to receive. The examples below
 | [Harvest](#harvest-tables) | Compare a Nature check to a DC and draw a material. |
 | [Story](#story-tables) | Draw a journal page and turn its dice and variables into a scene for chat. |
 
+For one page per feature, with screenshots and the optional module behaviour, see the [feature index](./features/README.md).
+
 ## Choose a sheet
 
 1. As GM, enable **Better Roll Tables**, **Item Piles** and its required dependencies in the world’s **Manage Modules** window.

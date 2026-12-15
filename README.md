@@ -16,27 +16,48 @@
 
 ## Summary
 
-Better Roll Tables extends Foundry VTT's native roll tables with specialized sheets and an enhanced Roll+ workflow for generating encounters, treasure, harvesting rewards and dynamic stories. It gives GMs more control over random results, probabilities, item quantities and chat visibility while supporting automated gameplay and macro integrations. Item Piles is required.
+Better Roll Tables extends Foundry VTT's native roll tables with specialized sheets and an enhanced Roll+ workflow for generating encounters, treasure, harvesting rewards and dynamic stories. It gives GMs more control over random results, probabilities, item quantities and chat visibility while supporting automated gameplay and macro integrations.
 
 For the complete and most up-to-date guide, including installation, configuration, usage and API documentation, see the [official project README on GitHub](https://github.com/p4535992/foundryvtt-better-rolltables/blob/master/README.md).
 
+## Optional module integrations and compatibility
+
+> [!IMPORTANT]
+> **Item Piles is required.** Better Roll Tables declares `item-piles` as a required module, so Foundry does not start the world without it. Item Piles adds the items and currencies drawn by Loot and Harvest tables to actors and item piles. With Item Piles 3.3.4, enable [libWrapper](https://github.com/ruipin/fvtt-lib-wrapper) and [socketlib](https://github.com/foundryvtt/socketlib) as well.
+>
+> **Dice So Nice! is optional.** Roll+ chat cards show the evaluated formulas without it. With Dice So Nice, enable **Enable 3D dice on Roll Tables** in its settings and **Display Roll Formula to Chat** on the table; Roll+ then animates the table dice, the nested table dice and the item quantity dice in the same chat message.
+>
+> The other modules are optional. Each row lists what changes when the module is active and what remains available when it is inactive.
+>
+> | Module | When active | When inactive |
+> | --- | --- | --- |
+> | [Dice So Nice!](https://gitlab.com/riccisi/foundryvtt-dice-so-nice) | Roll+ draws animate the table dice, the nested table dice and the item quantity dice. | Chat cards still show the evaluated formulas. |
+> | [Better Harvesting and Looting (Harvester)](https://github.com/OhhLoz/Harvester) | Harvester finds a Harvest table by its **Source Reference**. | Harvest tables still work when you roll the check and click **Roll+** yourself. |
+> | [Beaver’s Crafting](https://github.com/AngryBeaver/beavers-crafting) | A recipe check selects an item reward from the table. | The integration setting has no effect. |
+> | [Mastercrafted](https://foundryvtt.com/packages/mastercrafted) | A recipe check selects an item reward from the table. | The integration setting has no effect. |
+> | [Hexplorer](https://foundryvtt.com/packages/hexplorer) | **Use Roll+ for table draws** defaults to on, so exploration events use Roll+ chat visibility. | Standard table draws are used. |
+> | [Monk’s Active Tile Triggers](https://github.com/ironmonk108/monks-active-tiles) | **Use Roll+ for table draws** defaults to on, so the **Roll Table** tile action receives the processed results. | The tile action uses the native draw. |
+> | [Quick Insert](https://gitlab.com/fvtt-modules-lab/quick-insert) | Replacing a compendium result updates the item link in chat. | Chat keeps the original link. |
+
 ## Features
 
-- **Better tables:** Generate encounters and other random results using dice formulas, percentage ranges, nested tables and rollable quantities.
-- **Loot tables:** Generate treasure, linked items and random currencies, with Item Piles integration for distributing rewards to actors and item piles.
-- **Harvest tables:** Resolve skill checks against difficulty classes to determine whether characters obtain harvesting materials.
-- **Story tables:** Generate dynamic narratives from journal pages using dice, variables and separate GM-only passages.
-- **Enhanced Roll+ workflow:** Browse results without consuming them, roll from specialized sheets or the optional directory context menu, and optionally route native table draws through Roll+.
-- **Player access and draw management:** Support Observer-level player draws, replacement and non-replacement workflows, and GM or owner-assisted result consumption.
-- **Crafting rewards:** Select item rewards based on crafting check totals through optional Beaver's Crafting and Mastercrafted integrations.
-- **Chat and dice integration:** Control result visibility and display table, nested-table and quantity dice through Dice So Nice.
-- **Gameplay integrations:** Support Harvester, Hexplorer, Monk's Active Tile Triggers and Quick Insert integration workflows.
-- **Ready-to-use compendiums:** Includes four compendiums, with example story generators and harvesting content.
-- **Macro and socket API:** Automate draws and gameplay workflows using the public JavaScript API and native Foundry user queries.
-
-## How to use it and Documentation
-
-For the complete and most up-to-date guide, see the [official README on GitHub](https://github.com/p4535992/foundryvtt-better-rolltables/blob/master/README.md).
+- [Better tables: dice formulas, percentage ranges, nested tables and inline rolls](wiki/features/better-tables.md)
+- [Percentage ranges for Roll+](wiki/features/percentage-ranges.md)
+- [Loot tables with linked items, quantities and currencies](wiki/features/loot-tables.md)
+- [Harvest tables with skill checks, a table DC and dynamic DC](wiki/features/harvest-tables.md)
+- [Story tables from journal pages, definitions and GM-only passages](wiki/features/story-tables.md)
+- [Item filters that hide results before the Item Piles population](wiki/features/item-filters.md)
+- [Populate Item Piles merchants, loot piles and vaults from a table](wiki/features/item-piles-population.md)
+- [Roll+ workflow, Jump to result and Reset Results](wiki/features/roll-plus.md)
+- [Roll+ from the Rollable Tables directory context menu](wiki/features/rolltable-context-menu.md)
+- [Player draws with Observer permission and GM-assisted results](wiki/features/player-draws.md)
+- [Crafting rewards with Beaver’s Crafting and Mastercrafted](wiki/features/crafting-rewards.md)
+- [Dice So Nice! formulas and 3D dice](wiki/features/dice-so-nice.md)
+- [Compendium tools: build a table from a compendium](wiki/features/compendium-tools.md)
+- [Actor table lists](wiki/features/actor-list.md)
+- [Harvester, Hexplorer, Monk’s Active Tile Triggers and Quick Insert](wiki/features/module-integrations.md)
+- [Bundled compendiums](wiki/features/compendiums.md)
+- [Macro and module API](wiki/api/api.md)
 
 ## API
 
@@ -55,45 +76,6 @@ To report a bug or request a feature, visit the project’s [GitHub Issues page]
 3. Ensure **Item Piles** and its required dependencies are installed and enabled. In **Configure Settings → Better Roll Tables**, review the available Roll+ options and optional integrations. Reload the world after changing settings that require it. Open **Rollable Tables**, create or open a table, and use **Configure Sheet** to select a Better, Loot, Harvest or Story sheet. See the [illustrated user guide](wiki/Home.md#choose-a-sheet) for detailed instructions.
 
 The installer uses the latest published release.
-
-## Using the module
-
-Start with the [illustrated guide](wiki/Home.md#choose-a-sheet) to choose a sheet for your first table. Each walkthrough shows the controls in Foundry and gives you an example to try.
-
-| I want to…                                         | Walkthrough                                                       |
-| -------------------------------------------------- | ----------------------------------------------------------------- |
-| Find an encounter, draw a result or set its chance | [Better tables and percentage ranges](wiki/Home.md#better-tables) |
-| Draw linked items or coins                         | [Loot tables](wiki/Home.md#loot-tables)                           |
-| Use a skill check to harvest materials             | [Harvest tables](wiki/Home.md#harvest-tables)                     |
-| Generate a scene or NPC from a journal             | [Story tables](wiki/Home.md#story-tables)                         |
-| Pick a recipe reward using a crafting check        | [Optional crafting integrations](wiki/Home.md#crafting-rewards)   |
-
-For macros and module integrations, see the [gameplay API](wiki/api/api.md).
-
-### Player draws and Roll+
-
-Players with Observer permission can use **Roll+** on a BRT sheet. Enable **Roll from rolltable contextmenu** in the module settings to also show it in the table directory. Tables with replacement work with the player alone. For a world table without replacement, a connected GM or table owner records the draw. If neither is connected, Roll+ tells the player it is drawing without consuming the result.
-
-When Hexplorer or Monk’s Active Tile Triggers is active, **Use Roll+ for table draws** defaults to on. This world setting applies to standard table draws by all modules and macros. A GM can change it and reload the world. Hexplorer's exploration events then use Roll+ chat visibility, including GM-only hidden results. Monk's Active Tile Triggers receives the processed results and its **Chat Message** option controls whether it posts its own card.
-
-### Dice So Nice
-
-To see the dice from a Roll+ draw, enable **Enable 3D dice on Roll Tables** in Dice So Nice and enable **Display Roll Formula to Chat** on the table. Roll+ sends the original table dice, visible nested table dice and item quantity dice in the same chat message. For macros that call `table.draw()` or `table.drawMany()`, also enable **Use Roll+ for table draws** and reload the world.
-
-## Module integrations
-
-Item Piles is required. If you use Item Piles 3.3.4, enable socketlib and libWrapper as well. Enable the other integrations as needed.
-
-| Module                                                                           | How it works with Better Roll Tables                                                                                                                                                                        |
-| -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Item Piles](https://github.com/fantasycalendar/FoundryVTT-ItemPiles)            | Adds items and currencies from Loot and Harvest tables to actors and item piles.                                                                                                                            |
-| [Better Harvesting and Looting (Harvester)](https://github.com/OhhLoz/Harvester) | Matches a creature to a Harvest table by its **Source Reference**. Set it to the creature’s name and keep the table in the world or the **BRT - Harvest Tables (Harvester Module Integration)** compendium. |
-| [Dice So Nice!](https://gitlab.com/riccisi/foundryvtt-dice-so-nice)              | Animates the dice used for Roll+ draws, nested tables and item quantities. See [Dice So Nice settings](#dice-so-nice).                                                                                      |
-| [Beaver’s Crafting](https://github.com/AngryBeaver/beavers-crafting)             | In D&D 5e, a skill, ability or tool check can select item rewards from a BRT table. Add the table as a recipe output. See [crafting setup](wiki/Home.md#crafting-rewards).                                  |
-| [Mastercrafted](https://foundryvtt.com/packages/mastercrafted)                   | Drag a BRT table into a recipe’s product slot to select the reward using a crafting check. See [crafting setup](wiki/Home.md#crafting-rewards).                                                             |
-| [Hexplorer](https://foundryvtt.com/packages/hexplorer)                           | With **Use Roll+ for table draws** enabled (the default with Hexplorer), exploration events respect the table’s chat visibility, including GM-only results.                                                 |
-| [Monk’s Active Tile Triggers](https://github.com/ironmonk108/monks-active-tiles) | With **Use Roll+ for table draws** enabled (the default with Monk’s), the **Roll Table** tile action receives the results, and **Add Chat Message** controls whether it posts them.                         |
-| [Quick Insert](https://gitlab.com/fvtt-modules-lab/quick-insert)                 | When a compendium result is replaced, BRT updates the item link in chat. This behavior was tested on the BRT side only.                                                                                     |
 
 ## License
 
