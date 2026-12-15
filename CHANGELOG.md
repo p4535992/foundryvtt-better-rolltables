@@ -2,9 +2,18 @@
 
 ## [Unreleased]
 
+### Added
+
+- The Better, Loot, Harvest and Story sheets have a **Configure item filters** button in the Summary tab. The dialog edits the item property conditions saved in the `brt-item-filters` flag of the table, so a merchant populated from that table keeps only the matching items without a macro. The rows are edited as property path, operator and value, with an **On** toggle that applies the row and a **Not** toggle that hides the items matching the condition instead of the ones that do not. A path can point to a result flag (e.g. `flags.better-rolltables.brt-skill-value`) or to an item property (e.g. `system.rarity`, stored as the `system.rarities` array on dnd5e 6.x). A list button next to the path opens a picker with the result flags and the item properties of the table, each with a sample value, so the path does not have to be typed from memory and the table is not rolled; an array also lists its first entry with the index (`system.rarities[0]`). The dialog shows the resulting rule (`A AND NOT B`) and warns when two active rows exclude each other. The filters apply to the Item Piles population, not to the Roll+ chat card.
+- `retrieveItemsDataFromRollTableResult` and `retrieveItemsDataFromRollTableResultSpecialHarvester` accept an `itemFilters` option. Each filter reads any property path and compares it with a value (`eq`, `neq`, `lt`, `lte`, `gt`, `gte`, `in`, `nin`, `includes`, `exists`), so a table can populate an Item Piles merchant with the items a roll allows without a system-specific feature. Values are compared by type: `true`/`false` are booleans, numeric text is a number and text ignores case. The filter runs before the conversion: a rejected draw is drawn again (up to 20 extra draws), so the table still returns the requested number of results instead of a filtered subset. A path is read on the drawn result first and on the resolved item as a fallback, and `scope: "result"` or `scope: "item"` skips the fallback. An unknown operator or an incomplete row keeps the result, and a row can be stored with `enabled: false` or inverted with `negate: true`. A path reads an array entry in bracket notation (`system.rarities[0].type`, `system["rarities"][0]`) and `includes` accepts a comma separated list, matching when an array contains any of the entries or a text contains any of them; every entry is trimmed. When the option is omitted, the `brt-item-filters` flag of the table is used.
+
 ### Changed
 
 - The release workflow checks the dated changelog entry before installing dependencies and explains how to fix invalid or missing notes in the run summary.
+
+### Fixed
+
+- The compendium predicate examples use the current dnd5e property paths (`system.rarity` and `system.type.value`), so copying them no longer produces an empty table.
 
 ## [14.0.0] - 2026-12-03
 

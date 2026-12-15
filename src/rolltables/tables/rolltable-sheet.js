@@ -1,6 +1,8 @@
+import { ItemFiltersDialog } from "../apps/item-filters/item-filters-dialog.js";
 import { CONSTANTS } from "../constants/constants.js";
 import Logger from "../lib/Logger.js";
 import { addCraftingControl } from "../crafting/tables.js";
+import { addItemFiltersControl } from "./item-filters-control.js";
 import { addPercentageControls } from "./percentage-controls.js";
 import { addJournalPageResult, addResultNavigator, scrollPastResults, syncRollButton } from "./sheet-actions.js";
 
@@ -12,6 +14,10 @@ export class BetterRollTableSheet extends foundry.applications.sheets.RollTableS
             /** Draw from the current sheet using its Roll+ rules. */
             brtRollPlus(event, button) {
                 return this._onBetterRollTablesRoll(event, button);
+            },
+            /** Edit the item filters applied when this table populates an Item Piles pile. */
+            brtItemFilters() {
+                return ItemFiltersDialog.open(this.document, this);
             },
         },
     };
@@ -44,7 +50,11 @@ export class BetterRollTableSheet extends foundry.applications.sheets.RollTableS
     async _renderHTML(context, options) {
         const parts = await super._renderHTML(context, options);
         // Include the controls before Foundry restores the focused field and the results scroll position.
-        if (parts.summary) addCraftingControl(parts.summary, this.document);
+        if (parts.summary) {
+            addCraftingControl(parts.summary, this.document);
+        }
+        // A table with results opens in view mode, where Foundry renders the single `sheet` part.
+        addItemFiltersControl(parts.summary ?? parts.sheet, this);
         if (parts.results) addPercentageControls(parts.results, this.document);
         const resultsPart = parts.results ?? parts.sheet;
         if (resultsPart) addResultNavigator(resultsPart.querySelector("table[data-results]"));

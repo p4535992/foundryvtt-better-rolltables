@@ -1,0 +1,126 @@
+<div class="brt-item-filters-form">
+    <p class="hint">{{ labels.hint }}</p>
+
+    <table class="brt-item-filters-rows">
+        <thead>
+            <tr>
+                <th scope="col">{{ labels.path }}</th>
+                <th scope="col">{{ labels.operator }}</th>
+                <th scope="col">{{ labels.value }}</th>
+                <th scope="col" class="brt-item-filters-toggle">{{ labels.enabled }}</th>
+                <th scope="col" class="brt-item-filters-toggle">{{ labels.negate }}</th>
+                <th scope="col"></th>
+            </tr>
+        </thead>
+        <tbody>
+            {{#each filters as |filter index|}}
+            <tr data-filter-index="{{ index }}">
+                <td>
+                    <div class="brt-item-filters-path-field">
+                        <input
+                            type="text"
+                            data-field="path"
+                            name="filters.{{ index }}.path"
+                            value="{{ filter.path }}"
+                            placeholder="{{@root.labels.pathPlaceholder}}"
+                            aria-label="{{@root.labels.path}}"
+                        />
+                        <button
+                            type="button"
+                            data-action="browseProperties"
+                            data-index="{{ index }}"
+                            data-tooltip="{{@root.labels.browse}}"
+                            aria-label="{{@root.labels.browse}}"
+                        >
+                            <i class="fa-solid fa-list" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </td>
+                <td>
+                    <select
+                        data-field="operator"
+                        name="filters.{{ index }}.operator"
+                        aria-label="{{@root.labels.operator}}"
+                    >
+                        {{selectOptions @root.operators selected=filter.operator}}
+                    </select>
+                </td>
+                <td>
+                    <input
+                        type="text"
+                        data-field="value"
+                        name="filters.{{ index }}.value"
+                        value="{{ filter.value }}"
+                        placeholder="{{@root.labels.valuePlaceholder}}"
+                        aria-label="{{@root.labels.value}}"
+                    />
+                </td>
+                <td class="brt-item-filters-toggle">
+                    <input
+                        type="checkbox"
+                        data-field="enabled"
+                        name="filters.{{ index }}.enabled"
+                        value="true"
+                        data-tooltip="{{@root.labels.enabledHint}}"
+                        aria-label="{{@root.labels.enabled}}"
+                        {{checked
+                        filter.enabled}}
+                    />
+                </td>
+                <td class="brt-item-filters-toggle">
+                    <input
+                        type="checkbox"
+                        data-field="negate"
+                        name="filters.{{ index }}.negate"
+                        value="true"
+                        data-tooltip="{{@root.labels.negateHint}}"
+                        aria-label="{{@root.labels.negate}}"
+                        {{checked
+                        filter.negate}}
+                    />
+                </td>
+                <td>
+                    <button
+                        type="button"
+                        data-action="removeFilter"
+                        data-index="{{ index }}"
+                        data-tooltip="{{@root.labels.remove}}"
+                        aria-label="{{@root.labels.remove}}"
+                    >
+                        <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                    </button>
+                </td>
+            </tr>
+            {{/each}}
+        </tbody>
+    </table>
+
+    <ul class="brt-item-filters-legend">
+        <li>{{ labels.enabledHint }}</li>
+        <li>{{ labels.negateHint }}</li>
+        <li>{{ labels.typedHint }}</li>
+        <li>{{ labels.resultHint }}</li>
+    </ul>
+
+    <p class="brt-item-filters-summary">
+        <strong>{{ labels.summaryLabel }}</strong>
+        <span class="brt-item-filters-summary-text">{{ summary.text }}</span>
+    </p>
+    <p class="brt-item-filters-summary-warning {{ summary.warningClass }}">
+        <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+        {{ labels.summaryContradiction }}
+    </p>
+
+    <button type="button" data-action="addFilter">
+        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+        {{ labels.add }}
+    </button>
+
+    <footer class="form-footer">
+        <button type="submit">
+            <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+            {{ labels.save }}
+        </button>
+        <button type="button" data-action="cancel">{{ labels.cancel }}</button>
+    </footer>
+</div>

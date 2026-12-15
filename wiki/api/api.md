@@ -220,8 +220,11 @@ game.modules.get("better-rolltables").api.createTableFromCompendium(
 * this function **has to return the weight** as an integer to use in the table. (0 will not include the item)
 */
 function predicate(entity) {
-    if(entity.type != "consumable") return 0;
-    if(entity.data.data.consumableType != "potion") return 0;
+    if (entity.type !== "consumable") return 0;
+    // dnd5e 5.x: the consumable kind is system.type.value ("potion", "scroll", ...).
+    // Older dnd5e releases used system.consumableType.
+    const consumableType = entity.system?.type?.value ?? entity.system?.consumableType;
+    if (consumableType !== "potion") return 0;
     return 1;
 }
 ```
@@ -238,23 +241,12 @@ game.modules.get("better-rolltables").api.createTableFromCompendium("RarityWeigh
     { weightPredicate: rarityFilter }
 );
 
-function rarityFilter(entity) {
-    if(entity.type != "loot") return 0;
+// dnd5e 5.x: the rarity is a single string in system.rarity ("common", "uncommon", ...).
+const RARITY_WEIGHTS = { common: 16, uncommon: 8, rare: 4, veryRare: 2, legendary: 1 };
 
-    switch (entity.data.data.rarity) {
-        case "common":
-            return 16;
-        case "uncommon":
-            return 8;
-        case "rare":
-            return 4;
-        case "veryRare":
-            return 2;
-        case "legendary":
-            return 1;
-        default:
-            return 0;
-    }
+function rarityFilter(entity) {
+    if (entity.type !== "loot") return 0;
+    return RARITY_WEIGHTS[entity.system?.rarity] ?? 0;
 }
 ```
 
@@ -408,6 +400,149 @@ game.modules.get("better-rolltables").api.generateLoot(table);
 })()
 
 ```
+
+---
+
+### Populate an Item Piles merchant from a table, filtered by item property
+
+`game.modules.get("better-rolltables").api.retrieveItemsDataFromRollTableResult({ table, options })` ⇒ `Promise<ItemData[]>`
+
+Resolve a table into item data and keep only the results matching the merchant rules. The filter is
+declarative and system agnostic: `path` is any property path of the drawn result or of the resolved
+item data, so the same option works for a result flag, rarity (Fallout 2d20, dnd5e), level, price,
+item type or a custom flag. A rejected draw is drawn again, so the table still returns the requested
+number of results: rolling five results with a filter returns five matching results, not a filtered
+subset of five.
+
+| Param                    | Type                                                        | Default    | Description                                                                              |
+|--------------------------|-------------------------------------------------------------|------------|------------------------------------------------------------------------------------------|
+| table                    | `RollTable/string`                                          |            | The table to draw from                                                                   |
+| [options]                | `RollOptions`                                               |            | Draw options, including `itemFilters`                                                    |
+| [options.itemFilters]    | `Array<{path, operator, value, enabled, negate, scope}>`    | table flag | Filters combined with AND. A result is kept only when it satisfies every filter          |
+
+Operators: `eq` (default), `neq`, `lt`, `lte`, `gt`, `gte`, `in`, `nin`, `includes`, `exists`.
+Values are compared by type: `true`/`false` are booleans, numeric text is a number and everything
+else is text compared without case, so a value typed in a text field (`"3"`, `"true"`, `"Rare"`)
+matches the property it describes. The ordering operators need two numbers: a property that is not
+numeric does not satisfy them and the item is hidden. An unknown operator keeps the item, so a typo
+never empties the table. A row without a property or without a value is ignored, and a condition on
+a property the item does not have hides the item, because the condition is not satisfied.
+
+Each row has two toggles:
+
+| Field     | Default | Description                                                                   |
+|-----------|---------|-------------------------------------------------------------------------------|
+| `enabled` | `true`  | When `false` the row stays on the table but does not filter                   |
+| `negate`  | `false` | When `true` the row hides the items that satisfy the condition                |
+
+Rows combine with AND and `negate` applies to its own row, so a positive row and a negated row
+read `A AND NOT B`; use `in`/`nin` when a single row must accept several values. The value of `in`,
+`nin` and `includes` is a comma separated list: every entry is trimmed, so `common, rare` is two
+values and not one literal. The dialog shows the resulting rule under the rows and warns when two
+active rows exclude each other (same property, operator and value, one negated and one not), because
+no item can satisfy both.
+
+A path is read on the drawn result first and, when the result does not have it, on the item resolved
+from that result. A result flag such as `flags.better-rolltables.brt-skill-value` is therefore read
+on the result, while `system.rarities` is read on the item. Set `scope` to `"result"` or `"item"` to
+skip the fallback when the same path exists in both places.
+
+An array entry is written in bracket notation, because the path is a plain string:
+`system.rarities[0].type` and `system["rarities"][0]["type"]` read the first rarity, and the dot form
+`system.rarities.0.type` is accepted too. On an array property `includes` matches when the array
+contains any of the listed entries (`system.rarities` contains `common, rare`), while on a text
+property it matches when the text contains any of them.
+
+The exact path depends on the system: dnd5e 6.x stores the rarity as an array in `system.rarities`,
+while older versions use the `system.rarity` string. The picker lists the paths of the installed
+system, so choose the row from there instead of typing it from memory.
+
+The filter runs before the conversion: the rejected draws are drawn again (up to 20 extra draws), so
+the caller receives the requested number of matching results. When the table cannot satisfy the
+request, the matching results found so far are returned.
+`retrieveItemsDataFromRollTableResultSpecialHarvester` accepts the same option.
+
+**From the table sheet**: open the table with a BRT sheet (Better, Loot, Harvest or Story) and use
+**Configure item filters** in the Summary tab. The dialog saves the rows on the table, so every
+macro and module that populates an Item Piles pile from that table uses them without extra options.
+The **On** column applies the row and the **Not** column inverts it. A row can read a result flag
+(`flags.better-rolltables.brt-skill-value`) or an item property (`system.rarities`); the results that
+do not match are drawn again, so the table still returns the requested number of results. The list
+button next to the property path opens a picker with the paths of the saved results (`text`, `img`,
+`flags.*`) and of the first item they resolve to (`system.*`), each with a sample value; an array also
+lists its first entry with the index (`system.rarities[0]`, `system.rarities[0].type`). The table is
+not rolled. The rows are stored in the `brt-item-filters` flag:
+
+```js
+table.getFlag("better-rolltables", "brt-item-filters");
+// [{ path: "system.rarities[0].type", operator: "eq", value: "rare", enabled: true, negate: false }]
+```
+
+`options.itemFilters` wins over the flag when both are present, and a row saved by the dialog can
+be switched off instead of deleted. Saving an empty dialog removes the flag. The filters apply to
+the Item Piles population, not to the Roll+ chat card.
+
+**Example**: merchant inventory with a maximum rarity.
+
+```js
+const api = game.modules.get("better-rolltables").api;
+const merchant = game.actors.getName("Merchant | Weapons");
+const maxRarity = 3; // value rolled by the player
+
+const items = await api.retrieveItemsDataFromRollTableResult({
+    table: game.tables.getName("Shop | Weapons"),
+    options: {
+        rollMode: "gmroll",
+        itemFilters: [{ path: "system.rarity", operator: "lte", value: maxRarity }],
+    },
+});
+
+await game.itempiles.API.addItems(merchant, items, { removeExistingActorItems: true });
+```
+
+When the property is an array, use `includes`:
+
+```js
+itemFilters: [{ path: "system.properties", operator: "includes", value: "mgc" }]
+```
+
+**Filter on a result flag**: a BRT harvest row stores the skill value in
+`flags.better-rolltables.brt-skill-value`, so this table keeps only the results rolled with a skill
+value of 15 or less - and still returns the requested number of results, because the rejected draws
+are drawn again.
+
+```js
+itemFilters: [{ path: "flags.better-rolltables.brt-skill-value", operator: "lte", value: 15 }]
+```
+
+**Hide what matches**: `negate` inverts a row, so this table keeps every item that is not a
+consumable.
+
+```js
+itemFilters: [{ path: "system.type.value", value: "consumable", negate: true }]
+```
+
+**Keep a row without using it**: `enabled: false` stores the condition on the table but skips it,
+so a merchant can switch a rule off without retyping it.
+
+```js
+itemFilters: [{ path: "system.rarity", operator: "lte", value: 3, enabled: false }]
+```
+
+**Example**: the same result without the `itemFilters` option, filtering in the macro.
+
+```js
+const items = await api.retrieveItemsDataFromRollTableResult({
+    table: game.tables.getName("Shop | Weapons"),
+    options: { rollMode: "gmroll" },
+});
+const allowed = items.filter((item) => Number(item.system?.rarity ?? 0) <= maxRarity);
+await game.itempiles.API.addItems(merchant, allowed, { removeExistingActorItems: true });
+```
+
+Item Piles also has its own per-item **Hidden** and **Not for sale** flags and a merchant
+**Hide New Items** setting. Use `itemFilters` to decide which items the table produces, and the
+Item Piles flags when the item must stay in the pile but not be visible to the players.
 
 ---
 

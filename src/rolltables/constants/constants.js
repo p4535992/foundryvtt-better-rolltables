@@ -22,6 +22,7 @@ export const CONSTANTS = {
         GENERIC_DISTINCT_RESULT_KEEP_ROLLING: "brt-distinct-result-keep-rolling",
         GENERIC_USE_PERCENTAGE: "brt-use-percentage",
         GENERIC_SOURCE_VALUE_KEY: "brt-source-value",
+        GENERIC_ITEM_FILTERS_KEY: "brt-item-filters",
 
         GENERIC_RESULT_UUID: "brt-result-uuid",
         GENERIC_RESULT_CUSTOM_NAME: "brt-result-custom-name",

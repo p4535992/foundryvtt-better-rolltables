@@ -46,7 +46,13 @@ Object.assign(globalThis, {
   TextEditor: { decodeHTML: (text) => text, enrichHTML: async (text) => text },
   Hooks: { call: () => true },
   foundry: {
-    applications: { sheets: { RollTableSheet: class {} } },
+    applications: {
+      api: {
+        ApplicationV2: class {},
+        HandlebarsApplicationMixin: (Base) => class extends Base {},
+      },
+      sheets: { RollTableSheet: class {} },
+    },
     utils: {
       getProperty,
       setProperty,
@@ -66,6 +72,9 @@ const { default: ItemPiles } = await import(
 );
 const { BRTBetterHelpers } = await import(
   new URL("../src/rolltables/tables/better/brt-helper.js", import.meta.url).href
+);
+const { describeItemFilters, filterItemsData, itemFilterMatches, itemFilterMatchesResult } = await import(
+  new URL("../src/rolltables/lib/lib.js", import.meta.url).href
 );
 const { StoryBuilder } = await import(new URL("../src/rolltables/tables/story/story-builder.js", import.meta.url).href);
 const { addJournalPageResult, rollFromSheet, scrollPastResults, syncRollButton } = await import(
@@ -1370,4 +1379,335 @@ test("registered Item Piles currencies come from each primary and secondary reco
 test("an exhausted table has no available range and does not roll", async () => {
   const range = await BRTBetterHelpers.retrieveAvailableRange({ results: [{ drawn: true, range: [1, 4] }] });
   assert.deepEqual(range, [null, null]);
+});
+
+test("item filters read any system property and never hide items on an unknown operator", () => {
+  const items = [
+    { name: "Common blade", system: { rarity: "common", price: { value: 10 } }, flags: { custom: { tier: 1 } } },
+    { name: "Rare blade", system: { rarity: "rare", price: { value: 500 }, properties: ["mgc"] } },
+    { name: "Legendary blade", system: { rarity: "legendary", price: { value: 5000 } } },
+  ];
+  const names = (filters) => filterItemsData(items, filters).map((item) => item.name);
+  assert.deepEqual(names([{ path: "system.rarity", value: "rare" }]), ["Rare blade"]);
+  // A text field sends strings, so a numeric property must still match.
+  assert.deepEqual(names([{ path: "system.price.value", operator: "lte", value: "500" }]), [
+    "Common blade",
+    "Rare blade",
+  ]);
+  assert.deepEqual(names([{ path: "system.rarity", operator: "in", value: "common,rare" }]), [
+    "Common blade",
+    "Rare blade",
+  ]);
+  assert.deepEqual(names([{ path: "system.properties", operator: "includes", value: "mgc" }]), ["Rare blade"]);
+  assert.deepEqual(names([{ path: "flags.custom.tier", operator: "exists" }]), ["Common blade"]);
+  // Filters combine with AND.
+  assert.deepEqual(
+    names([
+      { path: "system.price.value", operator: "gte", value: 500 },
+      { path: "system.rarity", operator: "neq", value: "legendary" },
+    ]),
+    ["Rare blade"],
+  );
+  // A typo must not empty a merchant, and no filters keep the original list.
+  assert.deepEqual(filterItemsData(items, [{ path: "system.rarity", operator: "unknown", value: "x" }]), items);
+  assert.equal(filterItemsData(items, []), items);
+  assert.equal(itemFilterMatches(items[1], { path: "system.rarity", value: "rare" }), true);
+  assert.equal(itemFilterMatches(items[1], { path: "system.rarity", value: "common" }), false);
+});
+
+test("item filters read array indexes and a comma separated includes list", () => {
+  const items = [
+    { name: "Potion", system: { rarities: [{ type: "common" }], properties: ["mgc", "healing"] } },
+    { name: "Wand", system: { rarities: [{ type: "rare" }], properties: ["mgc"] } },
+    { name: "Rock", system: { rarities: [], properties: [] } },
+  ];
+  const names = (filters) => filterItemsData(items, filters).map((item) => item.name);
+  // The path is a plain string: bracket notation reaches the array entry.
+  assert.deepEqual(names([{ path: "system.rarities[0].type", value: "rare" }]), ["Wand"]);
+  assert.deepEqual(names([{ path: "system.rarities.0.type", value: "common" }]), ["Potion"]);
+  assert.deepEqual(names([{ path: 'system["rarities"][0]["type"]', value: "common" }]), ["Potion"]);
+  // includes matches any entry of a comma separated list, on an array and on a text property.
+  assert.deepEqual(names([{ path: "system.properties", operator: "includes", value: "healing, mgc" }]), [
+    "Potion",
+    "Wand",
+  ]);
+  assert.deepEqual(names([{ path: "system.properties", operator: "includes", value: "mgc", negate: true }]), [
+    "Rock",
+  ]);
+  // Every entry is trimmed, so a spaced list is not a literal value.
+  assert.equal(names([{ path: "system.properties", operator: "includes", value: " healing , mgc " }]).length, 2);
+  const text = { system: { description: "Deals fire damage" } };
+  assert.equal(
+    itemFilterMatches(text, { path: "system.description", operator: "includes", value: "cold, fire" }),
+    true,
+  );
+  assert.equal(
+    itemFilterMatches(text, { path: "system.description", operator: "includes", value: "cold, acid" }),
+    false,
+  );
+});
+
+test("item filters compare numbers, booleans and text, and honor the enabled and negate toggles", () => {
+  const items = [
+    { name: "Dagger", system: { rarity: "Common", price: { value: 2 }, level: 0, equipped: false } },
+    { name: "Sword", system: { rarity: "rare", price: { value: 15 }, level: 3, equipped: true } },
+    { name: "Plate", system: { rarity: "RARE", price: { value: "1500" }, level: 10, equipped: true } },
+  ];
+  const names = (filters) => filterItemsData(items, filters).map((item) => item.name);
+
+  // Text ignores case, and numbers typed in a text field compare as numbers.
+  assert.deepEqual(names([{ path: "system.rarity", value: "rare" }]), ["Sword", "Plate"]);
+  assert.deepEqual(names([{ path: "system.price.value", operator: "eq", value: "15" }]), ["Sword"]);
+  assert.deepEqual(names([{ path: "system.price.value", operator: "gt", value: "10" }]), ["Sword", "Plate"]);
+  assert.deepEqual(names([{ path: "system.level", operator: "lte", value: 3 }]), ["Dagger", "Sword"]);
+  // Booleans compare as booleans, not as text.
+  assert.deepEqual(names([{ path: "system.equipped", value: "true" }]), ["Sword", "Plate"]);
+  assert.deepEqual(names([{ path: "system.equipped", value: false }]), ["Dagger"]);
+  // A list tolerates the spaces typed after the commas.
+  assert.deepEqual(names([{ path: "system.rarity", operator: "in", value: "common, rare" }]), [
+    "Dagger",
+    "Sword",
+    "Plate",
+  ]);
+  assert.deepEqual(names([{ path: "system.rarity", operator: "nin", value: "rare" }]), ["Dagger"]);
+
+  // "Not" hides the items that satisfy the condition.
+  assert.deepEqual(names([{ path: "system.rarity", value: "rare", negate: true }]), ["Dagger"]);
+  // A turned off row stays on the table without filtering.
+  assert.equal(filterItemsData(items, [{ path: "system.rarity", value: "rare", enabled: false }]), items);
+  // An incomplete row never empties the merchant.
+  assert.deepEqual(filterItemsData(items, [{ path: "system.rarity", value: "  " }]), items);
+  assert.deepEqual(filterItemsData(items, [{ path: "system.rarity", operator: "in", value: "" }]), items);
+  // A typo in the operator keeps the items even with "Not" enabled.
+  assert.deepEqual(
+    filterItemsData(items, [{ path: "system.rarity", operator: "nope", value: "rare", negate: true }]),
+    items,
+  );
+});
+
+test("mixed positive and negated conditions merge with AND and report contradictions", () => {
+  const items = [
+    { name: "Rare potion", system: { rarity: "rare", type: { value: "consumable" } } },
+    { name: "Rare blade", system: { rarity: "rare", type: { value: "weapon" } } },
+    { name: "Common blade", system: { rarity: "common", type: { value: "weapon" } } },
+    { name: "Legendary potion", system: { rarity: "legendary", type: { value: "consumable" } } },
+  ];
+  const names = (filters) => filterItemsData(items, filters).map((item) => item.name);
+
+  // A AND NOT B: a positive row and a negated row on different properties.
+  assert.deepEqual(
+    names([
+      { path: "system.rarity", value: "rare" },
+      { path: "system.type.value", value: "consumable", negate: true },
+    ]),
+    ["Rare blade"],
+  );
+  // (A OR B) AND NOT C: the list operator stays a single positive term.
+  assert.deepEqual(
+    names([
+      { path: "system.rarity", operator: "in", value: "rare, legendary" },
+      { path: "system.type.value", value: "consumable", negate: true },
+    ]),
+    ["Rare blade"],
+  );
+  // Two rows that exclude each other cannot keep any item.
+  assert.deepEqual(
+    names([
+      { path: "system.rarity", value: "rare" },
+      { path: "system.rarity", value: "RARE", negate: true },
+    ]),
+    [],
+  );
+
+  const merged = describeItemFilters([
+    { path: "system.rarity", value: "rare" },
+    { path: "system.type.value", value: "consumable", negate: true },
+    { path: "system.price.value", value: "10", enabled: false },
+  ]);
+  assert.deepEqual(merged.terms, [
+    { path: "system.rarity", operator: "eq", value: "rare", negate: false },
+    { path: "system.type.value", operator: "eq", value: "consumable", negate: true },
+  ]);
+  assert.equal(merged.contradiction, false);
+  assert.equal(
+    describeItemFilters([
+      { path: "system.rarity", value: "rare" },
+      { path: "system.rarity", value: "RARE", negate: true },
+    ]).contradiction,
+    true,
+  );
+  // A negated row alone is not a contradiction, and no active row has no terms.
+  assert.equal(describeItemFilters([{ path: "system.rarity", value: "rare", negate: true }]).contradiction, false);
+  assert.deepEqual(describeItemFilters([]), { terms: [], contradiction: false });
+});
+
+test("item filters saved on a table flag are normalized and drive the result filtering", async () => {
+  const { itemFiltersFromTable, itemFiltersHint } = await import(
+    new URL("../src/rolltables/tables/item-filters-control.js", import.meta.url).href
+  );
+  const stored = [
+    { path: " system.rarity ", operator: "in", value: " common, rare " },
+    { path: "   ", operator: "eq", value: "dropped" },
+    { path: "system.price.value", value: 10 },
+    { path: "system.rarity", operator: "unknown", value: "x" },
+  ];
+  const table = {
+    getFlag: (scope, key) => (scope === MODULE_ID && key === FLAGS.GENERIC_ITEM_FILTERS_KEY ? stored : undefined),
+  };
+  assert.deepEqual(itemFiltersFromTable(table), [
+    { path: "system.rarity", operator: "in", value: "common, rare", enabled: true, negate: false },
+    { path: "system.price.value", operator: "eq", value: 10, enabled: true, negate: false },
+    { path: "system.rarity", operator: "unknown", value: "x", enabled: true, negate: false },
+  ]);
+  assert.deepEqual(itemFiltersFromTable({ getFlag: () => undefined }), []);
+  assert.deepEqual(itemFiltersFromTable(undefined), []);
+  assert.equal(itemFiltersHint([]), `${MODULE_ID}.ItemFilters.None`);
+  assert.equal(itemFiltersHint([{ path: "system.rarity" }]), `${MODULE_ID}.ItemFilters.Active`);
+  assert.equal(itemFiltersHint([{ path: "system.rarity", enabled: false }]), `${MODULE_ID}.ItemFilters.DisabledOnly`);
+  assert.equal(
+    itemFiltersHint([{ path: "system.rarity" }, { path: "system.price.value", enabled: false }]),
+    `${MODULE_ID}.ItemFilters.ActiveWithDisabled`,
+  );
+
+  const items = [
+    { name: "Common blade", system: { rarity: "common" } },
+    { name: "Rare blade", system: { rarity: "rare" } },
+  ];
+  // A condition on a property the items do not have hides them, and an unknown operator keeps them.
+  assert.deepEqual(filterItemsData(items, itemFiltersFromTable(table)), []);
+  const rarityTable = { getFlag: () => [{ path: "system.rarity", operator: "in", value: "common,rare" }] };
+  assert.deepEqual(
+    filterItemsData(items, itemFiltersFromTable(rarityTable)).map((item) => item.name),
+    ["Common blade", "Rare blade"],
+  );
+});
+
+test("item filters select the drawn results before the conversion and draw again the rejected ones", async (t) => {
+  const game = globalThis.game;
+  const result = { text: "Sword", flags: { [MODULE_ID]: { "brt-skill-value": 12 } } };
+  const itemData = { name: "Sword", system: { rarity: "rare" } };
+
+  // A result flag is read on the result, an item property on the resolved item.
+  assert.equal(
+    itemFilterMatchesResult(result, itemData, {
+      path: `flags.${MODULE_ID}.brt-skill-value`,
+      operator: "lte",
+      value: "15",
+    }),
+    true,
+  );
+  assert.equal(
+    itemFilterMatchesResult(result, itemData, {
+      path: `flags.${MODULE_ID}.brt-skill-value`,
+      operator: "lte",
+      value: "10",
+    }),
+    false,
+  );
+  assert.equal(itemFilterMatchesResult(result, itemData, { path: "system.rarity", value: "rare" }), true);
+  // An explicit scope never falls back to the other source.
+  assert.equal(
+    itemFilterMatchesResult(result, itemData, { path: "system.rarity", value: "rare", scope: "result" }),
+    false,
+  );
+  assert.equal(
+    itemFilterMatchesResult(result, itemData, {
+      path: `flags.${MODULE_ID}.brt-skill-value`,
+      operator: "lte",
+      value: "15",
+      scope: "item",
+    }),
+    false,
+  );
+
+  // Five requested results: the three rejected draws are drawn again instead of being dropped.
+  const draws = [
+    [
+      { id: 1, flags: { value: 20 } },
+      { id: 2, flags: { value: 5 } },
+      { id: 3, flags: { value: 30 } },
+      { id: 4, flags: { value: 10 } },
+      { id: 5, flags: { value: 40 } },
+    ],
+    [
+      { id: 6, flags: { value: 1 } },
+      { id: 7, flags: { value: 2 } },
+      { id: 8, flags: { value: 3 } },
+    ],
+  ];
+  const requested = [];
+  const api = {
+    betterTableRoll: t.mock.fn(async (_table, options) => {
+      requested.push(options.rollsAmount);
+      return draws.shift() ?? [];
+    }),
+    resultToItemData: t.mock.fn(async (drawn) => ({ name: `Item ${drawn.id}`, flags: drawn.flags })),
+  };
+  t.mock.method(game.modules, "get", (id) => (id === MODULE_ID ? { active: true, api } : undefined));
+
+  const { results, resolvedItems } = await ItemPiles._drawFilteredResults({ id: "table" }, { rollsAmount: 5 }, [
+    { path: "flags.value", operator: "lte", value: 15, enabled: true, negate: false },
+  ]);
+
+  assert.deepEqual(
+    results.map((drawn) => drawn.id),
+    [2, 4, 6, 7, 8],
+  );
+  // The redraw asks for the full target again: asking only for the missing rows makes each
+  // redraw explore a single result and can stop before a scarce match is found.
+  assert.deepEqual(requested, [5, 5]);
+  assert.equal(resolvedItems.get(results[0]).name, "Item 2");
+});
+
+test("the property picker lists the result flags and the item paths without rolling the table", async (t) => {
+  const game = globalThis.game;
+  const { itemFilterProperties } = await import(
+    new URL("../src/rolltables/tables/item-filters-control.js", import.meta.url).href
+  );
+  const results = [
+    {
+      toObject: () => ({
+        text: "Sword",
+        img: "sword.png",
+        flags: { [MODULE_ID]: { "brt-skill-value": 12 } },
+        documentUuid: "Item.sword",
+      }),
+    },
+    { toObject: () => ({ text: "Gold", img: "gold.png", flags: {} }) },
+  ];
+  const item = {
+    toObject: () => ({
+      documentName: "Item",
+      name: "Sword",
+      type: "weapon",
+      system: {
+        rarity: "rare",
+        price: { value: 15 },
+        description: { value: "A blade" },
+        // dnd5e stores these as a Set; the picker must still expose the indexed entry.
+        rarities: new Set(["rare"]),
+        properties: ["mgc"],
+        activities: [{ type: "attack" }],
+      },
+    }),
+  };
+  const api = { resultToItemData: t.mock.fn(async () => item) };
+  t.mock.method(game.modules, "get", (id) => (id === MODULE_ID ? { active: true, api } : undefined));
+
+  const properties = await itemFilterProperties({ results });
+  const byPath = new Map(properties.map((property) => [property.path, property]));
+
+  assert.equal(byPath.get("text").value, "Sword");
+  assert.equal(byPath.get(`flags.${MODULE_ID}.brt-skill-value`).value, "12");
+  assert.equal(byPath.get("system.rarity").value, "rare");
+  assert.equal(byPath.get("system.price.value").value, "15");
+  // A Set and an array expose their first entry with the index, so the path can be picked.
+  assert.equal(byPath.get("system.rarities").value, "rare");
+  assert.equal(byPath.get("system.rarities[0]").value, "rare");
+  assert.equal(byPath.get("system.properties[0]").value, "mgc");
+  assert.equal(byPath.get("system.activities[0].type").value, "attack");
+  // The item is resolved once, from the first result that points to a document.
+  assert.equal(api.resultToItemData.mock.callCount(), 1);
+  // A property that is not on the item is not invented.
+  assert.equal(byPath.has("system.level"), false);
 });

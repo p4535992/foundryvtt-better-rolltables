@@ -1,0 +1,26 @@
+<div class="brt-item-filter-properties-body">
+    <p class="hint">{{ labels.hint }}</p>
+    <input type="search" data-field="search" placeholder="{{ labels.search }}" aria-label="{{ labels.search }}" />
+    {{#if empty}}
+    <p class="hint">{{ labels.empty }}</p>
+    {{/if}}
+    <ul class="brt-item-filter-properties-groups">
+        {{#each groups as |group|}}
+        <li>
+            <h4>{{ group.label }}</h4>
+            <ul>
+                {{#each group.properties as |property|}}
+                <li data-property-path="{{ property.path }}">
+                    <button type="button" data-action="pickProperty" data-path="{{ property.path }}">
+                        <code>{{ property.path }}</code>
+                        {{#if property.value}}
+                        <span class="brt-item-filter-properties-value">{{ property.value }}</span>
+                        {{/if}}
+                    </button>
+                </li>
+                {{/each}}
+            </ul>
+        </li>
+        {{/each}}
+    </ul>
+</div>

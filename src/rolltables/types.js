@@ -49,5 +49,6 @@
  * @property {boolean} [rollAsTableTypeAllTheTables] Apply that override to nested tables.
  * @property {boolean} [resetTable] Reset drawn results before rolling.
  * @property {boolean} [normalizeTable] Normalize ranges before rolling.
+ * @property {Array<{path: string, operator?: string, value?: *}>} [itemFilters] Declarative filters applied to the resolved items, combined with AND. `path` is any item data property path, so the same option works for every system. Supported operators: `eq` (default), `neq`, `lt`, `lte`, `gt`, `gte`, `in`, `nin`, `includes`, `exists`.
  */
 export {};

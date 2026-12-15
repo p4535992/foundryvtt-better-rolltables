@@ -12,6 +12,7 @@ import { HarvestChatCard } from "../tables/harvest/harvest-chat-card.js";
 import { BetterChatCard } from "../tables/better/brt-chat-card.js";
 import Logger from "../lib/Logger.js";
 import { RetrieveHelpers } from "../lib/retrieve-helpers.js";
+import { resetTableResults } from "../lib/lib.js";
 import { BRTHarvestHelpers } from "../tables/harvest/harvest-helpers.js";
 
 /** Foundry cannot serialize an empty dice pool as a valid dice formula. */
@@ -82,7 +83,7 @@ export class BetterRollTable {
         this.tableUuid = this.table.uuid;
         if (this.table.isOwner && !this.tableUuid.startsWith("Compendium")) {
             if (this.options.resetTable) {
-                await this.table.reset();
+                await resetTableResults(this.table);
             }
 
             if (this.options.normalizeTable) {
@@ -503,7 +504,7 @@ export class BetterRollTable {
             );
             if (availableRange[0] > maxRoll || availableRange[1] < minRoll) {
                 if (allowTableUpdates && game.settings.get(CONSTANTS.MODULE_ID, "forceNormalizeIfNoResultAreDrawn")) {
-                    await this.table.reset();
+                    await resetTableResults(this.table);
                     await this.table.update({
                         results: this.table.results.map((result) => ({
                             _id: result.id,

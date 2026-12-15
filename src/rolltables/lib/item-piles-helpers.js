@@ -1,9 +1,12 @@
 /** @import { Actor, Item, ItemData, RollTable, TableResult, Token, TokenDocument } from "../types.js" */
 
 import { CONSTANTS } from "../constants/constants.js";
-import { isEmptyObject } from "./lib.js";
+import { isEmptyObject, itemFilterMatchesResult, normalizeItemFilters, resetTableResults } from "./lib.js";
 import Logger from "./Logger.js";
 import { RetrieveHelpers } from "./retrieve-helpers.js";
+
+/** Extra draws allowed to reach the requested number of matching results. */
+const ITEM_FILTER_MAX_ATTEMPTS = 20;
 
 /** Translate table items, stacks and currencies into Item Piles operations. */
 export default class ItemPilesHelpers {
@@ -501,12 +504,19 @@ export default class ItemPilesHelpers {
 
     /**
      * @see https://github.com/fantasycalendar/FoundryVTT-ItemPiles/blob/master/src/helpers/pile-utilities.js#L1885
+     * Declarative filters are read from `options.itemFilters` or, when omitted, from the
+     * `brt-item-filters` flag saved on the table by the sheet dialog.
+     * The filters run before the conversion: a rejected draw is drawn again, so the caller
+     * receives the requested number of matching results instead of a filtered subset.
      * @param {RollTable|string} tableReference
      * @param {Object} options
+     * @param {Array<{path: string, operator?: string, value?: *, enabled?: boolean, negate?: boolean, scope?: string}>} [options.itemFilters] Declarative filters applied to the drawn results.
      * @returns {Promise<ItemData[]>} Item Data Array
      */
     static async rollTable(tableReference, options) {
         const table = await RetrieveHelpers.getRollTableAsync(tableReference);
+        const itemFilters =
+            options?.itemFilters ?? table.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.GENERIC_ITEM_FILTERS_KEY);
 
         const resetTable = !!options.resetTable; // true;
         const normalizeTable = !!options.normalizeTable; // false;
@@ -520,7 +530,7 @@ export default class ItemPilesHelpers {
 
         if (!table.uuid.startsWith("Compendium")) {
             if (resetTable) {
-                await table.reset();
+                await resetTableResults(table);
             }
 
             if (normalizeTable) {
@@ -555,79 +565,75 @@ export default class ItemPilesHelpers {
         */
         options.displayChat = false;
         options.rollsAmount = rollsAmount;
-        const results = await game.modules.get(CONSTANTS.MODULE_ID).api.betterTableRoll(table, options);
+        const filters = normalizeItemFilters(itemFilters).filter((filter) => filter.enabled);
+        const { results, resolvedItems } = await ItemPilesHelpers._drawFilteredResults(table, options, filters);
         // END MOD 4535992
-
-        // const rolledItems = [];
-        // for (const rollData of results) {
-        //   let rolledQuantity = rollData?.quantity ?? 1;
-        //   let item;
-        //   if (rollData.documentCollection === "Item") {
-        //     item = game.items.get(rollData.documentId);
-        //   } else {
-        //     const compendium = game.packs.get(rollData.documentCollection);
-        //     if (compendium) {
-        //       item = await compendium.getDocument(rollData.documentId);
-        //     }
-        //   }
-        //   if (item instanceof RollTable) {
-        //     Logger.error(
-        //       `'item instanceof RollTable', It shouldn't never go here something go wrong with the code please contact the brt developer`
-        //     );
-        //     rolledItems.push(
-        //       ...(await ItemPilesHelpers.rollTable({ tableUuid: item.uuid, resetTable, normalizeTable, displayChat }))
-        //     );
-        //   } else if (item instanceof Item) {
-        //     const quantity = Math.max(ItemPilesHelpers.getItemQuantity(item) * rolledQuantity, 1);
-        //     rolledItems.push({
-        //       ...rollData,
-        //       item,
-        //       quantity,
-        //     });
-        //   }
-        // }
-
-        // const items = [];
-        // rolledItems.forEach((newItem) => {
-        //   // MOD 4535992
-        //   const existingItem = ItemPilesHelpers.findSimilarItem(items, newItem);
-        //   //  const existingItem = items.find((item) => item.documentId === newItem.documentId);
-        //   if (existingItem) {
-        //     existingItem.quantity += Math.max(newItem.quantity, 1);
-        //   } else {
-        //     foundry.utils.setProperty(newItem, ItemPilesHelpers.FLAGS.ITEM, foundry.utils.getProperty(newItem.item, ItemPilesHelpers.FLAGS.ITEM));
-        //     if (
-        //       game.itempiles.API.QUANTITY_FOR_PRICE_ATTRIBUTE &&
-        //       !foundry.utils.getProperty(newItem, game.itempiles.API.QUANTITY_FOR_PRICE_ATTRIBUTE)
-        //     ) {
-        //       foundry.utils.setProperty(
-        //         newItem,
-        //         game.itempiles.API.QUANTITY_FOR_PRICE_ATTRIBUTE,
-        //         ItemPilesHelpers.getItemQuantity(newItem.item)
-        //       );
-        //     }
-        //     if (customCategory) {
-        //       foundry.utils.setProperty(newItem, ItemPilesHelpers.FLAGS.CUSTOM_CATEGORY, customCategory);
-        //     }
-        //     items.push({
-        //       ...newItem,
-        //     });
-        //   }
-        // });
-
-        // const itemsRetrieved = items.map((item) => {
-        //   const itemData = item.item instanceof Item ? item.item.toObject() : item.item;
-        //   const actualItem = itemData; // item.item.toObject();
-        //   return ItemPilesHelpers.setItemQuantity(actualItem, item.quantity);
-        // });
-
-        // return itemsRetrieved;
-        const itemsRetrieved = await ItemPilesHelpers._convertResultsToStackedItems(results, options);
+        const itemsRetrieved = await ItemPilesHelpers._convertResultsToStackedItems(results, options, resolvedItems);
         return itemsRetrieved;
     }
 
-    /** Convert drawn results to inventory data and combine matching items. */
-    static async _convertResultsToStackedItems(results, options = {}) {
+    /**
+     * Draw the requested results and draw again the rejected ones, so the caller receives the
+     * requested number of matching results instead of a filtered subset.
+     * The filters run before the conversion, so a condition on a result flag
+     * (`flags.better-rolltables.brt-skill-value`) is evaluated on the drawn result and a
+     * condition on the item (`system.rarity`) on the item resolved from that result.
+     * @param {RollTable} table The table to draw from.
+     * @param {Object} options Draw options.
+     * @param {Array<{path: string, operator: string, value: *, enabled: boolean, negate: boolean, scope?: string}>} filters
+     * The active filters.
+     * @returns {Promise<{results: TableResult[], resolvedItems: Map<TableResult, ItemData>}>}
+     * The accepted results and the item data already resolved for them.
+     */
+    static async _drawFilteredResults(table, options, filters) {
+        const api = game.modules.get(CONSTANTS.MODULE_ID).api;
+        const drawOptions = { ...options };
+        let pending = (await api.betterTableRoll(table, drawOptions)) ?? [];
+        const target = pending.length;
+        if (!filters.length || !target) {
+            return { results: pending, resolvedItems: new Map() };
+        }
+        const accepted = [];
+        const resolvedItems = new Map();
+        // The first draw already reset the table when requested. A redraw must continue from the
+        // current drawn state, otherwise it starts over and can repeat the rejected results.
+        drawOptions.resetTable = false;
+        let attempts = 0;
+        while (accepted.length < target && attempts < ITEM_FILTER_MAX_ATTEMPTS) {
+            for (const result of pending) {
+                if (accepted.length >= target) {
+                    break;
+                }
+                const itemData = await api.resultToItemData(result);
+                resolvedItems.set(result, itemData);
+                if (itemData && filters.every((filter) => itemFilterMatchesResult(result, itemData, filter))) {
+                    accepted.push(result);
+                }
+            }
+            if (accepted.length >= target) {
+                break;
+            }
+            // An empty draw only means that the roll landed on an already drawn result.
+            if (!pending.length && !table.results.some((row) => !row.drawn)) {
+                break;
+            }
+            attempts++;
+            // Draw the full target again: asking only for the missing rows makes each redraw
+            // explore a single result and can stop before a scarce match is found.
+            drawOptions.rollsAmount = target;
+            pending = (await api.betterTableRoll(table, drawOptions)) ?? [];
+        }
+        return { results: accepted, resolvedItems };
+    }
+
+    /**
+     * Convert drawn results to inventory data and combine matching items.
+     * @param {TableResult[]} results The accepted drawn results.
+     * @param {Object} [options] Conversion options.
+     * @param {Map<TableResult, ItemData>} [resolvedItems] Item data already resolved while filtering.
+     * @returns {Promise<ItemData[]>} The stacked item data.
+     */
+    static async _convertResultsToStackedItems(results, options = {}, resolvedItems = new Map()) {
         // const formula = options.formula;
         const resetTable = !!options.resetTable; // true;
         const normalizeTable = !!options.normalizeTable; // false;
@@ -667,7 +673,9 @@ export default class ItemPilesHelpers {
             // TODO find a better way for do this, BRT already manage the one quantity behaviour
             // let rolledQuantity = rollData?.quantity ?? 1;
             let rolledQuantity = 1;
-            const itemTmp = await game.modules.get(CONSTANTS.MODULE_ID).api.resultToItemData(rollData);
+            const itemTmp = resolvedItems.has(rollData)
+                ? resolvedItems.get(rollData)
+                : await game.modules.get(CONSTANTS.MODULE_ID).api.resultToItemData(rollData);
             if (!itemTmp) {
                 Logger.debug(
                     `The result '${rollData.name + "|" + rollData.documentId}' is not a valid link anymore`,

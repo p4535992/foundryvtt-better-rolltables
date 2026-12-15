@@ -423,8 +423,8 @@ const API = {
     },
 
     /**
-     *
-     * @param {Object} inAttributes
+     * Resolve the drawn table results into item data.
+     * @param {{table: RollTable|string, options?: RollOptions}} inAttributes Source table and draw options.
      * @returns {Promise<ItemData[]>} Item Data Array.  An array of objects, each containing the item that was added or updated, and the quantity that was added
      */
     async retrieveItemsDataFromRollTableResult(inAttributes) {

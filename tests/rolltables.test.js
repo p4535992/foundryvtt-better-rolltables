@@ -44,6 +44,10 @@ test("Foundry 14 registers the sheets, macro aliases and native gameplay queries
     CONFIG: { queries },
     foundry: {
       applications: {
+        api: {
+          ApplicationV2: class {},
+          HandlebarsApplicationMixin: (Base) => class extends Base {},
+        },
         sheets: { RollTableSheet: class {} },
         handlebars: { loadTemplates: async (paths) => templates.push(...paths) },
       },
