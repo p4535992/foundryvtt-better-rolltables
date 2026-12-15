@@ -51,6 +51,10 @@
         "mastercrafted": "Ativar integração com Mastercrafted",
         "Hint": "Usa o total de um teste de fabricação para selecionar itens de uma tabela BRT configurada. Recarregue o mundo para aplicar a alteração."
       },
+      "AutoPopulateItemPiles": {
+        "Title": "Preencher automaticamente as pilhas de itens ao posicionar",
+        "Description": "Quando um GM posiciona um token cujos dados do Item Piles têm tabelas de população, elas são roladas e os resultados são adicionados à pilha. Defina o flag do token better-rolltables.brt-auto-populated como true ou false para incluir ou excluir esse token; um flag ausente segue esta configuração. Uma execução concluída é registrada em better-rolltables.brt-auto-populated-at."
+      },
       "IssueTracker": "Relatar um problema no GitHub",
       "Module": {
         "AdvancedSettings": {

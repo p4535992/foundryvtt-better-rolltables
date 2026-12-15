@@ -77,6 +77,10 @@
         "mastercrafted": "Włącz integrację z Mastercrafted",
         "Hint": "Suma testu wytwarzania określa nagrody z wybranej tabeli BRT. Wczytaj świat ponownie, aby zastosować zmianę."
       },
+      "AutoPopulateItemPiles": {
+        "Title": "Automatyczne wypełnianie stosów przedmiotów przy umieszczaniu",
+        "Description": "Gdy GM umieszcza token, którego dane Item Piles zawierają tabele populacji, są one losowane, a wyniki dodawane do stosu. Ustaw flagę tokena better-rolltables.brt-auto-populated na true lub false, aby uwzględnić lub wykluczyć ten token; brak flagi oznacza zastosowanie tego ustawienia. Zakończone uruchomienie jest zapisywane w better-rolltables.brt-auto-populated-at."
+      },
       "IssueTracker": "Zgłoś problem na GitHubie",
       "Module": {
         "AdvancedSettings": {

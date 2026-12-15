@@ -144,6 +144,10 @@
         "Title": "Use Roll+ for table draws",
         "Description": "Use Roll+ when Foundry, macros, or other modules draw from a roll table. Modules that request a silent draw keep control of their chat messages."
       },
+      "AutoPopulateItemPiles": {
+        "Title": "Auto-populate item piles on placement",
+        "Description": "When a GM places a token whose Item Piles data has population tables, roll them and add the results to the pile. Set the token flag better-rolltables.brt-auto-populated to true or false to include or exclude that token; an absent flag follows this setting. A completed run records better-rolltables.brt-auto-populated-at."
+      },
       "Module": {
         "AdvancedSettings": {
           "Title": "BetterRolltables Advanced Settings",

@@ -71,6 +71,15 @@ export function registerSettings() {
         requiresReload: true,
     });
 
+    game.settings.register(CONSTANTS.MODULE_ID, SETTINGS.AUTO_POPULATE_ITEM_PILES, {
+        name: `${CONSTANTS.MODULE_ID}.Settings.AutoPopulateItemPiles.Title`,
+        hint: `${CONSTANTS.MODULE_ID}.Settings.AutoPopulateItemPiles.Description`,
+        scope: WORLD,
+        config: true,
+        type: Boolean,
+        default: false,
+    });
+
     for (const id of ["beavers-crafting", "mastercrafted"]) {
         game.settings.register(CONSTANTS.MODULE_ID, `integration-${id}`, {
             name: `${CONSTANTS.MODULE_ID}.Settings.CraftingIntegrations.${id}`,

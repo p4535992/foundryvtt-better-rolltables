@@ -6,6 +6,7 @@ const SETTINGS = {
     // Module Settings
 
     DEFAULT_ROLL_PLUS: "default-roll-plus",
+    AUTO_POPULATE_ITEM_PILES: "auto-populate-item-piles",
 
     SPELL_COMPENDIUM_KEY: "default-spell-compendium",
     // LOOT_SHEET_TO_USE_KEY: "loot-sheet-to-use",

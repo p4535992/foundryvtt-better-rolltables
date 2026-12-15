@@ -50,6 +50,10 @@
         "mastercrafted": "Mastercrafted 연동 활성화",
         "Hint": "제작 판정의 합계로 설정된 BRT 표에서 아이템 보상을 선택합니다. 변경 사항을 적용하려면 월드를 다시 불러오세요."
       },
+      "AutoPopulateItemPiles": {
+        "Title": "배치 시 아이템 더미 자동 채우기",
+        "Description": "GM이 Item Piles 데이터에 채우기 테이블이 있는 토큰을 배치하면 해당 테이블을 굴리고 결과를 더미에 추가합니다. 토큰 플래그 better-rolltables.brt-auto-populated를 true 또는 false로 설정하여 해당 토큰을 포함하거나 제외할 수 있습니다. 플래그가 없으면 이 설정을 따릅니다. 완료된 실행은 better-rolltables.brt-auto-populated-at에 기록됩니다."
+      },
       "IssueTracker": "GitHub에 문제 신고",
       "Module": {
         "AdvancedSettings": {

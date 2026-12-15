@@ -12,6 +12,22 @@ Better Roll Tables converts the drawn rows into Item Piles item data. A merchant
 
 A merchant populated from a table can keep only the items allowed by the table’s [item filters](item-filters.md). The filter runs before the conversion, so a rejected draw is drawn again and the merchant still receives the requested number of results.
 
+## Auto-populate on placement
+
+A GM can fill a pile as soon as its token is placed on the canvas. Enable **Auto-populate item piles on placement** in **Configure Settings → Better Roll Tables**. When the GM creates a token whose Item Piles data has population tables, BRT rolls them and adds the results to the pile.
+
+The token flag `better-rolltables.brt-auto-populated` decides per token:
+
+| Value | Effect |
+| --- | --- |
+| `true` | The token is populated even when the setting is off. |
+| `false` | The token is not populated even when the setting is on. |
+| absent | The token follows the setting. |
+
+Set the flag on the prototype token to apply the choice to every token of that actor, or on a placed token to change only that token. After a successful run the module writes `better-rolltables.brt-auto-populated-at`; the same token is not populated twice. Remove that timestamp and call `api.autoPopulateItemPile(token, { force: true })` to populate it again.
+
+Only the GM client runs the hook. An unlinked token keeps the rolled inventory on its synthetic actor, so each placement can have its own contents; a linked token shares the inventory of the base actor. Both Item Piles population modes are supported: `timesToRoll` draws the table the configured number of times, while `addAll` adds every configured result with its own quantity formula.
+
 ## API
 
 | Method | Use |
@@ -19,6 +35,7 @@ A merchant populated from a table can keep only the items allowed by the table�
 | `retrieveItemsDataFromRollTableResult(table, options)` | Returns the drawn rows as Item Piles item data. |
 | `retrieveItemsDataFromRollTableResultSpecialHarvester(table, options)` | The same conversion for a Harvester table. |
 | `addRollTableItemsToActor(table, actor, options)` | Draws the table and adds the items to an actor. |
+| `autoPopulateItemPile(target, options)` | Rolls the population tables of a pile and adds the results; `force` ignores the opt-in flag and the completed marker. |
 
 The `itemFilters` option applies the same conditions as the dialog. `rollsAmount` or `timesToRoll` sets how many times the table is drawn. See the [API reference](../api/api.md).
 

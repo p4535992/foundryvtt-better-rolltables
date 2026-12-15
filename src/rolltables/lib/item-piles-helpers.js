@@ -25,6 +25,12 @@ export default class ItemPilesHelpers {
         CUSTOM_CATEGORY: `flags.item-piles.item.customCategory`,
     };
 
+    /** Flags on the token that opt it in or out and remember a completed run. */
+    static AUTO_POPULATE_FLAGS = {
+        ENABLED: CONSTANTS.FLAGS.GENERIC_AUTO_POPULATED,
+        COMPLETED_AT: CONSTANTS.FLAGS.GENERIC_AUTO_POPULATED_AT,
+    };
+
     // ===================
     // CURRENCIES HELPERS
     // ===================
@@ -492,6 +498,147 @@ export default class ItemPilesHelpers {
             });
         }
 
+        return items;
+    }
+
+    /**
+     * Populate an item pile from the population tables saved in its Item Piles data.
+     *
+     * The token flag `better-rolltables.brt-auto-populated` overrides the world setting:
+     * `true` includes the token, `false` excludes it and an absent flag follows the
+     * setting. A completed run writes `better-rolltables.brt-auto-populated-at`, so the
+     * same token is not populated twice.
+     *
+     * @param {Token|TokenDocument|Actor} target The token or actor to populate.
+     * @param {object} [options] Options for this run.
+     * @param {boolean} [options.force=false] Ignore the opt-in flag and the completed marker.
+     * @returns {Promise<{items: ItemData[], skipped: boolean, reason?: string}>} The items added and why the run was skipped.
+     */
+    static async autoPopulateItemPile(target, options = {}) {
+        const targetDocument = ItemPilesHelpers._getAutoPopulateDocument(target);
+        const actor = targetDocument?.actor ?? targetDocument;
+        if (!actor || !ItemPilesHelpers.isValidItemPile(actor)) {
+            return { items: [], skipped: true, reason: "not-an-item-pile" };
+        }
+        if (
+            !options.force &&
+            targetDocument.getFlag(CONSTANTS.MODULE_ID, ItemPilesHelpers.AUTO_POPULATE_FLAGS.COMPLETED_AT)
+        ) {
+            return { items: [], skipped: true, reason: "already-populated" };
+        }
+        const enabled = targetDocument.getFlag(CONSTANTS.MODULE_ID, ItemPilesHelpers.AUTO_POPULATE_FLAGS.ENABLED);
+        const setting = game.settings.get(CONSTANTS.MODULE_ID, CONSTANTS.AUTO_POPULATE_ITEM_PILES);
+        if (!options.force && enabled !== true && (enabled === false || !setting)) {
+            return { items: [], skipped: true, reason: "disabled" };
+        }
+        const pileData = actor.getFlag("item-piles", "data") ?? {};
+        const tables = Array.isArray(pileData.tablesForPopulate)
+            ? pileData.tablesForPopulate
+            : pileData.tablesForPopulate
+              ? [pileData.tablesForPopulate]
+              : [];
+        if (!tables.length) {
+            return { items: [], skipped: true, reason: "no-tables" };
+        }
+        const items = [];
+        for (const tableData of tables) {
+            items.push(...(await ItemPilesHelpers._rollPopulationTable(tableData)));
+        }
+        if (items.length) {
+            await ItemPilesHelpers.addItems(actor, items);
+        }
+        await targetDocument.update({
+            [`flags.${CONSTANTS.MODULE_ID}.${ItemPilesHelpers.AUTO_POPULATE_FLAGS.ENABLED}`]: true,
+            [`flags.${CONSTANTS.MODULE_ID}.${ItemPilesHelpers.AUTO_POPULATE_FLAGS.COMPLETED_AT}`]: new Date().toISOString(),
+        });
+        return { items, skipped: false };
+    }
+
+    /**
+     * Resolve the document that stores the auto-populate flags.
+     * @param {Token|TokenDocument|Actor} target
+     * @returns {TokenDocument|Actor|null}
+     */
+    static _getAutoPopulateDocument(target) {
+        if (target instanceof TokenDocument) {
+            return target;
+        }
+        if (target instanceof Token) {
+            return target.document;
+        }
+        if (target instanceof Actor) {
+            return target;
+        }
+        return null;
+    }
+
+    /**
+     * Roll one entry of `flags.item-piles.data.tablesForPopulate`.
+     * @param {{uuid?: string, timesToRoll?: string|number, addAll?: boolean, items?: Object<string,string>, customCategory?: string}} tableData
+     * @returns {Promise<ItemData[]>}
+     */
+    static async _rollPopulationTable(tableData) {
+        if (!tableData?.uuid) {
+            return [];
+        }
+        const table = await RetrieveHelpers.getRollTableAsync(tableData.uuid);
+        if (!table) {
+            return [];
+        }
+        const customCategory =
+            typeof tableData.customCategory === "string" && tableData.customCategory.trim()
+                ? tableData.customCategory.trim()
+                : false;
+        if (tableData.addAll) {
+            return await ItemPilesHelpers._rollAddAllPopulationTable(table, tableData, customCategory);
+        }
+        return await ItemPilesHelpers.rollTable(table, {
+            timesToRoll: tableData.timesToRoll ?? "1",
+            resetTable: true,
+            customCategory,
+        });
+    }
+
+    /**
+     * Roll every item of an `addAll` population table with its own quantity formula.
+     * @param {RollTable} table
+     * @param {{items?: Object<string,string>}} tableData
+     * @param {string|false} customCategory
+     * @returns {Promise<ItemData[]>}
+     */
+    static async _rollAddAllPopulationTable(table, tableData, customCategory) {
+        const api = game.modules.get(CONSTANTS.MODULE_ID).api;
+        const items = [];
+        for (const [itemId, formula] of Object.entries(tableData.items ?? {})) {
+            const result = table.results.get(itemId);
+            if (!result) {
+                continue;
+            }
+            const roll = await Roll.create(String(formula)).evaluate();
+            if (roll.total <= 0) {
+                continue;
+            }
+            const itemData = await api.resultToItemData(result);
+            if (!itemData) {
+                continue;
+            }
+            if (itemData instanceof RollTable) {
+                items.push(
+                    ...(await ItemPilesHelpers.rollTable(itemData, {
+                        timesToRoll: roll.total,
+                        resetTable: true,
+                        customCategory,
+                    })),
+                );
+                continue;
+            }
+            const quantity = roll.total * Math.max(ItemPilesHelpers.getItemQuantity(itemData), 1);
+            const item = ItemPilesHelpers.setItemQuantity(itemData, quantity);
+            if (customCategory) {
+                foundry.utils.setProperty(item, ItemPilesHelpers.FLAGS.CUSTOM_CATEGORY, customCategory);
+            }
+            items.push(item);
+        }
         return items;
     }
 

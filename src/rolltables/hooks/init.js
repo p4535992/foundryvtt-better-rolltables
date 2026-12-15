@@ -12,6 +12,8 @@ import { BetterRollTableHarvestConfig } from "../tables/harvest/harvest-rolltabl
 import { isEmptyObject } from "../lib/lib.js";
 import CompendiumsHelpers from "../lib/compendiums-helpers.js";
 import BRTActorList from "../apps/actor-list/brt-actor-list.js";
+import ItemPilesHelpers from "../lib/item-piles-helpers.js";
+import Logger from "../lib/Logger.js";
 
 /**
  * @module BetterRollTables.BetterRolltableHooks
@@ -62,6 +64,12 @@ class BetterRolltableHooks {
         Hooks.on("renderSettingsConfig", addIssueTrackerLink);
         Hooks.on("renderRollTableConfig", BetterTables.checkRenderDefaultRollTableConfig);
         Hooks.on("renderChatMessage", BetterTables.handleChatMessageButtons);
+        Hooks.on("createToken", (tokenDocument) => {
+            if (!game.user.isGM) return;
+            ItemPilesHelpers.autoPopulateItemPile(tokenDocument).catch((error) => {
+                Logger.error("autoPopulateItemPile | Could not populate the item pile", false, error);
+            });
+        });
 
         // TODO OTHER MODULES DO THIS
         // Hooks.on("renderJournalPageSheet", BetterTables.handleRolltableLink);

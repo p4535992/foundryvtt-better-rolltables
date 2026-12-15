@@ -232,6 +232,19 @@ const API = {
     },
 
     /**
+     * Populate an item pile from the population tables saved in its Item Piles data.
+     * The token flag `better-rolltables.brt-auto-populated` includes or excludes that token;
+     * an absent flag follows the world setting.
+     * @param {Token|TokenDocument|Actor} target The token or actor to populate.
+     * @param {object} [options] Options for this run.
+     * @param {boolean} [options.force=false] Ignore the opt-in flag and the completed marker.
+     * @returns {Promise<{items: ItemData[], skipped: boolean, reason?: string}>} The items added and why the run was skipped.
+     */
+    async autoPopulateItemPile(target, options = {}) {
+        return await ItemPilesHelpers.autoPopulateItemPile(target, options);
+    },
+
+    /**
      *
      * @param {RollTable} tableEntity
      * @param {RollOptions} [options] Options for this draw.

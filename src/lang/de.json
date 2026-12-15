@@ -58,6 +58,10 @@
         "mastercrafted": "Integration für Mastercrafted aktivieren",
         "Hint": "Das Ergebnis einer Herstellungsprobe bestimmt die Gegenstände aus einer konfigurierten BRT-Tabelle. Die Änderung wird nach dem Neuladen der Welt wirksam."
       },
+      "AutoPopulateItemPiles": {
+        "Title": "Item-Piles beim Platzieren automatisch befüllen",
+        "Description": "Wenn ein GM einen Token platziert, dessen Item-Piles-Daten Bevölkerungstabellen enthalten, werden diese ausgewürfelt und die Ergebnisse dem Stapel hinzugefügt. Setze das Token-Flag better-rolltables.brt-auto-populated auf true oder false, um den Token ein- oder auszuschließen; ein fehlendes Flag folgt dieser Einstellung. Ein abgeschlossener Durchlauf wird in better-rolltables.brt-auto-populated-at gespeichert."
+      },
       "IssueTracker": "Ein Problem auf GitHub melden",
       "Module": {
         "AdvancedSettings": {

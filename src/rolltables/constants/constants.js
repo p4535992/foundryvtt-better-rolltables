@@ -23,6 +23,8 @@ export const CONSTANTS = {
         GENERIC_USE_PERCENTAGE: "brt-use-percentage",
         GENERIC_SOURCE_VALUE_KEY: "brt-source-value",
         GENERIC_ITEM_FILTERS_KEY: "brt-item-filters",
+        GENERIC_AUTO_POPULATED: "brt-auto-populated",
+        GENERIC_AUTO_POPULATED_AT: "brt-auto-populated-at",
 
         GENERIC_RESULT_UUID: "brt-result-uuid",
         GENERIC_RESULT_CUSTOM_NAME: "brt-result-custom-name",
@@ -79,6 +81,7 @@ export const CONSTANTS = {
 
     // SETTINGS
     SPELL_COMPENDIUM_KEY: SETTINGS.SPELL_COMPENDIUM_KEY,
+    AUTO_POPULATE_ITEM_PILES: SETTINGS.AUTO_POPULATE_ITEM_PILES,
     // LOOT_SHEET_TO_USE_KEY: SETTINGS.LOOT_SHEET_TO_USE_KEY,
     SHOW_REROLL_BUTTONS: SETTINGS.SHOW_REROLL_BUTTONS,
     SHOW_OPEN_BUTTONS: SETTINGS.SHOW_OPEN_BUTTONS,
