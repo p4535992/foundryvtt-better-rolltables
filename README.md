@@ -27,17 +27,7 @@ For the complete and most up-to-date guide, including installation, configuratio
 >
 > **Dice So Nice! is optional.** Roll+ chat cards show the evaluated formulas without it. With Dice So Nice, enable **Enable 3D dice on Roll Tables** in its settings and **Display Roll Formula to Chat** on the table; Roll+ then animates the table dice, the nested table dice and the item quantity dice in the same chat message.
 >
-> The other modules are optional. Each row lists what changes when the module is active and what remains available when it is inactive.
->
-> | Module | When active | When inactive |
-> | --- | --- | --- |
-> | [Dice So Nice!](https://gitlab.com/riccisi/foundryvtt-dice-so-nice) | Roll+ draws animate the table dice, the nested table dice and the item quantity dice. | Chat cards still show the evaluated formulas. |
-> | [Better Harvesting and Looting (Harvester)](https://github.com/OhhLoz/Harvester) | Harvester finds a Harvest table by its **Source Reference**. | Harvest tables still work when you roll the check and click **Roll+** yourself. |
-> | [Beaver’s Crafting](https://github.com/AngryBeaver/beavers-crafting) | A recipe check selects an item reward from the table. | The integration setting has no effect. |
-> | [Mastercrafted](https://foundryvtt.com/packages/mastercrafted) | A recipe check selects an item reward from the table. | The integration setting has no effect. |
-> | [Hexplorer](https://foundryvtt.com/packages/hexplorer) | **Use Roll+ for table draws** defaults to on, so exploration events use Roll+ chat visibility. | Standard table draws are used. |
-> | [Monk’s Active Tile Triggers](https://github.com/ironmonk108/monks-active-tiles) | **Use Roll+ for table draws** defaults to on, so the **Roll Table** tile action receives the processed results. | The tile action uses the native draw. |
-> | [Quick Insert](https://gitlab.com/fvtt-modules-lab/quick-insert) | Replacing a compendium result updates the item link in chat. | Chat keeps the original link. |
+> The other integrations are listed in [Module integrations](wiki/features/module-integrations.md), with what each module changes when it is active and what remains available when it is inactive.
 
 ## Features
 
@@ -73,7 +63,7 @@ To report a bug or request a feature, visit the project’s [GitHub Issues page]
 
 1. In Foundry Setup, open **Add-on Modules → Install Module**. Search for **Better Roll Tables** or paste the [release manifest](https://github.com/p4535992/foundryvtt-better-rolltables/releases/latest/download/module.json) into **Manifest URL**.
 2. Launch the world, open **Manage Modules**, enable **Better Roll Tables** and reload.
-3. Ensure **Item Piles** and its required dependencies are installed and enabled. In **Configure Settings → Better Roll Tables**, review the available Roll+ options and optional integrations. Reload the world after changing settings that require it. Open **Rollable Tables**, create or open a table, and use **Configure Sheet** to select a Better, Loot, Harvest or Story sheet. See the [illustrated user guide](wiki/Home.md#choose-a-sheet) for detailed instructions.
+3. Ensure **Item Piles** and its required dependencies are installed and enabled. In **Configure Settings → Better Roll Tables**, review the available Roll+ options and optional integrations. Reload the world after changing settings that require it. Open **Rollable Tables**, create or open a table, and use **Configure Sheet** to select a Better, Loot, Harvest or Story sheet. See the [feature pages](wiki/features/README.md) for detailed instructions.
 
 The installer uses the latest published release.
 

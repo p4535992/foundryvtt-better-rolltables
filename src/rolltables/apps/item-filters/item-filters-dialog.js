@@ -149,8 +149,99 @@ export class ItemFiltersDialog extends HandlebarsApplicationMixin(ApplicationV2)
         await super._onRender(context, options);
         // The container is rebuilt on every render, so the listeners are never duplicated.
         const container = this.element?.querySelector(".brt-item-filters-form");
-        container?.addEventListener("input", () => this._refreshSummary());
-        container?.addEventListener("change", () => this._refreshSummary());
+        container?.addEventListener("input", (event) => this._onFormInput(event));
+        container?.addEventListener("change", (event) => this._onFormChange(event));
+        container?.addEventListener("keydown", (event) => this._onFormKeydown(event));
+        for (const field of this.element?.querySelectorAll("textarea[data-field]") ?? []) {
+            this._resizeField(field);
+        }
+        for (const select of this.element?.querySelectorAll('select[data-field="operator"]') ?? []) {
+            this._syncOperatorTitle(select);
+        }
+    }
+
+    /**
+     * Resize the operator control on change and refresh the rule summary.
+     * @param {Event} event The change event.
+     * @returns {void}
+     */
+    _onFormChange(event) {
+        const select = event.target?.closest?.('select[data-field="operator"]');
+        if (select) {
+            this._syncOperatorTitle(select);
+        }
+        this._refreshSummary();
+    }
+
+    /**
+     * Size the operator select on its selected label and expose the same text as a tooltip.
+     * A native select cannot wrap, so the column must fit the chosen label.
+     * @param {HTMLSelectElement} select The operator select.
+     * @returns {void}
+     */
+    _syncOperatorTitle(select) {
+        const option = select.selectedOptions?.[0];
+        if (!option) {
+            return;
+        }
+        const label = option.textContent.trim();
+        select.title = label;
+        select.style.width = `${this._measureSelectLabel(select, label)}px`;
+    }
+
+    /**
+     * Measure a label with the select font, including the arrow and the inner padding.
+     * @param {HTMLSelectElement} select The operator select.
+     * @param {string} label The selected label.
+     * @returns {number} The width in pixels.
+     */
+    _measureSelectLabel(select, label) {
+        const context = (this._measureContext ??= document.createElement("canvas").getContext("2d"));
+        if (!context) {
+            return 0;
+        }
+        const style = getComputedStyle(select);
+        context.font = style.font || `${style.fontSize} ${style.fontFamily}`;
+        return Math.ceil(context.measureText(label).width) + 44;
+    }
+
+    /**
+     * Grow a multiline field with its content and refresh the rule summary.
+     * @param {Event} event The input event.
+     * @returns {void}
+     */
+    _onFormInput(event) {
+        const field = event.target?.closest?.("textarea[data-field]");
+        if (field) {
+            this._resizeField(field);
+        }
+        this._refreshSummary();
+    }
+
+    /**
+     * Keep Enter from adding a newline to a path or value. A long string wraps in the field instead,
+     * so the whole path stays readable without widening the dialog.
+     * @param {KeyboardEvent} event The keydown event.
+     * @returns {void}
+     */
+    _onFormKeydown(event) {
+        if (event.key === "Enter" && event.target?.matches?.("textarea[data-field]")) {
+            event.preventDefault();
+        }
+    }
+
+    /**
+     * Resize a field to its content, up to the maximum height set in the stylesheet.
+     * @param {HTMLTextAreaElement} field The edited field.
+     * @returns {void}
+     */
+    _resizeField(field) {
+        // field-sizing keeps the field in step with its content; the fallback covers older engines.
+        if (globalThis.CSS?.supports?.("field-sizing", "content")) {
+            return;
+        }
+        field.style.height = "auto";
+        field.style.height = `${field.scrollHeight}px`;
     }
 
     /** Update the rule summary and the contradiction warning from the current rows. */

@@ -87,6 +87,13 @@
             flex: none;
         }
     }
+
+    // Foundry clamps the editable result text to two lines; long names must stay readable.
+    &.edit-mode table[data-results] > tbody > tr > td.details > .description {
+        display: block;
+        overflow: visible;
+        overflow-wrap: anywhere;
+    }
 }
 
 // .sheet.roll-table-config.better-rolltables-roll-table-config {
@@ -510,8 +517,30 @@
         }
 
         input[type="text"],
-        select {
+        select,
+        textarea {
             width: 100%;
+        }
+
+        select[data-field="operator"] {
+            min-width: 0;
+        }
+
+        textarea[data-field="path"],
+        textarea[data-field="value"] {
+            min-height: 2rem;
+            max-height: 8rem;
+            padding-block: 0.25rem;
+            line-height: 1.3;
+            overflow-y: auto;
+            resize: vertical;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            field-sizing: content;
+        }
+
+        textarea[data-field="value"] {
+            min-width: 8rem;
         }
 
         input[type="checkbox"] {
@@ -521,10 +550,11 @@
 
         .brt-item-filters-path-field {
             display: flex;
-            align-items: center;
+            align-items: flex-start;
             gap: 0.25rem;
+            min-width: 12rem;
 
-            input {
+            textarea {
                 flex: 1 1 auto;
                 min-width: 0;
             }

@@ -17,14 +17,13 @@
             <tr data-filter-index="{{ index }}">
                 <td>
                     <div class="brt-item-filters-path-field">
-                        <input
-                            type="text"
+                        <textarea
                             data-field="path"
                             name="filters.{{ index }}.path"
-                            value="{{ filter.path }}"
+                            rows="1"
                             placeholder="{{@root.labels.pathPlaceholder}}"
                             aria-label="{{@root.labels.path}}"
-                        />
+                        >{{ filter.path }}</textarea>
                         <button
                             type="button"
                             data-action="browseProperties"
@@ -46,14 +45,13 @@
                     </select>
                 </td>
                 <td>
-                    <input
-                        type="text"
+                    <textarea
                         data-field="value"
                         name="filters.{{ index }}.value"
-                        value="{{ filter.value }}"
+                        rows="1"
                         placeholder="{{@root.labels.valuePlaceholder}}"
                         aria-label="{{@root.labels.value}}"
-                    />
+                    >{{ filter.value }}</textarea>
                 </td>
                 <td class="brt-item-filters-toggle">
                     <input

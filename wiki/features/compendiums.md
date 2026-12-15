@@ -9,6 +9,8 @@ Better Roll Tables ships four compendiums with examples and ready-to-use content
 | **BRT - Story Generators** | Journal pages used by the Story examples. |
 | **BRT - Harvest Tables (Harvester Module Integration)** | Harvest tables ready for the Harvester module. |
 
+![The BRT - Story Tables compendium with the example tables and Random NPC](../img/features/compendiums.png)
+
 The compendiums are visible to the GM and to assistant GMs. Players do not see them by default.
 
 ## Try a Story generator

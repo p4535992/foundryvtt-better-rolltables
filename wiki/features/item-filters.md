@@ -11,6 +11,12 @@ Item filters hide the results that do not satisfy a condition before they become
 
 ![The property picker with the table result flags and their sample values](../img/features/item-filters-picker.png)
 
+A long path or value wraps inside its field, so the whole string stays readable without widening the dialog.
+
+![A long property path and a long value wrapped over several lines](../img/features/item-filters-wrap.png)
+
+The **Operator** list is sized on its selected label, so the full text stays visible, and the same label is also available as a tooltip; a native select cannot wrap.
+
 A path can point to a result flag (for example `flags.better-rolltables.brt-skill-value`) or to an item property (for example `system.rarity`, stored as the `system.rarities` array on D&D 5e 6.x). An array entry is read in bracket notation, such as `system.rarities[0].type` or `system["rarities"][0]`.
 
 ## Operators and values

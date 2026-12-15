@@ -9,6 +9,12 @@ The Better sheet turns a roll table into an encounter or event table. Each resul
 
 ![Encounters on the North Road with the third row, The orchard, in focus and Roll+ in the footer](../img/foundry-14/better-draw.png)
 
+## Long result names
+
+A result name is never clipped. In **Edit → Results** a long name wraps on as many lines as it needs and the row grows with it; in **View** the same text stays readable next to the drawn range.
+
+![A long result name wrapped on three lines in the Edit results row](../img/features/rolltable-sheet-wrap.png)
+
 ## Inline rolls and nested tables
 
 A text result can evaluate dice. Enter `/roll (1d4)+5` to generate a number from 6 to 9 at draw time. A result can also link to another roll table: a nested result with a BRT quantity of `4d4` draws from the child table that many times. The chat card keeps the evaluated dice for the nested draw and for the item quantities, so Dice So Nice! can animate them.

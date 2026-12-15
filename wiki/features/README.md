@@ -46,4 +46,3 @@ Each page describes one feature, the controls in Foundry VTT 14.371 and an examp
 - [Bundled compendiums](compendiums.md)
 - [Macro and module API](../api/api.md)
 
-The illustrated walkthrough for a first table is in the [user guide](../Home.md).
