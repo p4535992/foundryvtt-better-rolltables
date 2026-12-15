@@ -513,6 +513,7 @@ export default class ItemPilesHelpers {
      * @param {object} [options] Options for this run.
      * @param {boolean} [options.force=false] Ignore the opt-in flag and the completed marker.
      * @param {boolean} [options.removeExistingActorItems=false] Clear the actor's existing items before adding the rolled ones. Requires a token target.
+     * @param {boolean} [options.unlinkToken=false] Unlink the token before adding the rolled items, so they stay on the token's actor.
      * @returns {Promise<{items: ItemData[], skipped: boolean, reason?: string}>} The items added and why the run was skipped.
      */
     static async autoPopulateItemPile(target, options = {}) {
@@ -529,6 +530,7 @@ export default class ItemPilesHelpers {
         if (!decision.run) {
             return { items: [], skipped: true, reason: decision.reason };
         }
+        await ItemPilesHelpers._unlinkToken(targetDocument, options);
         const pileData = actor.getFlag("item-piles", "data") ?? {};
         const tables = Array.isArray(pileData.tablesForPopulate)
             ? pileData.tablesForPopulate
@@ -542,8 +544,9 @@ export default class ItemPilesHelpers {
         for (const tableData of tables) {
             items.push(...(await ItemPilesHelpers._rollPopulationTable(tableData)));
         }
+        const itemTarget = ItemPilesHelpers._autoPopulateTarget(targetDocument, actor, options);
         if (items.length) {
-            await ItemPilesHelpers.addItems(options.removeExistingActorItems ? targetDocument : actor, items, {
+            await ItemPilesHelpers.addItems(itemTarget, items, {
                 removeExistingActorItems: !!options.removeExistingActorItems,
             });
         }
@@ -578,6 +581,29 @@ export default class ItemPilesHelpers {
     }
 
     /**
+     * Unlink the token when requested, so the rolled items stay on the token's actor.
+     * @param {TokenDocument|Actor} targetDocument The document that stores the flags.
+     * @param {{unlinkToken?: boolean}} [options] Options for this run.
+     * @returns {Promise<void>}
+     */
+    static async _unlinkToken(targetDocument, options = {}) {
+        if (options.unlinkToken && targetDocument instanceof TokenDocument && targetDocument.actorLink) {
+            await targetDocument.update({ actorLink: false });
+        }
+    }
+
+    /**
+     * Choose the document that receives the rolled items and currencies.
+     * @param {TokenDocument|Actor} targetDocument The document that stores the flags.
+     * @param {Actor} actor The resolved actor.
+     * @param {{removeExistingActorItems?: boolean, unlinkToken?: boolean}} [options] Options for this run.
+     * @returns {TokenDocument|Actor}
+     */
+    static _autoPopulateTarget(targetDocument, actor, options = {}) {
+        return options.removeExistingActorItems || options.unlinkToken ? targetDocument : actor;
+    }
+
+    /**
      * Populate a standard actor from its Better Roll Tables actor list when a token is placed.
      * Item piles are handled by {@link ItemPilesHelpers.autoPopulateItemPile}.
      *
@@ -589,6 +615,9 @@ export default class ItemPilesHelpers {
      * @param {object} [options] Options for this run.
      * @param {boolean} [options.force=false] Ignore the opt-in flag and the completed marker.
      * @param {boolean} [options.removeExistingActorItems=false] Clear the actor's existing items before adding the rolled ones. Requires a token target.
+     * @param {boolean} [options.unlinkToken=false] Unlink the token before adding the rolled items, so they stay on the token's actor.
+     * @param {('none'|'better'|'loot'|'harvest'|'story')[]} [options.brtTypes] Roll only these table types; omit to roll every entry.
+     * @param {boolean} [options.addCurrencies=true] Add the currencies saved in the actor list.
      * @returns {Promise<{items: ItemData[], skipped: boolean, reason?: string}>} The items added and why the run was skipped.
      */
     static async autoPopulateActorList(target, options = {}) {
@@ -608,10 +637,12 @@ export default class ItemPilesHelpers {
         if (!decision.run) {
             return { items: [], skipped: true, reason: decision.reason };
         }
+        await ItemPilesHelpers._unlinkToken(targetDocument, options);
         const api = game.modules.get(CONSTANTS.MODULE_ID).api;
-        const actorList = await api.retrieveActorList(actor, {});
+        const actorList = await api.retrieveActorList(actor, { brtTypes: options.brtTypes });
         const tables = actorList?.rollTableList ?? [];
-        if (!tables.length) {
+        const hasCurrencies = options.addCurrencies !== false && !!actorList?.currencies;
+        if (!tables.length && !hasCurrencies) {
             return { items: [], skipped: true, reason: "no-tables" };
         }
         const items = [];
@@ -627,10 +658,14 @@ export default class ItemPilesHelpers {
                 })),
             );
         }
+        const itemTarget = ItemPilesHelpers._autoPopulateTarget(targetDocument, actor, options);
         if (items.length) {
-            await ItemPilesHelpers.addItems(options.removeExistingActorItems ? targetDocument : actor, items, {
+            await ItemPilesHelpers.addItems(itemTarget, items, {
                 removeExistingActorItems: !!options.removeExistingActorItems,
             });
+        }
+        if (options.addCurrencies !== false && actorList.currencies) {
+            await ItemPilesHelpers.addCurrencies(itemTarget, actorList.currencies);
         }
         await targetDocument.update({
             [`flags.${CONSTANTS.MODULE_ID}.${ItemPilesHelpers.AUTO_POPULATE_FLAGS.ENABLED}`]: true,
@@ -647,6 +682,9 @@ export default class ItemPilesHelpers {
      * @param {object} [options] Options for this run.
      * @param {boolean} [options.force=false] Ignore the opt-in flag and the completed marker.
      * @param {boolean} [options.removeExistingActorItems=false] Clear the actor's existing items before adding the rolled ones. Requires a token target.
+     * @param {boolean} [options.unlinkToken=false] Unlink the token before adding the rolled items, so they stay on the token's actor.
+     * @param {('none'|'better'|'loot'|'harvest'|'story')[]} [options.brtTypes] Roll only these actor-list table types; omit to roll every entry.
+     * @param {boolean} [options.addCurrencies=true] Add the currencies saved in the actor list.
      * @returns {Promise<{items: ItemData[], skipped: boolean, reason?: string}>} The items added and why the run was skipped.
      */
     static async autoPopulateToken(target, options = {}) {

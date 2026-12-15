@@ -1,0 +1,418 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+const MODULE_ID = "better-rolltables";
+const ACTOR_LIST_SETTING = "auto-populate-actor-list";
+const ITEM_PILE_SETTING = "auto-populate-item-piles";
+
+class Actor {
+  constructor(name = "Actor") {
+    this.name = name;
+    this.flags = {};
+    this.updates = [];
+  }
+
+  getFlag(scope, key) {
+    return this.flags[`${scope}.${key}`];
+  }
+
+  async update(data) {
+    this.updates.push(data);
+    for (const [path, value] of Object.entries(data)) {
+      if (path.startsWith("flags.")) {
+        this.flags[path.slice("flags.".length)] = value;
+      }
+    }
+  }
+}
+
+class TokenDocument {
+  constructor(actor, { actorLink = true } = {}) {
+    this.actor = actor;
+    this.actorLink = actorLink;
+    this.flags = {};
+    this.updates = [];
+  }
+
+  getFlag(scope, key) {
+    return this.flags[`${scope}.${key}`];
+  }
+
+  async update(data) {
+    this.updates.push(data);
+    if ("actorLink" in data) {
+      this.actorLink = data.actorLink;
+    }
+    for (const [path, value] of Object.entries(data)) {
+      if (path.startsWith("flags.")) {
+        this.flags[path.slice("flags.".length)] = value;
+      }
+    }
+  }
+}
+
+class Token {}
+
+Object.defineProperty(globalThis, "Actor", { value: Actor, configurable: true });
+Object.defineProperty(globalThis, "TokenDocument", { value: TokenDocument, configurable: true });
+Object.defineProperty(globalThis, "Token", { value: Token, configurable: true });
+Object.defineProperty(globalThis, "Dialog", { value: class Dialog {}, configurable: true });
+Object.defineProperty(globalThis, "FormApplication", { value: class FormApplication {}, configurable: true });
+Object.defineProperty(globalThis, "Application", { value: class Application {}, configurable: true });
+Object.defineProperty(globalThis, "Handlebars", { value: { registerHelper() {} }, configurable: true });
+Object.defineProperty(globalThis, "Hooks", {
+  value: { on() {}, once() {}, callAll() {} },
+  configurable: true,
+});
+Object.defineProperty(globalThis, "CONFIG", { value: { queries: {} }, configurable: true });
+Object.defineProperty(globalThis, "foundry", { value: { utils: {} }, configurable: true });
+
+const { default: ItemPilesHelpers } = await import("../src/rolltables/lib/item-piles-helpers.js");
+
+function createGame() {
+  const values = new Map([
+    ["debug", false],
+    [ITEM_PILE_SETTING, false],
+    [ACTOR_LIST_SETTING, false],
+  ]);
+  const api = {};
+  return {
+    modules: new Map([[MODULE_ID, { api }]]),
+    settings: {
+      values,
+      get(namespace, key) {
+        assert.equal(namespace, MODULE_ID);
+        return values.get(key);
+      },
+      register() {},
+    },
+    itempiles: { API: { isValidItemPile: () => false } },
+    user: { isGM: true },
+  };
+}
+
+function stub(t, object, name, implementation) {
+  const original = object[name];
+  object[name] = implementation;
+  t.after(() => {
+    object[name] = original;
+  });
+}
+
+function flagKey(key) {
+  return `${MODULE_ID}.${key}`;
+}
+
+test("_shouldAutoPopulate follows the token flag, the world setting and the completed marker", () => {
+  const game = createGame();
+  globalThis.game = game;
+  const target = new Actor();
+  const enabled = flagKey(ItemPilesHelpers.AUTO_POPULATE_FLAGS.ENABLED);
+  const completed = flagKey(ItemPilesHelpers.AUTO_POPULATE_FLAGS.COMPLETED_AT);
+
+  target.flags[completed] = "2026-01-01T00:00:00.000Z";
+  assert.deepEqual(ItemPilesHelpers._shouldAutoPopulate(target, ACTOR_LIST_SETTING), {
+    run: false,
+    reason: "already-populated",
+  });
+
+  delete target.flags[completed];
+  target.flags[enabled] = false;
+  game.settings.values.set(ACTOR_LIST_SETTING, true);
+  assert.deepEqual(ItemPilesHelpers._shouldAutoPopulate(target, ACTOR_LIST_SETTING), {
+    run: false,
+    reason: "disabled",
+  });
+
+  target.flags[enabled] = true;
+  game.settings.values.set(ACTOR_LIST_SETTING, false);
+  assert.deepEqual(ItemPilesHelpers._shouldAutoPopulate(target, ACTOR_LIST_SETTING), { run: true });
+
+  delete target.flags[enabled];
+  assert.deepEqual(ItemPilesHelpers._shouldAutoPopulate(target, ACTOR_LIST_SETTING), {
+    run: false,
+    reason: "disabled",
+  });
+
+  game.settings.values.set(ACTOR_LIST_SETTING, true);
+  assert.deepEqual(ItemPilesHelpers._shouldAutoPopulate(target, ACTOR_LIST_SETTING), { run: true });
+
+  target.flags[completed] = "2026-01-01T00:00:00.000Z";
+  target.flags[enabled] = false;
+  assert.deepEqual(ItemPilesHelpers._shouldAutoPopulate(target, ACTOR_LIST_SETTING, { force: true }), {
+    run: true,
+  });
+});
+
+test("autoPopulateActorList rolls the actor list, adds items and currencies, and marks the token", async (t) => {
+  const game = createGame();
+  globalThis.game = game;
+  game.settings.values.set(ACTOR_LIST_SETTING, true);
+  const actor = new Actor("NPC");
+  const table = { name: "Loot" };
+  const retrieveCalls = [];
+  const rollTableCalls = [];
+  const addItemsCalls = [];
+  const addCurrenciesCalls = [];
+
+  game.modules.get(MODULE_ID).api.retrieveActorList = async (target, options) => {
+    retrieveCalls.push([target, options]);
+    return {
+      rollTableList: [{ rollTable: table, options: { rollsAmount: "2", rollAsTableType: "loot" } }],
+      currencies: "5gp",
+    };
+  };
+  stub(t, ItemPilesHelpers, "isValidItemPile", () => false);
+  stub(t, ItemPilesHelpers, "rollTable", async (target, options) => {
+    rollTableCalls.push([target, options]);
+    return [{ item: { name: "Sword" }, quantity: 1 }];
+  });
+  stub(t, ItemPilesHelpers, "addItems", async (target, items, options) => {
+    addItemsCalls.push([target, items, options]);
+    return items;
+  });
+  stub(t, ItemPilesHelpers, "addCurrencies", async (target, currencies) => {
+    addCurrenciesCalls.push([target, currencies]);
+  });
+
+  const result = await ItemPilesHelpers.autoPopulateActorList(actor, {
+    brtTypes: ["none", "better", "loot"],
+  });
+
+  assert.equal(result.skipped, false);
+  assert.equal(result.items.length, 1);
+  assert.equal(retrieveCalls.length, 1);
+  assert.equal(retrieveCalls[0][0], actor);
+  assert.deepEqual(retrieveCalls[0][1], { brtTypes: ["none", "better", "loot"] });
+  assert.equal(rollTableCalls.length, 1);
+  assert.equal(rollTableCalls[0][0], table);
+  assert.deepEqual(rollTableCalls[0][1], { timesToRoll: "2", rollAsTableType: "loot", resetTable: true });
+  assert.equal(addItemsCalls.length, 1);
+  assert.equal(addItemsCalls[0][0], actor);
+  assert.deepEqual(addItemsCalls[0][1], [{ item: { name: "Sword" }, quantity: 1 }]);
+  assert.deepEqual(addItemsCalls[0][2], { removeExistingActorItems: false });
+  assert.equal(addCurrenciesCalls.length, 1);
+  assert.equal(addCurrenciesCalls[0][0], actor);
+  assert.equal(addCurrenciesCalls[0][1], "5gp");
+  assert.equal(actor.updates.length, 1);
+  assert.equal(actor.updates[0][`flags.${MODULE_ID}.${ItemPilesHelpers.AUTO_POPULATE_FLAGS.ENABLED}`], true);
+  assert.equal(
+    typeof actor.updates[0][`flags.${MODULE_ID}.${ItemPilesHelpers.AUTO_POPULATE_FLAGS.COMPLETED_AT}`],
+    "string",
+  );
+});
+
+test("autoPopulateActorList can skip currencies and passes an undefined brtTypes filter", async (t) => {
+  const game = createGame();
+  globalThis.game = game;
+  game.settings.values.set(ACTOR_LIST_SETTING, true);
+  const actor = new Actor("NPC");
+  const retrieveCalls = [];
+  const addItemsCalls = [];
+  const addCurrenciesCalls = [];
+
+  game.modules.get(MODULE_ID).api.retrieveActorList = async (target, options) => {
+    retrieveCalls.push([target, options]);
+    return { rollTableList: [{ rollTable: { name: "Loot" }, options: {} }], currencies: "5gp" };
+  };
+  stub(t, ItemPilesHelpers, "isValidItemPile", () => false);
+  stub(t, ItemPilesHelpers, "rollTable", async () => []);
+  stub(t, ItemPilesHelpers, "addItems", async (target, items, options) => {
+    addItemsCalls.push([target, items, options]);
+    return items;
+  });
+  stub(t, ItemPilesHelpers, "addCurrencies", async (target, currencies) => {
+    addCurrenciesCalls.push([target, currencies]);
+  });
+
+  const result = await ItemPilesHelpers.autoPopulateActorList(actor, { addCurrencies: false });
+
+  assert.equal(result.skipped, false);
+  assert.deepEqual(retrieveCalls[0][1], { brtTypes: undefined });
+  assert.equal(addItemsCalls.length, 0);
+  assert.equal(addCurrenciesCalls.length, 0);
+  assert.equal(actor.updates.length, 1);
+});
+
+test("autoPopulateActorList skips a list without tables or currencies", async (t) => {
+  const game = createGame();
+  globalThis.game = game;
+  game.settings.values.set(ACTOR_LIST_SETTING, true);
+  const actor = new Actor("NPC");
+
+  game.modules.get(MODULE_ID).api.retrieveActorList = async () => ({ rollTableList: [], currencies: "" });
+  stub(t, ItemPilesHelpers, "isValidItemPile", () => false);
+  stub(t, ItemPilesHelpers, "addItems", async () => {
+    throw new Error("addItems must not run for an empty list");
+  });
+  stub(t, ItemPilesHelpers, "addCurrencies", async () => {
+    throw new Error("addCurrencies must not run for an empty list");
+  });
+
+  assert.deepEqual(await ItemPilesHelpers.autoPopulateActorList(actor), {
+    items: [],
+    skipped: true,
+    reason: "no-tables",
+  });
+  assert.equal(actor.updates.length, 0);
+});
+
+test("autoPopulateActorList adds currencies when the list has no tables", async (t) => {
+  const game = createGame();
+  globalThis.game = game;
+  game.settings.values.set(ACTOR_LIST_SETTING, true);
+  const actor = new Actor("NPC");
+  const addCurrenciesCalls = [];
+
+  game.modules.get(MODULE_ID).api.retrieveActorList = async () => ({
+    rollTableList: [],
+    currencies: "2gp",
+  });
+  stub(t, ItemPilesHelpers, "isValidItemPile", () => false);
+  stub(t, ItemPilesHelpers, "addItems", async () => {
+    throw new Error("addItems must not run for a currencies-only list");
+  });
+  stub(t, ItemPilesHelpers, "addCurrencies", async (target, currencies) => {
+    addCurrenciesCalls.push([target, currencies]);
+  });
+
+  const result = await ItemPilesHelpers.autoPopulateActorList(actor);
+
+  assert.equal(result.skipped, false);
+  assert.equal(addCurrenciesCalls.length, 1);
+  assert.equal(addCurrenciesCalls[0][0], actor);
+  assert.equal(addCurrenciesCalls[0][1], "2gp");
+  assert.equal(actor.updates.length, 1);
+});
+
+test("autoPopulateActorList leaves item piles to the item pile path", async (t) => {
+  const game = createGame();
+  globalThis.game = game;
+  game.settings.values.set(ACTOR_LIST_SETTING, true);
+  const actor = new Actor("Pile");
+
+  game.modules.get(MODULE_ID).api.retrieveActorList = async () => {
+    throw new Error("retrieveActorList must not run for an item pile");
+  };
+  stub(t, ItemPilesHelpers, "isValidItemPile", () => true);
+
+  assert.deepEqual(await ItemPilesHelpers.autoPopulateActorList(actor), {
+    items: [],
+    skipped: true,
+    reason: "item-pile",
+  });
+});
+
+test("autoPopulateActorList unlinks the token and targets it when requested", async (t) => {
+  const game = createGame();
+  globalThis.game = game;
+  game.settings.values.set(ACTOR_LIST_SETTING, true);
+  const actor = new Actor("NPC");
+  const token = new TokenDocument(actor, { actorLink: true });
+  const table = { name: "Loot" };
+  const addItemsCalls = [];
+  const addCurrenciesCalls = [];
+
+  game.modules.get(MODULE_ID).api.retrieveActorList = async () => ({
+    rollTableList: [{ rollTable: table, options: {} }],
+    currencies: "1gp",
+  });
+  stub(t, ItemPilesHelpers, "isValidItemPile", () => false);
+  stub(t, ItemPilesHelpers, "rollTable", async () => [{ item: { name: "Sword" }, quantity: 1 }]);
+  stub(t, ItemPilesHelpers, "addItems", async (target, items, options) => {
+    addItemsCalls.push([target, items, options]);
+    return items;
+  });
+  stub(t, ItemPilesHelpers, "addCurrencies", async (target, currencies) => {
+    addCurrenciesCalls.push([target, currencies]);
+  });
+
+  const result = await ItemPilesHelpers.autoPopulateActorList(token, {
+    unlinkToken: true,
+    removeExistingActorItems: true,
+  });
+
+  assert.equal(result.skipped, false);
+  assert.deepEqual(token.updates[0], { actorLink: false });
+  assert.equal(token.actorLink, false);
+  assert.equal(addItemsCalls.length, 1);
+  assert.equal(addItemsCalls[0][0], token);
+  assert.deepEqual(addItemsCalls[0][2], { removeExistingActorItems: true });
+  assert.equal(addCurrenciesCalls.length, 1);
+  assert.equal(addCurrenciesCalls[0][0], token);
+  assert.equal(addCurrenciesCalls[0][1], "1gp");
+  assert.equal(token.updates.length, 2);
+});
+
+test("autoPopulateToken uses the actor list only when the target is not an item pile", async (t) => {
+  const game = createGame();
+  globalThis.game = game;
+  const actor = new Actor("NPC");
+  const itemPileCalls = [];
+  const actorListCalls = [];
+
+  stub(t, ItemPilesHelpers, "autoPopulateItemPile", async (target, options) => {
+    itemPileCalls.push([target, options]);
+    return { items: [], skipped: true, reason: "not-an-item-pile" };
+  });
+  stub(t, ItemPilesHelpers, "autoPopulateActorList", async (target, options) => {
+    actorListCalls.push([target, options]);
+    return { items: [], skipped: false };
+  });
+
+  const result = await ItemPilesHelpers.autoPopulateToken(actor, { force: true });
+
+  assert.deepEqual(result, { items: [], skipped: false });
+  assert.equal(itemPileCalls.length, 1);
+  assert.equal(actorListCalls.length, 1);
+  assert.equal(actorListCalls[0][0], actor);
+  assert.deepEqual(actorListCalls[0][1], { force: true });
+});
+
+test("autoPopulateToken stops when the item pile path handles the target", async (t) => {
+  const game = createGame();
+  globalThis.game = game;
+  const actor = new Actor("Pile");
+
+  stub(t, ItemPilesHelpers, "autoPopulateItemPile", async () => ({
+    items: [],
+    skipped: true,
+    reason: "disabled",
+  }));
+  stub(t, ItemPilesHelpers, "autoPopulateActorList", async () => {
+    throw new Error("autoPopulateActorList must not run when the item pile path handles the target");
+  });
+
+  assert.deepEqual(await ItemPilesHelpers.autoPopulateToken(actor), {
+    items: [],
+    skipped: true,
+    reason: "disabled",
+  });
+});
+
+test("autoPopulateItemPile unlinks the token and targets it when requested", async (t) => {
+  const game = createGame();
+  globalThis.game = game;
+  game.settings.values.set(ITEM_PILE_SETTING, true);
+  const actor = new Actor("Pile");
+  actor.flags["item-piles.data"] = { tablesForPopulate: [{ uuid: "RollTable.1" }] };
+  const token = new TokenDocument(actor, { actorLink: true });
+  const addItemsCalls = [];
+
+  stub(t, ItemPilesHelpers, "isValidItemPile", () => true);
+  stub(t, ItemPilesHelpers, "_rollPopulationTable", async () => [{ item: { name: "Gold" }, quantity: 1 }]);
+  stub(t, ItemPilesHelpers, "addItems", async (target, items, options) => {
+    addItemsCalls.push([target, items, options]);
+    return items;
+  });
+
+  const result = await ItemPilesHelpers.autoPopulateItemPile(token, { unlinkToken: true });
+
+  assert.equal(result.skipped, false);
+  assert.deepEqual(token.updates[0], { actorLink: false });
+  assert.equal(token.actorLink, false);
+  assert.equal(addItemsCalls.length, 1);
+  assert.equal(addItemsCalls[0][0], token);
+  assert.deepEqual(addItemsCalls[0][2], { removeExistingActorItems: false });
+  assert.equal(token.updates.length, 2);
+});

@@ -239,6 +239,7 @@ const API = {
      * @param {object} [options] Options for this run.
      * @param {boolean} [options.force=false] Ignore the opt-in flag and the completed marker.
      * @param {boolean} [options.removeExistingActorItems=false] Clear the actor's existing items before adding the rolled ones. Requires a token target.
+     * @param {boolean} [options.unlinkToken=false] Unlink the token before adding the rolled items, so they stay on the token's actor.
      * @returns {Promise<{items: ItemData[], skipped: boolean, reason?: string}>} The items added and why the run was skipped.
      */
     async autoPopulateItemPile(target, options = {}) {
@@ -253,6 +254,9 @@ const API = {
      * @param {object} [options] Options for this run.
      * @param {boolean} [options.force=false] Ignore the opt-in flag and the completed marker.
      * @param {boolean} [options.removeExistingActorItems=false] Clear the actor's existing items before adding the rolled ones. Requires a token target.
+     * @param {boolean} [options.unlinkToken=false] Unlink the token before adding the rolled items, so they stay on the token's actor.
+     * @param {('none'|'better'|'loot'|'harvest'|'story')[]} [options.brtTypes] Roll only these table types; omit to roll every entry.
+     * @param {boolean} [options.addCurrencies=true] Add the currencies saved in the actor list.
      * @returns {Promise<{items: ItemData[], skipped: boolean, reason?: string}>} The items added and why the run was skipped.
      */
     async autoPopulateActorList(target, options = {}) {
@@ -265,6 +269,9 @@ const API = {
      * @param {object} [options] Options for this run.
      * @param {boolean} [options.force=false] Ignore the opt-in flag and the completed marker.
      * @param {boolean} [options.removeExistingActorItems=false] Clear the actor's existing items before adding the rolled ones. Requires a token target.
+     * @param {boolean} [options.unlinkToken=false] Unlink the token before adding the rolled items, so they stay on the token's actor.
+     * @param {('none'|'better'|'loot'|'harvest'|'story')[]} [options.brtTypes] Roll only these actor-list table types; omit to roll every entry.
+     * @param {boolean} [options.addCurrencies=true] Add the currencies saved in the actor list.
      * @returns {Promise<{items: ItemData[], skipped: boolean, reason?: string}>} The items added and why the run was skipped.
      */
     async autoPopulateToken(target, options = {}) {

@@ -1,0 +1,146 @@
+{
+  "__MODULE_ID__": {
+    "JumpToResult": "Vai al risultato ({count})",
+    "api": {
+      "msg": {
+        "compendiumEmpty": "Il compendio {title} ({name}) è vuoto.`",
+        "compendiumNotFound": "Compendio << {name} >> non trovato.",
+        "generateRolltableFromCompendium": "Genera tabella di tiro.",
+        "startRolltableGeneration": "Avvio della generazione della tabella per {title} ({name}) con {compendiumSize} voci.",
+        "rolltableGenerationFinished": "Generazione della tabella per {title} ({name}) completata.",
+        "rollCompendiumAsRolltable": "Tiro sul compendio come tabella."
+      }
+    },
+    "Buttons": {
+      "GenerateLoot": "Genera bottino",
+      "Currency": {
+        "label": "Valuta",
+        "Share": "Condividi",
+        "Shared": "Condivisa!"
+      },
+      "ShareCurrency": "Condividi valuta",
+      "Reroll": {
+        "Title": "Mostra i pulsanti per ritirare",
+        "Description": "Mostra un pulsante Ritira su ogni carta di risultato di un tiro su una tabella (solo per le nuove carte). Funziona solo con le carte di bottino o se l'output dei tiri è condensato. Le tabelle predefinite non sono interessate."
+      },
+      "Open": {
+        "Title": "Mostra i pulsanti `Apri`",
+        "Description": "Mostra un pulsante Apri su ogni messaggio di risultato di un tiro su una tabella (solo per le nuove carte). Funziona solo con le carte di bottino o se l'output dei tiri è condensato. Le tabelle predefinite non sono interessate."
+      },
+      "Rolltable": {
+        "Configuration": {
+          "Title": "Configurazione tabella di tiro",
+          "Description": "Configura la tabella di tiro"
+        }
+      }
+    },
+    "Formula": "Formula",
+    "Roll": "Tira",
+    "TypeLabel": "Tipo `Better Table`",
+    "TypeDefault": "Tabella predefinita",
+    "BetterTable": "Tabella `Better Table`",
+    "TypeLoot": "Tabella di bottino (loot)",
+    "TypeStory": "Tabella storia",
+    "CurrencyLoot": "Bottino in valuta",
+    "CurrencyLootPlaceholder": "Aggiungi formule separate da virgole, ad es.: 1d4[gp], (1d4+1)*10[sp]",
+    "LootActorName": "Aggiungi bottino all'attore",
+    "LootActorNamePlaceholder": "Se vuoto, viene creato ogni volta un nuovo attore",
+    "LootRollAmount": "Numero di tiri",
+    "LootRollAmountPlaceholder": "Tira più volte sull'intera tabella.",
+    "DrawResultPlural": "Hai estratto {amount} risultati da {name}",
+    "DrawResultSingular": "Hai estratto {amount} risultato da {name}",
+    "DrawResultZero": "Tiro su {name}",
+    "DrawReroll": "Ritira",
+    "OpenRolltable": "Apri tabella di tiro",
+    "Settings": {
+      "CraftingIntegrations": {
+        "beavers-crafting": "Abilita l'integrazione con Beaver's Crafting (D&D 5e)",
+        "mastercrafted": "Abilita l'integrazione con Mastercrafted",
+        "Hint": "Il totale di una prova di creazione seleziona gli oggetti da una tabella BRT configurata. La modifica ha effetto dopo il ricaricamento del mondo."
+      },
+      "AutoPopulateItemPiles": {
+        "Title": "Popola automaticamente gli Item Piles al posizionamento",
+        "Description": "Quando un GM posiziona un token i cui dati Item Piles contengono tabelle di popolazione, queste vengono tirate e i risultati aggiunti alla pila. Imposta il flag del token better-rolltables.brt-auto-populated su true o false per includere o escludere il token; un flag assente segue questa impostazione. Un'esecuzione completata viene salvata in better-rolltables.brt-auto-populated-at."
+      },
+      "AutoPopulateActorList": {
+        "Title": "Popola automaticamente le liste attore al posizionamento",
+        "Description": "Quando un GM posiziona un token il cui attore non è una pila Item Piles e ha una lista attore di Better Roll Tables, le tabelle elencate vengono tirate e i risultati aggiunti all'attore. Imposta il flag del token better-rolltables.brt-auto-populated su true o false per includere o escludere il token; un flag assente segue questa impostazione. Un'esecuzione completata viene salvata in better-rolltables.brt-auto-populated-at."
+      },
+      "IssueTracker": "Segnala un problema su GitHub",
+      "Module": {
+        "AdvancedSettings": {
+          "Title": "Impostazioni avanzate",
+          "Description": "Impostazioni più avanzate per le tabelle di tiro",
+          "Menu": {
+            "Base": {
+              "Title": "Impostazioni di base",
+              "Description": " per BetterRolltables"
+            },
+            "UI": {
+              "Title": "Integrazione",
+              "Description": " con l'interfaccia di Foundry"
+            },
+            "Loot": {
+              "Title": "Bottino",
+              "Description": " per la scheda del bottino (loot)"
+            },
+            "Tags": {
+              "Title": "Tag",
+              "Description": " per i tag sulle tabelle di tiro"
+            }
+          }
+        }
+      },
+      "LootSheet": {
+        "title": "Scheda da usare per il bottino",
+        "description": "È possibile impostare una scheda diversa per la scheda di un attore o di un token."
+      },
+      "SpellCompendium": {
+        "Title": "Compendio degli incantesimi",
+        "Description": "Puoi indicare un compendio di incantesimi: quando una pergamena viene estratta da una tabella di bottino (deve avere un nome specifico), viene tirato un incantesimo casuale da questo compendio."
+      },
+      "ShowWarningBeforeReroll": {
+        "Title": "Confermare il nuovo tiro?",
+        "Description": "Mostrare una finestra di conferma prima di ritirare?"
+      },
+      "UseCondensedBetterRoll": {
+        "Title": "Output dei tiri condensato",
+        "Description": "Se attivo, gli stessi risultati vengono raggruppati con un moltiplicatore per risparmiare spazio. Questa opzione può velocizzare i tiri sulle tabelle. Le tabelle predefinite non sono interessate."
+      },
+      "AddRollInRolltableContextMenu": {
+        "Title": "Tira dal menu contestuale",
+        "Description": "Aggiunge a tutte le tabelle di tiro una voce del menu contestuale che permette di tirare sulla tabella."
+      },
+      "AddRollInCompediumContextMenu": {
+        "Title": "Tira sul compendio",
+        "Description": "Permette di tirare su un compendio (non vuoto) dal menu contestuale."
+      },
+      "RerollWarning": {
+        "Title": "Ritirare?",
+        "Description": "Verrà eseguito un nuovo tiro e il risultato precedente andrà perso. Sei sicuro?"
+      },
+      "RollTableFromJournal": {
+        "Title": "Estendi i diari",
+        "Description": "Aggiunge alle tabelle di tiro nei diari un pulsante per tirare."
+      },
+      "ShareCurrencyButton": {
+        "Title": "Condividi valuta",
+        "Description": "Mostra un pulsante nel messaggio per condividere la valuta (se presente) (solo D&D 5e)."
+      },
+      "AlwaysShowGeneratedLootAsMessage": {
+        "Title": "Notifica del bottino",
+        "Description": "Se attivo, il bottino generato e aggiunto a un attore viene mostrato anche come messaggio informativo."
+      },
+      "Tags": {
+        "Use": {
+          "Title": "Usa i tag",
+          "Description": "Usa tag personalizzati sulle tabelle di tiro."
+        },
+        "Defaults": {
+          "Title": "Tag predefiniti",
+          "Description": "Tag predefiniti da aggiungere a ogni tabella modificata."
+        }
+      }
+    }
+  }
+}
