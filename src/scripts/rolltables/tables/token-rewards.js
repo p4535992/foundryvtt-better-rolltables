@@ -4,26 +4,51 @@ import ItemPilesHelpers from "../lib/item-piles-helpers.js";
 import { HarvestChatCard } from "./harvest/harvest-chat-card.js";
 import { BRTHarvestHelpers } from "./harvest/harvest-helpers.js";
 import { LootChatCard } from "./loot/loot-chat-card.js";
+import { planTokenStock } from "./token-stock.js";
 
 const busy = new Set();
 const key = name => `${CONSTANTS.MODULE_ID}.TokenRewards.${name}`;
 
 function sceneToken(reference) {
     const token = canvas.scene?.tokens.get(reference.id);
-    if (!token?.actor || token.uuid !== reference.uuid) throw new Error("The selected scene token is unavailable.");
+    if (!token?.actor || token.uuid !== reference.uuid || token.actorId !== reference.actorId) {
+        throw new Error("The selected scene token or its actor has changed.");
+    }
     return token;
 }
 
-function inventoryActor(reference) {
+function inventoryActor(reference, worldActorUuid) {
     const token = sceneToken(reference);
+    if (worldActorUuid) {
+        if (token.actorLink !== true || token.actor.uuid !== worldActorUuid || game.actors.get(token.actorId) !== token.actor) {
+            throw new Error("The token is no longer linked to the selected world actor.");
+        }
+        return token.actor;
+    }
     if (token.actorLink !== false || !token.actor.isToken || token.actor.token !== token) {
         throw new Error("Could not verify the selected token's synthetic actor.");
     }
     return token.actor;
 }
 
-/** Snapshot the selection and distribute an independent Roll+ draw to each scene token. */
-export async function populateSceneTokens(table, targets = null, options = {}, promptHarvest = false) {
+async function convertRestockedTokens(references, type) {
+    const api = game.itempiles.API;
+    const targets = [];
+    for (const reference of references) {
+        inventoryActor(reference, reference.worldActorUuid);
+        const token = sceneToken(reference);
+        const flags = api.getActorFlagData(token);
+        if (!flags?.enabled || flags.type !== type) targets.push(token);
+    }
+    if (!targets.length) return;
+    const converted = await api.turnTokensIntoItemPiles(targets, { pileSettings: { type } });
+    if (!Array.isArray(converted) || !targets.every(token => converted.includes(token.uuid))) {
+        throw new Error("Item Piles did not confirm the requested conversion.");
+    }
+}
+
+/** Draw for each requested inventory. Shared-actor recipients are explicitly chosen in the GM dialog. */
+export async function populateSceneTokens(table, targets = null, options = {}, promptHarvest = false, restock = null) {
     if (!game.user.isGM || !table?.testUserPermission(game.user, "OBSERVER")) return;
     const selected = targets ?? canvas.tokens?.controlled ?? [];
     const documents = (Array.isArray(selected) ? selected : [selected]).map(token => token.document ?? token);
@@ -31,15 +56,34 @@ export async function populateSceneTokens(table, targets = null, options = {}, p
         ui.notifications.warn(game.i18n.localize(key("Select")));
         return;
     }
-    const pending = [...new Map(documents.map(doc => [doc.uuid, doc])).values()];
-    if (pending.some(doc => busy.has(doc.uuid))) return;
+    const pending = new Map();
+    const locks = new Set();
+    for (const { id, uuid, name, actorId, actorLink } of documents) {
+        if (locks.has(uuid)) continue;
+        const worldActorUuid = restock?.worldActors?.get(uuid);
+        const destination = worldActorUuid ?? uuid;
+        if (!pending.has(destination)) pending.set(destination, []);
+        pending.get(destination).push({ id, uuid, name, actorId, actorLink, worldActorUuid });
+        locks.add(uuid);
+        locks.add(destination);
+    }
+    if ([...locks].some(id => busy.has(id))) return ui.notifications.warn(game.i18n.localize(key("Busy")));
     const type = options.rollAsTableType ?? table.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.TABLE_TYPE_KEY) ?? table.sheet?.constructor.brtTableType;
     const harvest = type === CONSTANTS.TABLE_TYPE_HARVEST;
     const drawForSelection = async (_table, check) => {
-        for (const reference of pending) {
-            let stage = "Draw";
+        for (const references of pending.values()) {
+            const reference = references[0];
+            const { worldActorUuid } = reference;
+            let stage = "TargetChanged";
             try {
-                const actor = sceneToken(reference).actor;
+                const token = sceneToken(reference);
+                if (token.actorLink !== reference.actorLink) throw new Error("Token link changed after selection.");
+                if (restock && !worldActorUuid && token.actorLink) {
+                    stage = "Unlink";
+                    await token.update({ actorLink: false });
+                }
+                const actor = restock ? inventoryActor(reference, worldActorUuid) : token.actor;
+                stage = "Draw";
                 const path = table.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.GENERIC_TOKEN_ROLL_PATH);
                 const rollOptions = { ...options };
                 if (path && rollOptions.roll == null) {
@@ -53,41 +97,61 @@ export async function populateSceneTokens(table, targets = null, options = {}, p
                 const { draw, brtTable, additionalRolls } = await prepareRollPlus(table, {
                     rollMode: "gmroll", ...rollOptions, ...check, rollAsTableType: type, stackResultsWithBRTLogic: false,
                 });
-                const items = await ItemPilesHelpers._convertResultsToStackedItems(draw.results);
-                const money = Object.entries(draw.currenciesData).filter(([, amount]) => amount > 0)
+                const rolledItems = await ItemPilesHelpers._convertResultsToStackedItems(draw.results, { preserveSources: !!restock });
+                const currency = !restock || restock.includeCurrency ? draw.currenciesData : {};
+                const money = Object.entries(currency).filter(([, amount]) => amount > 0)
                     .map(([unit, amount]) => `${amount}${unit}`).join(" ");
+                stage = "TargetChanged";
+                const targetActor = restock ? inventoryActor(reference, worldActorUuid) : sceneToken(reference).actor;
+                stage = "Stock";
+                const items = restock ? planTokenStock(targetActor, rolledItems, restock.topUp) : rolledItems;
+                let delivered = [];
                 if (items.length || money) {
-                    stage = "Unlink";
-                    const target = sceneToken(reference);
-                    if (target.actorLink) await target.update({ actorLink: false });
-                    const actor = inventoryActor(reference);
+                    if (!restock && sceneToken(reference).actorLink) {
+                        stage = "Unlink";
+                        await sceneToken(reference).update({ actorLink: false });
+                    }
                     if (items.length) {
                         stage = "Items";
-                        await ItemPilesHelpers.addItems(actor, items);
+                        const result = await ItemPilesHelpers.addItems(inventoryActor(reference, worldActorUuid), items);
+                        if (result === false) throw new Error("Item Piles cancelled delivery.");
+                        delivered = result ?? items;
                     }
                     if (money) {
                         stage = items.length ? "MoneyAfterItems" : "Money";
-                        await ItemPilesHelpers.addCurrencies(inventoryActor(reference), money);
+                        if (await ItemPilesHelpers.addCurrencies(inventoryActor(reference, worldActorUuid), money) === false) throw new Error("Item Piles cancelled delivery.");
+                    }
+                }
+                const pileType = restock?.conversions?.get(reference.uuid);
+                if (pileType) {
+                    try {
+                        await convertRestockedTokens(references, pileType);
+                    } catch (error) {
+                        console.error(`${CONSTANTS.MODULE_ID} | ${reference.uuid} | Conversion`, error);
+                        ui.notifications.warn(game.i18n.format(key("ConversionFailed"), { name: reference.name }));
                     }
                 }
                 if (options.displayChat === false) continue;
                 stage = "Chat";
                 const card = harvest
-                    ? new HarvestChatCard(draw.results, brtTable.rollMode, draw.roll, draw.currenciesData)
-                    : new LootChatCard(draw.results, draw.currenciesData, brtTable.rollMode, draw.roll);
+                    ? new HarvestChatCard(draw.results, brtTable.rollMode, draw.roll, currency)
+                    : new LootChatCard(draw.results, currency, brtTable.rollMode, draw.roll);
                 card.speaker = ChatMessage.getSpeaker({ token: sceneToken(reference) });
+                if (restock) card.restockSummary = delivered.length
+                    ? game.i18n.format(key("Added"), { items: delivered.map(({ item, quantity }) => `${quantity} × ${item.name}`).join(", ") })
+                    : game.i18n.localize(key("NoItems"));
                 await card.createChatCard(table, additionalRolls);
             } catch (error) {
                 console.error(`${CONSTANTS.MODULE_ID} | ${reference.uuid} | ${stage}`, error);
-                ui.notifications.error(game.i18n.format(key("Failed"), { name: reference.name, stage: game.i18n.localize(key(stage)) }));
+                ui.notifications.error(game.i18n.format(key("Failed"), { name: reference.name, stage: stage === "Stock" ? error.message : game.i18n.localize(key(stage)) }));
             }
         }
     };
-    for (const doc of pending) busy.add(doc.uuid);
+    for (const id of locks) busy.add(id);
     try {
         if (harvest && promptHarvest) await BRTHarvestHelpers.rollFromSheet(table, drawForSelection);
         else await drawForSelection(table);
     } finally {
-        for (const doc of pending) busy.delete(doc.uuid);
+        for (const id of locks) busy.delete(id);
     }
 }

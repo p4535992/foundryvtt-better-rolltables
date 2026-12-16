@@ -660,6 +660,29 @@
     }
 }
 
+.brt-restock-targets {
+    display: grid;
+    gap: 0.6rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 40vh;
+    overflow-y: auto;
+
+    li {
+        display: grid;
+        gap: 0.15rem;
+        overflow-wrap: anywhere;
+    }
+
+    .brt-restock-member {
+        display: grid;
+        gap: 0.15rem;
+        padding: 0.25rem 0.5rem;
+        border-inline-start: 2px solid var(--color-border-light-2);
+    }
+}
+
 // Property picker opened from a filter row: the paths of the saved results and of their item.
 .#{$module-id}.brt-item-filter-properties {
     .brt-item-filter-properties-body {

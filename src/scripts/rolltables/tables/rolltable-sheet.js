@@ -5,7 +5,7 @@ import { addCraftingControl } from "../crafting/tables.js";
 import { addItemFiltersControl } from "./item-filters-control.js";
 import { addPercentageControls } from "./percentage-controls.js";
 import { addRowCurrencyControls, editRowCurrencies } from "./result-currencies.js";
-import { populateSceneTokens } from "./token-rewards.js";
+import { promptTokenRestock } from "./token-restock-dialog.js";
 import { addJournalPageResult, addResultNavigator, scrollPastResults, syncRollButton } from "./sheet-actions.js";
 
 /** Foundry 14 sheet actions shared by the four Better Roll Tables sheets. */
@@ -21,7 +21,7 @@ export class BetterRollTableSheet extends foundry.applications.sheets.RollTableS
             async brtPopulateTokens() {
                 const tokens = [...(canvas.tokens?.controlled ?? [])];
                 if (tokens.length && this.isEditMode && this.isEditable) await this.submit({ operation: { render: false } });
-                return populateSceneTokens(this.document, tokens, { rollAsTableType: this.constructor.brtTableType }, true);
+                return promptTokenRestock(this.document, tokens, { rollAsTableType: this.constructor.brtTableType });
             },
             /** Draw from the current sheet using its Roll+ rules. */
             brtRollPlus(event, button) {

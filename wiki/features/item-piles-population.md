@@ -10,7 +10,13 @@ Better Roll Tables converts the drawn rows into Item Piles item data. A merchant
 
 ## Give rewards to scene tokens
 
-Select one or more tokens on the canvas. As GM, choose **Give to selected tokens** in the table sheet or the table’s sidebar context menu. BRT draws independently for each token, adds the items and currency through Item Piles, and posts the draw to GM chat under that token’s name. A token receiving inventory is unlinked from its base actor before delivery. Existing inventory stays on the token. Running the action again adds another draw.
+Select one or more tokens on the canvas. As GM, choose **Restock tokens** in the BRT table sheet or the table’s sidebar context menu. The same action in an Item Piles merchant, pile or vault window offers its configured tables and the world’s tables. Ordinary monsters and NPCs can receive inventory directly and keep their current token type.
+
+Selected tokens linked to the same actor appear in one row with their names, count and an **Unlink from actor before rolling** checkbox. Leave it checked to detach each selected token in that group and roll independently for each inventory. Clear it to roll once for the actor’s shared inventory using the first listed token. Each already-unlinked token has its own row and receives its own draw. Cancelling closes the form before any token or inventory changes.
+
+Each token has its own **Convert to Item Pile** checkbox (off by default) and type dropdown. The dropdown uses the types from the Item Piles configuration, including types registered by active extensions. With **Unlink** checked, a token can become a merchant while another becomes a container or stays an ordinary monster. With **Unlink** cleared, the first listed token’s conversion choice applies to all selected tokens in that group and their shared world actor. Conversion runs after inventory delivery.
+
+Choose **Add the rolled quantity** to add the draw to existing stock, or **Top up to the rolled quantity** to add only the shortfall. For a draw of three potions, a token with two receives one in top-up mode. A token with four keeps all four. BRT recognizes items by their source UUID even when they have a commercial name. Enable the currency checkbox to credit rolled coins, including draws from currency-only tables. The GM chat card identifies the token used for the draw and shows the quantities added.
 
 In edit mode on a BRT sheet, choose the coin icon beside a result to configure its currency. Enter a fixed amount or a dice formula for each Item Piles denomination. A linked item can award both the item and coins. The row formulas roll once when the row is selected, independently of its item quantity, and add to any table-wide currency.
 

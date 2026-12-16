@@ -3,6 +3,7 @@ import { registerDefaultRollPlus } from "../default-roll-plus.js";
 import { CONSTANTS } from "../constants/constants.js";
 import { BetterTables } from "../better-tables.js";
 import { registerResultLinkControls } from "../tables/result-link-controls.js";
+import { registerItemPilesRestock } from "../tables/token-restock-dialog.js";
 import { BRTUtils } from "../core/utils.js";
 import { addIssueTrackerLink, registerSettings } from "../settings.js";
 import { BetterRollTableBetterConfig } from "../tables/better/brt-rolltable-config.js";
@@ -63,6 +64,7 @@ class BetterRolltableHooks {
         //   Hooks.on("renderRollTableConfig", BetterRT.enhanceRollTableView);
         // }
         Hooks.on("renderSettingsConfig", addIssueTrackerLink);
+        registerItemPilesRestock();
         Hooks.on("renderRollTableConfig", BetterTables.checkRenderDefaultRollTableConfig);
         Hooks.on("renderChatMessage", BetterTables.handleChatMessageButtons);
         Hooks.on("createToken", (tokenDocument) => {

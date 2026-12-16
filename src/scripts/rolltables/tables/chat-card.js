@@ -18,11 +18,13 @@ export async function publishRollCard(card, table, type, additionalRolls = []) {
         if (missed) {
             message.flavor = game.i18n.format(`${CONSTANTS.MODULE_ID}.DrawNoMatch`, { name: foundry.utils.escapeHTML(table.name) });
         }
+        if (card.restockSummary && rollMode === "gmroll") message.content += `<p>${foundry.utils.escapeHTML(card.restockSummary)}</p>`;
         BRTUtils.addRollModeToChatData(message, rollMode);
         await ChatMessage.create(message);
     }
     if (card.atLeastOneRollIsHidden) {
         const message = await card.prepareCharCartGM(table, additionalRolls);
+        if (card.restockSummary) message.content += `<p>${foundry.utils.escapeHTML(card.restockSummary)}</p>`;
         if (card.speaker) message.speaker = card.speaker;
         // Foundry hides blind content from its player author as well as from other players.
         BRTUtils.addRollModeToChatData(message, game.user.isGM ? "gmroll" : "blindroll");

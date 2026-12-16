@@ -6,7 +6,7 @@
       "brt-token-roll-path": "system.details.cr"
     }
   },
-  "description": "Give to selected tokens to draw individual treasure using each token's challenge rating. A regular draw uses the CR 0-4 tier.",
+  "description": "Use Restock tokens and enable rolled currencies to draw individual treasure using each token's challenge rating. A regular draw uses the CR 0-4 tier.",
   "results": [
     {
       "_id": "jbvhfiOZ4hqlb9Qb",

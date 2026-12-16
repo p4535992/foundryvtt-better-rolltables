@@ -178,7 +178,7 @@ export default class ItemPilesHelpers {
             if (!currencies) {
                 return;
             }
-            await game.itempiles.API.addCurrencies(actorOrToken, currencies);
+            return game.itempiles.API.addCurrencies(actorOrToken, currencies);
         } else {
             if (ItemPilesHelpers._isEmptyObject(currencies)) {
                 return;
@@ -195,7 +195,7 @@ export default class ItemPilesHelpers {
             Logger.debug("addCurrencies | Currencies for Item Piles:", currenciesForItemPiles);
             const currenciesForItemPilesS = currenciesForItemPiles.join(" ");
             Logger.debug("addCurrencies | Currencies string for Item Piles:" + currenciesForItemPilesS);
-            await game.itempiles.API.addCurrencies(actorOrToken, currenciesForItemPilesS);
+            return game.itempiles.API.addCurrencies(actorOrToken, currenciesForItemPilesS);
         }
     }
 
@@ -1002,7 +1002,10 @@ export default class ItemPilesHelpers {
         const items = [];
         rolledItems.forEach((newItem) => {
             // MOD 4535992
-            const existingItem = ItemPilesHelpers.findSimilarItem(items, newItem);
+            const origin = newItem.item.flags?.[CONSTANTS.MODULE_ID]?.[CONSTANTS.FLAGS.GENERIC_RESULT_UUID];
+            const existingItem = options.preserveSources && origin
+                ? items.find(entry => entry.item.flags?.[CONSTANTS.MODULE_ID]?.[CONSTANTS.FLAGS.GENERIC_RESULT_UUID] === origin)
+                : ItemPilesHelpers.findSimilarItem(items, newItem);
             //  const existingItem = items.find((item) => item.documentId === newItem.documentId);
             if (existingItem) {
                 existingItem.quantity += Math.max(newItem.quantity, 1);

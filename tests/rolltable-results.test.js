@@ -276,6 +276,139 @@ test("selected tokens share a base actor but get independent inventory, money an
   assert.equal(errors.length, 1);
 });
 
+test("top-up counts all stock from the same UUID, honours commercial names and never reduces excess stock", async (t) => {
+  const { planTokenStock } = await import("../src/scripts/rolltables/tables/token-stock.js");
+  t.mock.method(ItemPiles, "hasItemQuantity", (item) => item.qty != null);
+  t.mock.method(ItemPiles, "getItemQuantity", (item) => item.qty);
+  t.mock.method(ItemPiles, "findSimilarItem", (items, item, { returnOne = true } = {}) => {
+    const matches = items.filter((owned) => owned.name === item.name);
+    return returnOne ? matches[0] : matches;
+  });
+  const source = "Compendium.lab.herbs.Item.a";
+  const item = { name: "Royal tonic", qty: 3, flags: flags({ [FLAGS.GENERIC_RESULT_UUID]: source }) };
+  const stock = [
+    { id: "p1", name: "Healing potion", qty: 1, _stats: { compendiumSource: source } },
+    { id: "p2", name: "Old tonic", qty: 1, flags: flags({ [FLAGS.GENERIC_RESULT_UUID]: source }) },
+  ];
+  const plan = (topUp) => planTokenStock({ items: stock }, [item], topUp);
+  assert.deepEqual(plan(true), [{ item: { ...item, _id: "p1" }, quantity: 1 }]);
+  assert.equal(plan(false)[0].quantity, 3);
+  stock[1].qty = 3;
+  assert.deepEqual(plan(true), []);
+  stock.length = 0;
+  stock.push({ id: "foreign", name: item.name, qty: 10, flags: flags({ [FLAGS.GENERIC_RESULT_UUID]: "Item.other" }) });
+  assert.throws(() => plan(true), /Conflict/);
+  assert.equal(stock[0].qty, 10);
+  const legacy = { name: item.name, id: "legacy", qty: 1 };
+  const otherSource = { ...item, flags: flags({ [FLAGS.GENERIC_RESULT_UUID]: "Item.other" }) };
+  assert.throws(() => planTokenStock({ items: [legacy] }, [item, otherSource], true), /Conflict/);
+  assert.equal(item._id, undefined);
+});
+
+test("restock rolls once per shared actor or independently after unlink, with opt-in currency and pile conversion", async (t) => {
+  const { game } = globalThis;
+  const { populateSceneTokens } = await import("../src/scripts/rolltables/tables/token-rewards.js");
+  const { LootChatCard } = await import("../src/scripts/rolltables/tables/loot/loot-chat-card.js");
+  const base = { id: "beast", uuid: "Actor.beast", items: [], flags: {} };
+  const tokens = ["first", "second", "third"].map((id) => ({
+    id,
+    name: id,
+    uuid: `Scene.s.Token.${id}`,
+    actorId: base.id,
+    actor: base,
+    actorLink: true,
+    async update(changes) {
+      assert.deepEqual(changes, { actorLink: false });
+      this.actorLink = false;
+      this.actor = { items: [...base.items], token: this, isToken: true };
+    },
+  }));
+  const [first, second, third] = tokens;
+  const originals = [globalThis.canvas, globalThis.ui, globalThis.ChatMessage];
+  const originalActors = game.actors;
+  const originalApi = game.itempiles.API;
+  t.after(() => {
+    [globalThis.canvas, globalThis.ui, globalThis.ChatMessage] = originals;
+    game.actors = originalActors;
+    game.itempiles.API = originalApi;
+  });
+  globalThis.canvas = {
+    scene: { tokens: new Map(tokens.map((token) => [token.id, token])) },
+    tokens: { controlled: [] },
+  };
+  const warnings = [];
+  game.actors = new Map([[base.id, base]]);
+  globalThis.ui = { notifications: { warn: (k) => warnings.push(k), error: assert.fail } };
+  globalThis.ChatMessage = { getSpeaker: ({ token }) => ({ token: token.id }) };
+  t.mock.method(BetterRollTable.prototype, "initialize", async () => {});
+  const rolls = t.mock.method(BetterRollTable.prototype, "betterRoll", async () => ({
+    results: [{ type: 0, text: "/currency 4gp" }],
+  }));
+  const herb = { name: "Herb" };
+  t.mock.method(ItemPiles, "_convertResultsToStackedItems", async () => [herb]);
+  t.mock.method(ItemPiles, "findSimilarItem", () => []);
+  t.mock.method(ItemPiles, "hasItemQuantity", () => false);
+  const money = t.mock.fn();
+  const conversion = t.mock.fn(async (docs) => docs.map((d) => d.uuid));
+  const addItems = t.mock.fn(async (actor, items) => {
+    actor.items.push(...items.map((entry) => entry.item));
+    return items;
+  });
+  game.itempiles.API = {
+    ...originalApi,
+    addItems,
+    addCurrencies: money,
+    getActorFlagData: () => ({}),
+    turnTokensIntoItemPiles: conversion,
+  };
+  const cards = [];
+  t.mock.method(LootChatCard.prototype, "createChatCard", function () {
+    cards.push([this.speaker.token, this.currencyData]);
+  });
+  const doc = { ...table, testUserPermission: () => true };
+  const worldActors = new Map(tokens.map((token) => [token.uuid, base.uuid]));
+  const config = { topUp: false, includeCurrency: false, worldActors };
+  await populateSceneTokens(doc, [], {}, false, config);
+  assert.equal(rolls.mock.callCount(), 0);
+  await populateSceneTokens(doc, tokens, {}, false, config);
+  assert.equal(rolls.mock.callCount(), 1);
+  assert.deepEqual(cards, [["first", {}]]);
+  assert.deepEqual(base.items, [herb]);
+  assert.ok(tokens.every((token) => token.actorLink));
+  assert.equal(money.mock.callCount(), 0);
+  assert.equal(conversion.mock.callCount(), 0);
+
+  const conversions = new Map(tokens.map((token) => [token.uuid, "extension-type"]));
+  await populateSceneTokens(doc, [second, first, third], {}, false, { ...config, conversions, includeCurrency: true });
+  assert.deepEqual(money.mock.calls[0].arguments, [base, "4gp"]);
+  assert.deepEqual(conversion.mock.calls[0].arguments, [
+    [second, first, third],
+    { pileSettings: { type: "extension-type" } },
+  ]);
+  assert.deepEqual(cards[1], ["second", { gp: 4 }]);
+
+  await third.update({ actorLink: false });
+  await populateSceneTokens(doc, tokens, {}, false, {
+    conversions: new Map([
+      [first.uuid, "container"],
+      [second.uuid, "vault"],
+    ]),
+    includeCurrency: true,
+  });
+  assert.equal(rolls.mock.callCount(), 5);
+  assert.ok(tokens.every((token) => token.actorLink === false));
+  assert.equal(money.mock.callCount(), 4);
+  for (const [i, token] of tokens.entries()) {
+    assert.deepEqual(money.mock.calls[i + 1].arguments, [token.actor, "4gp"]);
+    assert.equal(token.actor.items.length, 3);
+  }
+  assert.deepEqual(base.items, [herb, herb]);
+  assert.deepEqual(conversion.mock.calls[1].arguments, [[first], { pileSettings: { type: "container" } }]);
+  assert.deepEqual(conversion.mock.calls[2].arguments, [[second], { pileSettings: { type: "vault" } }]);
+  assert.equal(conversion.mock.callCount(), 3);
+  assert.equal(warnings.length, 1);
+});
+
 test("compendium links resolve by current document ID, tolerate name-only legacy rows and never merge different packs", async () => {
   const entries = [
     { _id: "a", name: "Sword +1" },

@@ -34,7 +34,7 @@ export async function editRowCurrencies(sheet, button) {
     const units = ItemPilesHelpers.currencyUnits();
     if (!units.length) return ui.notifications.warn(game.i18n.localize(key("NoUnits")));
     const saved = row.getFlag(MODULE_ID, flag) ?? [];
-    const content = button.ownerDocument.createElement("fieldset");
+    const content = button.ownerDocument.createElement("div");
     const hint = button.ownerDocument.createElement("p");
     hint.textContent = game.i18n.localize(key("Hint"));
     content.append(hint);
@@ -44,17 +44,21 @@ export async function editRowCurrencies(sheet, button) {
         const input = button.ownerDocument.createElement("input");
         input.type = "text";
         input.name = `currency${index}`;
-        input.value = saved.find(entry => entry.unit === unit)?.formula ?? "";
-        input.addEventListener("input", () => {
-            const formula = input.value.trim();
-            input.setCustomValidity(!formula || Roll.validate(formula) ? "" : game.i18n.localize(key("Invalid")));
-        });
+        input.defaultValue = saved.find(entry => entry.unit === unit)?.formula ?? "";
         label.append(unit.toUpperCase(), input);
         content.append(label);
     }
     const values = await foundry.applications.api.DialogV2.input({
         window: { title: game.i18n.format(key("Edit"), { name: row.name || row.id }) },
         content, modal: true, rejectClose: false, ok: { label: "Save" },
+        render: (_event, dialog) => {
+            for (const input of dialog.element.querySelectorAll('input[name^="currency"]')) {
+                input.addEventListener("input", () => {
+                    const formula = input.value.trim();
+                    input.setCustomValidity(!formula || Roll.validate(formula) ? "" : game.i18n.localize(key("Invalid")));
+                });
+            }
+        },
     });
     if (!values) return;
     const formulas = saved.filter(entry => !units.includes(entry.unit));

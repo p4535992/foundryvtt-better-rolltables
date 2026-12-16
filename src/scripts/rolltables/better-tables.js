@@ -13,7 +13,7 @@ import { BetterRollTable, prepareRollPlus } from "./core/brt-table.js";
 import Logger from "./lib/logger.js";
 import { RetrieveHelpers } from "./lib/retrieve-helpers.js";
 import { tableRelinkOption } from "./tables/result-link-controls.js";
-import { populateSceneTokens } from "./tables/token-rewards.js";
+import { promptTokenRestock } from "./tables/token-restock-dialog.js";
 
 /** Provide the legacy macro facade and coordinate Roll+ draws. */
 export class BetterTables {
@@ -301,7 +301,10 @@ export class BetterTables {
             label: `${CONSTANTS.MODULE_ID}.TokenRewards.Action`,
             icon: "fa-solid fa-box-open",
             visible: entry => game.user.isGM && !!game.tables.get(entry.dataset.entryId)?.testUserPermission(game.user, "OBSERVER"),
-            onClick: (_event, entry) => populateSceneTokens(game.tables.get(entry.dataset.entryId), null, {}, true),
+            onClick: (_event, entry) => {
+                const table = game.tables.get(entry.dataset.entryId);
+                if (table) return promptTokenRestock(table);
+            },
         });
         const isEnabled = () => game.settings.get(CONSTANTS.MODULE_ID, CONSTANTS.ADD_ROLL_IN_ROLLTABLE_CONTEXTMENU);
         options.unshift({
