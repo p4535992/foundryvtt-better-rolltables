@@ -35,7 +35,7 @@
       "ConversionFailed": "{name} · Restock completed. Check the Item Pile conversion before repeating the action.",
       "Busy": "One of the selected inventories is already being restocked.",
       "TargetChanged": "The token or its linked actor changed. Check the selection.",
-      "Conflict": "Item Piles would merge “{name}” with an item from a different source. Restock stopped for this token.",
+      "Conflict": "Item Piles would merge “{name}” with an item from a different source or commercial variant. Restock stopped for this token.",
       "Added": "Items added: {items}.",
       "NoItems": "No items added to inventory.",
       "Select": "Select the tokens to restock, or drag the RollTable onto a token on the scene.",

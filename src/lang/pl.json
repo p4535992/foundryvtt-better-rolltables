@@ -35,7 +35,7 @@
       "ConversionFailed": "{name} · Ekwipunek uzupełniony. Przed powtórzeniem czynności sprawdź wynik przekształcenia w Item Pile.",
       "Busy": "Jeden z wybranych ekwipunków jest już uzupełniany.",
       "TargetChanged": "Token lub powiązany z nim aktor uległ zmianie. Sprawdź wybór.",
-      "Conflict": "Item Piles połączyłby „{name}” z przedmiotem z innego źródła. Przerwano uzupełnianie ekwipunku tego tokenu.",
+      "Conflict": "Item Piles połączyłby „{name}” z przedmiotem z innego źródła lub z innym wariantem handlowym. Przerwano uzupełnianie ekwipunku tego tokenu.",
       "Added": "Dodane przedmioty: {items}.",
       "NoItems": "Nie dodano żadnych przedmiotów do ekwipunku.",
       "Select": "Wybierz tokeny, których ekwipunek chcesz uzupełnić, lub przeciągnij tabelę losową na token na scenie.",

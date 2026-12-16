@@ -47,7 +47,7 @@ export class BRTHarvestHelpers {
 
         const results = resultsBrt?.results;
         const br = new BetterResults(tableEntity, results, options?.stackResultsWithBRTLogic, options?.rollAsTableType);
-        const betterResults = await br.buildResults(resultsBrt?.rowCurrencies);
+        const betterResults = await br.buildResults(resultsBrt?.rowCurrencies, resultsBrt?.nestedCurrencies);
 
         const actor = await BRTHarvestHelpers.createActor(tableEntity);
         // await RollTableToActorHelpers.addItemsToActorOld(actor, betterResults, stackSame, itemLimit);
@@ -97,7 +97,7 @@ export class BRTHarvestHelpers {
         const results = resultsBrt?.results;
 
         const br = new BetterResults(tableEntity, results, options?.stackResultsWithBRTLogic, options?.rollAsTableType);
-        const betterResults = await br.buildResults(resultsBrt?.rowCurrencies);
+        const betterResults = await br.buildResults(resultsBrt?.rowCurrencies, resultsBrt?.nestedCurrencies);
 
         const harvestChatCard = new HarvestChatCard(betterResults, rollMode, roll, br.getCurrencyData());
 

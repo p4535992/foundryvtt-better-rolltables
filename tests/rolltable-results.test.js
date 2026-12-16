@@ -180,7 +180,12 @@ test("currency on an inner-table link rolls once while currency on its child rol
       [FLAGS.GENERIC_RESULT_CURRENCIES]: [{ unit: "sp", formula: "1d4" }],
     }),
   };
-  const inner = { ...table, documentName: "RollTable", results: [item] };
+  const inner = {
+    ...table,
+    documentName: "RollTable",
+    results: [item],
+    getFlag: (_module, key) => (key === FLAGS.LOOT_CURRENCY_STRING_KEY ? "5gp" : undefined),
+  };
   const outer = {
     ...table,
     results: [
@@ -211,8 +216,73 @@ test("currency on an inner-table link rolls once while currency on its child rol
   const draw = await new BetterRollTable(outer, {}).betterRoll(1);
   assert.equal(draw.results.length, 6);
   const builder = new BetterResults(outer, draw.results, false, "loot");
-  await builder.buildResults(draw.rowCurrencies);
-  assert.deepEqual(builder.getCurrencyData(), { gp: 2, sp: 6 });
+  await builder.buildResults(draw.rowCurrencies, draw.nestedCurrencies);
+  assert.deepEqual(builder.getCurrencyData(), { gp: 12, sp: 6 });
+});
+
+test("restock redraws excluded items and credits only accepted branches, including currency-only rows", async (t) => {
+  const { game } = globalThis;
+  const { populateSceneTokens } = await import("../src/scripts/rolltables/tables/token-rewards.js");
+  const token = { id: "smith", uuid: "Scene.s.Token.smith", actorId: "a", actorLink: false };
+  token.actor = { token, isToken: true, items: [] };
+  const before = [globalThis.canvas, globalThis.ui, game.collections];
+  t.after(() => {
+    [globalThis.canvas, globalThis.ui, game.collections] = before;
+  });
+  globalThis.canvas = { scene: { tokens: new Map([[token.id, token]]) } };
+  globalThis.ui = { notifications: { error: assert.fail } };
+  const row = (id, coin, amount) => ({
+    type: 1,
+    documentCollection: "Item",
+    documentId: id,
+    text: id,
+    flags: flags({ [FLAGS.GENERIC_RESULT_CURRENCIES]: [{ unit: coin, formula: String(amount) }] }),
+  });
+  const shield = row("shield", "sp", 2);
+  shield.flags[MODULE_ID][FLAGS.GENERIC_RESULT_CUSTOM_QUANTITY] = 2;
+  const excluded = row("spear", "gp", 90);
+  const text = { type: 0, text: "/currency 4cp" };
+  const child = {
+    ...table,
+    documentName: "RollTable",
+    getFlag: (_module, key) => (key === FLAGS.LOOT_CURRENCY_STRING_KEY ? "5gp" : undefined),
+  };
+  const parent = {
+    ...table,
+    testUserPermission: () => true,
+    results: [{ type: 1, documentCollection: "RollTable", documentId: "child" }],
+    getFlag: (_module, key) => {
+      if (key === FLAGS.LOOT_CURRENCY_STRING_KEY) return "3gp";
+      if (key === FLAGS.GENERIC_ITEM_FILTERS_KEY) return [{ path: "type", scope: "item", value: "armor" }];
+    },
+  };
+  const draws = [[excluded, text], [excluded], [text], [shield]];
+  game.collections = new Map([["RollTable", new Map([["child", child]])]]);
+  t.mock.method(BetterRollTable.prototype, "initialize", async function () {
+    this.options.rollsAmount = 1;
+  });
+  t.mock.method(BetterRollTable.prototype, "drawMany", async function () {
+    return { roll: { total: 1 }, results: this.table === parent ? parent.results : (draws.shift() ?? []) };
+  });
+  const api = {
+    resultToItemData: (r) => ({ name: r.documentId, type: r.documentId === "shield" ? "armor" : "weapon" }),
+  };
+  t.mock.method(game.modules, "get", () => ({ api }));
+  t.mock.method(ItemPiles, "_convertResultsToStackedItems", async (rows, _opts, resolved) => {
+    assert.deepEqual(
+      rows.map((r) => r.documentId ?? r.text),
+      ["4cp", "shield"],
+    );
+    return rows.map((r) => resolved.get(r)).filter(Boolean);
+  });
+  t.mock.method(ItemPiles, "hasItemQuantity", () => false);
+  t.mock.method(ItemPiles, "findSimilarItem", () => false);
+  const add = t.mock.method(ItemPiles, "addItems", async (_actor, data) => data);
+  const money = t.mock.method(ItemPiles, "addCurrencies", async () => {});
+  await populateSceneTokens(parent, [token], { displayChat: false }, false, { includeCurrency: true });
+  assert.equal(add.mock.calls[0].arguments[1][0].item.name, "shield");
+  // Two accepted child draws, one accepted shield slot, and only one parent table bonus.
+  assert.equal(money.mock.calls[0].arguments[1], "13gp 2sp 4cp");
 });
 
 test("selected tokens share a base actor but get independent inventory, money and cards only on verified synthetic actors", async (t) => {
@@ -555,6 +625,72 @@ test("top-up counts all stock from the same UUID, honours commercial names and n
   const otherSource = { ...item, flags: flags({ [FLAGS.GENERIC_RESULT_UUID]: "Item.other" }) };
   assert.throws(() => planTokenStock({ items: [legacy] }, [item, otherSource], true), /Conflict/);
   assert.equal(item._id, undefined);
+});
+
+test("commercial variants share a source but keep separate chat rows, new item IDs and top-up targets", async (t) => {
+  const { game } = globalThis;
+  const { planTokenStock } = await import("../src/scripts/rolltables/tables/token-stock.js");
+  const before = [globalThis.Item, globalThis.RollTable, game.itempiles.API];
+  t.after(() => {
+    [globalThis.Item, globalThis.RollTable, game.itempiles.API] = before;
+  });
+  globalThis.Item = class {};
+  globalThis.RollTable = class {};
+  game.itempiles.API = {
+    ...game.itempiles.API,
+    ITEM_QUANTITY_ATTRIBUTE: "system.quantity",
+    findSimilarItem(items, data, { returnOne }) {
+      const matches = items.filter((i) => (data._id && i._id === data._id) || i.name === data.name);
+      return returnOne ? matches[0] : matches;
+    },
+  };
+  const uuid = "Compendium.shop.gear.Item.spear";
+  function variant(name) {
+    return {
+      type: 1,
+      documentUuid: uuid,
+      flags: flags({
+        [FLAGS.GENERIC_RESULT_UUID]: uuid,
+        [FLAGS.GENERIC_RESULT_ORIGINAL_NAME]: "Spear",
+        [FLAGS.GENERIC_RESULT_CUSTOM_NAME]: name,
+      }),
+    };
+  }
+  const dawn = variant("Dawn");
+  const dusk = variant("Dusk");
+  const items = new Map(
+    [dawn, dusk].map((r) => [
+      r,
+      {
+        _id: "spear",
+        name: r.flags[MODULE_ID][FLAGS.GENERIC_RESULT_CUSTOM_NAME],
+        flags: r.flags,
+        system: { quantity: 1 },
+      },
+    ]),
+  );
+  const rows = [dawn, dusk, dawn];
+  assert.deepEqual(
+    ItemPiles.stackTableResults(rows).map((r) => r.quantity),
+    [2, 1],
+  );
+  const stock = await ItemPiles._convertResultsToStackedItems(rows, { preserveSources: true }, items);
+  assert.deepEqual(
+    stock.map((i) => [i.name, i.system.quantity, i._id]),
+    [
+      ["Dawn", 2, undefined],
+      ["Dusk", 1, undefined],
+    ],
+  );
+  const owned = { ...stock[0], id: "owned-dawn", name: "Renamed in inventory", system: { quantity: 1 } };
+  const increments = planTokenStock({ items: [owned] }, stock, true);
+  assert.deepEqual(
+    increments.map((x) => [x.item.name, x.quantity, x.item._id]),
+    [
+      ["Dawn", 1, owned.id],
+      ["Dusk", 1, undefined],
+    ],
+  );
 });
 
 test("restock rolls once per shared actor or independently after unlink, with opt-in currency and pile conversion", async (t) => {

@@ -1,7 +1,7 @@
 /** @import { Actor, Item, ItemData, RollTable, TableResult, Token, TokenDocument } from "../types.js" */
 
 import { CONSTANTS } from "../constants/constants.js";
-import { isEmptyObject, itemFilterMatchesResult, normalizeItemFilters, resetTableResults } from "./lib.js";
+import { commercialName, isEmptyObject, itemFilterMatchesResult, normalizeItemFilters, resetTableResults } from "./lib.js";
 import Logger from "./logger.js";
 import { RetrieveHelpers } from "./retrieve-helpers.js";
 
@@ -791,6 +791,7 @@ export default class ItemPilesHelpers {
             }
             const quantity = roll.total * Math.max(ItemPilesHelpers.getItemQuantity(itemData), 1);
             const item = ItemPilesHelpers.setItemQuantity(itemData, quantity);
+            if (commercialName(item)) delete item._id;
             if (customCategory) {
                 foundry.utils.setProperty(item, ItemPilesHelpers.FLAGS.CUSTOM_CATEGORY, customCategory);
             }
@@ -819,8 +820,6 @@ export default class ItemPilesHelpers {
      */
     static async rollTable(tableReference, options) {
         const table = await RetrieveHelpers.getRollTableAsync(tableReference);
-        const itemFilters =
-            options?.itemFilters ?? table.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.GENERIC_ITEM_FILTERS_KEY);
 
         const resetTable = !!options.resetTable; // true;
         const normalizeTable = !!options.normalizeTable; // false;
@@ -869,7 +868,7 @@ export default class ItemPilesHelpers {
         */
         options.displayChat = false;
         options.rollsAmount = rollsAmount;
-        const filters = normalizeItemFilters(itemFilters).filter((filter) => filter.enabled);
+        const filters = ItemPilesHelpers.inventoryFilters(table, options);
         const { results, resolvedItems } = await ItemPilesHelpers._drawFilteredResults(table, options, filters);
         // END MOD 4535992
         const itemsRetrieved = await ItemPilesHelpers._convertResultsToStackedItems(results, options, resolvedItems);
@@ -891,41 +890,54 @@ export default class ItemPilesHelpers {
      */
     static async _drawFilteredResults(table, options, filters) {
         const api = game.modules.get(CONSTANTS.MODULE_ID).api;
-        const drawOptions = { ...options };
-        let pending = (await api.betterTableRoll(table, drawOptions)) ?? [];
-        const target = pending.length;
-        if (!filters.length || !target) {
-            return { results: pending, resolvedItems: new Map() };
-        }
+        const first = (await api.betterTableRoll(table, { ...options })) ?? [];
+        return ItemPilesHelpers.selectFilteredResults(table, first, filters, async amount =>
+            (await api.betterTableRoll(table, { ...options, rollsAmount: amount, resetTable: false })) ?? []);
+    }
+
+    /** Read active inventory filters for this delivery, honoring a caller's explicit override. */
+    static inventoryFilters(table, options) {
+        return normalizeItemFilters(options.itemFilters ?? table.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.GENERIC_ITEM_FILTERS_KEY))
+            .filter(filter => filter.enabled);
+    }
+
+    /** Select matching rows and retry rejected slots with the caller's draw and exhaustion rules. */
+    static async selectFilteredResults(table, first, filters, redraw, keepText = false) {
+        const target = first.length;
         const accepted = [];
         const resolvedItems = new Map();
-        // The first draw already reset the table when requested. A redraw must continue from the
-        // current drawn state, otherwise it starts over and can repeat the rejected results.
-        drawOptions.resetTable = false;
-        let attempts = 0;
-        while (accepted.length < target && attempts < ITEM_FILTER_MAX_ATTEMPTS) {
+        if (!filters.length || !target) return { results: first, resolvedItems };
+        const api = game.modules.get(CONSTANTS.MODULE_ID).api;
+        let pending = first;
+        for (let attempt = 0; attempt <= ITEM_FILTER_MAX_ATTEMPTS; attempt++) {
             for (const result of pending) {
                 if (accepted.length >= target) {
                     break;
                 }
+                if (keepText && result.type === CONST.TABLE_RESULT_TYPES.TEXT && !result.flags?.[CONSTANTS.MODULE_ID]?.[CONSTANTS.FLAGS.GENERIC_RESULT_UUID]) {
+                    // Keep the original text/currency draws. A retry is filling an item slot.
+                    if (attempt === 0) {
+                        accepted.push(result);
+                        resolvedItems.set(result, null);
+                    }
+                    continue;
+                }
                 const itemData = await api.resultToItemData(result);
-                resolvedItems.set(result, itemData);
                 if (itemData && filters.every((filter) => itemFilterMatchesResult(result, itemData, filter))) {
                     accepted.push(result);
+                    resolvedItems.set(result, itemData);
                 }
             }
-            if (accepted.length >= target) {
+            if (accepted.length >= target || attempt === ITEM_FILTER_MAX_ATTEMPTS) {
                 break;
             }
             // An empty draw only means that the roll landed on an already drawn result.
             if (!pending.length && !table.results.some((row) => !row.drawn)) {
                 break;
             }
-            attempts++;
             // Draw the full target again: asking only for the missing rows makes each redraw
             // explore a single result and can stop before a scarce match is found.
-            drawOptions.rollsAmount = target;
-            pending = (await api.betterTableRoll(table, drawOptions)) ?? [];
+            pending = await redraw(target);
         }
         return { results: accepted, resolvedItems };
     }
@@ -1014,9 +1026,11 @@ export default class ItemPilesHelpers {
         rolledItems.forEach((newItem) => {
             // MOD 4535992
             const origin = newItem.item.flags?.[CONSTANTS.MODULE_ID]?.[CONSTANTS.FLAGS.GENERIC_RESULT_UUID];
-            const existingItem = options.preserveSources && origin
-                ? items.find(entry => entry.item.flags?.[CONSTANTS.MODULE_ID]?.[CONSTANTS.FLAGS.GENERIC_RESULT_UUID] === origin)
-                : ItemPilesHelpers.findSimilarItem(items, newItem);
+            const alias = commercialName(newItem.item);
+            const variants = items.filter(entry => commercialName(entry.item) === alias);
+            const existingItem = (options.preserveSources || alias) && origin
+                ? variants.find(entry => entry.item.flags?.[CONSTANTS.MODULE_ID]?.[CONSTANTS.FLAGS.GENERIC_RESULT_UUID] === origin)
+                : ItemPilesHelpers.findSimilarItem(variants, newItem);
             //  const existingItem = items.find((item) => item.documentId === newItem.documentId);
             if (existingItem) {
                 existingItem.quantity += Math.max(newItem.quantity, 1);
@@ -1048,6 +1062,8 @@ export default class ItemPilesHelpers {
         const itemsRetrieved = items.map((item) => {
             const itemData = item.item instanceof Item ? item.item.toObject() : item.item;
             const actualItem = itemData; // item.item.toObject();
+            // Item Piles prefers embedded IDs to similarity. Variants need their own inventory IDs.
+            if (commercialName(actualItem)) delete actualItem._id;
             return ItemPilesHelpers.setItemQuantity(actualItem, item.quantity);
         });
 
@@ -1159,6 +1175,7 @@ export default class ItemPilesHelpers {
             // MOD 4535992
             //const existingItem = resultsStacked.find((item) => ItemPilesHelpers.findSimilarItem(item, newResult));
             const existingItem = resultsStacked.find((r) => {
+                if (commercialName(r) !== commercialName(newResult)) return false;
                 // Merge by hidden property
                 let isResultHidden2 = foundry.utils.getProperty(r, `flags.${CONSTANTS.MODULE_ID}.brt-hidden-table`) || false;
                 // MOD 4535992

@@ -9,7 +9,7 @@
 /** A roll table with its dice expression and replacement policy. @typedef {DocumentReference & {formula: string, replacement: boolean}} RollTable */
 /** A result row or its serialized data as returned by Roll+. @typedef {{range?: number[], documentUuid?: UUID | null, text?: string, name?: string, quantity?: number, flags?: object}} TableResult */
 /** Foundry dice expression and its numeric total. @typedef {{formula: string, total: number}} Roll */
-/** The roll and rows from drawing on a table, with currency formulas collected by Roll+. @typedef {{roll: Roll | null, results: TableResult[], rowCurrencies?: Array<{unit: string, formula: string}>}} RollTableDraw */
+/** The roll and rows from drawing on a table, with currency formulas collected by Roll+. @typedef {{roll: Roll | null, results: TableResult[], rowCurrencies?: Array<{unit: string, formula: string}>, nestedCurrencies?: string[]}} RollTableDraw */
 /** A world or synthetic actor. @typedef {DocumentReference & {readonly items: Iterable<Item>}} Actor */
 /** An inventory or compendium item. @typedef {DocumentReference & {type: string, system: object}} Item */
 /** Serialized data used to create an item. @typedef {{name?: string, type?: string, system?: object, flags?: object, img?: string | null}} ItemData */

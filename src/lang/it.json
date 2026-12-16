@@ -39,7 +39,7 @@
       "ConversionFailed": "{name} · Rifornimento completato. Verifica la conversione in Item Pile prima di ripetere l’azione.",
       "Busy": "È già in corso un rifornimento per uno degli inventari selezionati.",
       "TargetChanged": "Il token o l’attore collegato è cambiato. Controlla la selezione.",
-      "Conflict": "Item Piles unirebbe «{name}» a un oggetto con un’altra origine. Rifornimento interrotto per questo token.",
+      "Conflict": "Item Piles unirebbe «{name}» a un oggetto con un’altra origine o variante commerciale. Rifornimento interrotto per questo token.",
       "Added": "Oggetti aggiunti: {items}.",
       "NoItems": "Nessun oggetto aggiunto all’inventario.",
       "Select": "Seleziona i token da rifornire oppure trascina la RollTable su un token della scena.",

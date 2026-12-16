@@ -1,5 +1,6 @@
 import { CONSTANTS } from "../constants/constants.js";
 import ItemPilesHelpers from "../lib/item-piles-helpers.js";
+import { commercialName } from "../lib/lib.js";
 
 /** Identify the linked source even when the inventory item has a commercial name. */
 export function stockSource(item) {
@@ -18,17 +19,24 @@ export function planTokenStock(actor, rolledItems, topUp) {
     const legacySources = new Map();
     for (const item of rolledItems) {
         const source = stockSource(item);
-        const exact = source ? inventory.filter(owned => stockSource(owned) === source) : [];
+        const alias = commercialName(item);
+        const sameStock = owned => stockSource(owned) === source && commercialName(owned) === alias;
+        const exact = source ? inventory.filter(sameStock) : [];
+        const data = { ...item };
+        // A compendium ID is not a target stack ID.
+        delete data._id;
+        delete data.id;
         // Native or older items can lack provenance. Use Item Piles' system-specific similarity rules for those.
         const matches = exact.length ? exact : ItemPilesHelpers.findSimilarItem(
-            inventory.filter(owned => !stockSource(owned)), item, { returnOne: false },
+            inventory.filter(owned => !stockSource(owned) && (alias
+                ? (commercialName(owned) || owned.name) === alias : !commercialName(owned))), data, { returnOne: false },
         ) || [];
         if (source && !exact.length) {
             for (const owned of matches) {
-                if (legacySources.has(owned.id) && legacySources.get(owned.id) !== source) {
+                if (legacySources.has(owned.id) && !sameStock(legacySources.get(owned.id))) {
                     throw new Error(game.i18n.format(`${CONSTANTS.MODULE_ID}.TokenRewards.Conflict`, { name: item.name }));
                 }
-                legacySources.set(owned.id, source);
+                legacySources.set(owned.id, item);
             }
         }
         const requested = stockQuantity(item);
@@ -37,12 +45,12 @@ export function planTokenStock(actor, rolledItems, topUp) {
 
         // Item Piles merges by ID or similarity. Refuse an ambiguous delivery before it can modify another source's stack.
         if (!matches.length && source) {
-            const others = [...inventory, ...additions.map(entry => entry.item)].filter(other => stockSource(other) !== source);
-            if (ItemPilesHelpers.findSimilarItem(others, item)) {
+            const others = [...inventory, ...additions.map(entry => entry.item)].filter(other => !sameStock(other));
+            if (ItemPilesHelpers.findSimilarItem(others, data)) {
                 throw new Error(game.i18n.format(`${CONSTANTS.MODULE_ID}.TokenRewards.Conflict`, { name: item.name }));
             }
         }
-        const data = matches.length ? { ...item, _id: matches[0].id } : item;
+        if (matches.length) data._id = matches[0].id;
         additions.push({ item: data, quantity });
     }
     return additions;

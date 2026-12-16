@@ -26,6 +26,9 @@
 
 ### Fixed
 
+- **Restock tokens** uses the selected table’s item filters for inventory and chat. Replacement draws fill rejected slots up to the existing retry limit.
+- Drawing a nested RollTable includes its table-wide currency and the currency on its selected rows. Filtered restocks count currency from accepted branches and apply the root bonus once.
+- Commercial variants of one linked item keep separate stock counts and chat rows. Replenishing a variant targets its own inventory stack.
 - Token restocking validates the draw and planned delivery before unlinking. Shared inventories show one conversion control with the number of selected tokens.
 - A failed compendium index now leaves other candidates available in column **L**. The picker identifies partial searches and automatic relinking skips matches whose uniqueness could not be verified.
 - The compendium predicate examples use the current dnd5e property paths (`system.rarity` and `system.type.value`), so copying them no longer produces an empty table.

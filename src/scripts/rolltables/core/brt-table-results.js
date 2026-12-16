@@ -20,11 +20,18 @@ export class BetterResults {
 
     /**
      * @param {Array<{unit:string, formula:string}>} [rowCurrencies] Formulas from the actual draws, including parent tables.
+     * @param {string[]} [nestedCurrencies] Table-wide currency for each successful child draw.
      * @returns {Promise<TableResult[]>}
      */
-    async buildResults(rowCurrencies) {
+    async buildResults(rowCurrencies, nestedCurrencies = []) {
         const currencyString = this.table.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.LOOT_CURRENCY_STRING_KEY);
         this.currencyData = await ItemPilesHelpers.retrieveCurrenciesSimpleFromString(currencyString);
+        for (const currency of nestedCurrencies) {
+            const amounts = await ItemPilesHelpers.retrieveCurrenciesSimpleFromString(currency);
+            for (const [unit, amount] of Object.entries(amounts)) {
+                this.currencyData[unit] = (this.currencyData[unit] ?? 0) + amount;
+            }
+        }
         const formulas = rowCurrencies ?? this.tableResults.flatMap(row =>
             row.flags?.[CONSTANTS.MODULE_ID]?.[CONSTANTS.FLAGS.GENERIC_RESULT_CURRENCIES] ?? []);
         if (formulas.length) {

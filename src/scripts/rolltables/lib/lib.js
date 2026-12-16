@@ -6,6 +6,13 @@ import Logger from "./logger.js";
 
 // =========================================================================================
 
+/** Only an explicitly different BRT label distinguishes a commercial variant of the source. */
+export function commercialName(document) {
+    const flags = document.flags?.[CONSTANTS.MODULE_ID];
+    const name = flags?.[CONSTANTS.FLAGS.GENERIC_RESULT_CUSTOM_NAME]?.trim();
+    return name && name !== flags[CONSTANTS.FLAGS.GENERIC_RESULT_ORIGINAL_NAME]?.trim() ? name : "";
+}
+
 /**
  * Reset the drawn state of a RollTable.
  * Foundry 14 replaced `RollTable#reset` with `RollTable#resetResults`; the legacy call is kept

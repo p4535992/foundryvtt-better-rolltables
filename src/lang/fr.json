@@ -35,7 +35,7 @@
       "ConversionFailed": "{name} · Réapprovisionnement terminé. Vérifiez la conversion en Item Pile avant de répéter l’opération.",
       "Busy": "L’un des inventaires sélectionnés est déjà en cours de réapprovisionnement.",
       "TargetChanged": "Le pion ou son acteur lié a changé. Vérifiez la sélection.",
-      "Conflict": "Item Piles fusionnerait « {name} » avec un objet d’une autre provenance. Le réapprovisionnement de ce pion a été interrompu.",
+      "Conflict": "Item Piles fusionnerait « {name} » avec un objet d’une autre provenance ou variante commerciale. Le réapprovisionnement de ce pion a été interrompu.",
       "Added": "Objets ajoutés : {items}.",
       "NoItems": "Aucun objet ajouté à l’inventaire.",
       "Select": "Sélectionnez les pions à réapprovisionner ou faites glisser la table sur un pion de la scène.",

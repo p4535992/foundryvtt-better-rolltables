@@ -78,7 +78,7 @@ export class BetterTables {
         const results = resultBrt?.results;
 
         const br = new BetterResults(tableEntity, results, options?.stackResultsWithBRTLogic, options?.rollAsTableType);
-        const betterResults = await br.buildResults(resultBrt?.rowCurrencies);
+        const betterResults = await br.buildResults(resultBrt?.rowCurrencies, resultBrt?.nestedCurrencies);
 
         return betterResults;
     }
@@ -149,7 +149,7 @@ export class BetterTables {
         let roll = options?.roll || brtTable.mainRoll || null;
 
         const br = new BetterResults(tableEntity, results, options?.stackResultsWithBRTLogic, options?.rollAsTableType);
-        const betterResults = await br.buildResults(resultBrt?.rowCurrencies);
+        const betterResults = await br.buildResults(resultBrt?.rowCurrencies, resultBrt?.nestedCurrencies);
 
         if (isRealBoolean(options.displayChat)) {
             if (!options.displayChat) {
@@ -395,7 +395,7 @@ export class BetterTables {
         let roll = options?.roll || brtTable.mainRoll || null;
 
         const br = new BetterResults(tableEntity, results, options?.stackResultsWithBRTLogic, options?.rollAsTableType);
-        const betterResults = await br.buildResults(resultBrt?.rowCurrencies);
+        const betterResults = await br.buildResults(resultBrt?.rowCurrencies, resultBrt?.nestedCurrencies);
 
         if (isRealBoolean(options.displayChat)) {
             if (!options.displayChat) {

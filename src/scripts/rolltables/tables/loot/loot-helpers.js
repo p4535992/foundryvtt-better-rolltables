@@ -38,7 +38,7 @@ export class BRTLootHelpers {
         const results = resultsBrt?.results;
 
         const br = new BetterResults(tableEntity, results, options?.stackResultsWithBRTLogic, options?.rollAsTableType);
-        const betterResults = await br.buildResults(resultsBrt?.rowCurrencies);
+        const betterResults = await br.buildResults(resultsBrt?.rowCurrencies, resultsBrt?.nestedCurrencies);
         const currencyData = br.getCurrencyData();
         /*
     const isTokenActor = brtTable.options?.isTokenActor;
@@ -78,7 +78,7 @@ export class BRTLootHelpers {
         const results = resultsBrt?.results;
 
         const br = new BetterResults(tableEntity, results, options?.stackResultsWithBRTLogic, options?.rollAsTableType);
-        const betterResults = await br.buildResults(resultsBrt?.rowCurrencies);
+        const betterResults = await br.buildResults(resultsBrt?.rowCurrencies, resultsBrt?.nestedCurrencies);
         const currencyData = br.getCurrencyData();
 
         const lootChatCard = new LootChatCard(betterResults, currencyData, rollMode, roll);

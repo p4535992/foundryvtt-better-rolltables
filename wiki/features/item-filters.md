@@ -35,7 +35,7 @@ Values are compared by type: `true`/`false` are booleans, numeric text is a numb
 
 The filter runs before the conversion. A rejected draw is drawn again, up to 20 extra draws, so the table still returns the requested number of results instead of a filtered subset. A path is read on the drawn result first and on the resolved item as a fallback; `scope: "result"` or `scope: "item"` skips the fallback. An unknown operator or an incomplete row keeps the result. A row can be stored with `enabled: false` or inverted with `negate: true`.
 
-The filters apply to the Item Piles population, not to the Roll+ chat card. They are saved in the `brt-item-filters` flag of the table. The picker lists only the first entry of an array; type a higher index by hand.
+The filters apply to inventory population through Item Piles and **Restock tokens**. A restock chat card shows the accepted delivery. Standalone Roll+ chat draws use the full table. Filters are saved in the `brt-item-filters` flag of the selected table. The picker lists the first entry of an array. Type a higher index by hand.
 
 ## API
 

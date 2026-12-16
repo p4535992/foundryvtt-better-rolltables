@@ -35,7 +35,7 @@
       "ConversionFailed": "{name} · Reabastecimento concluído. Confira a conversão em Item Pile antes de repetir a ação.",
       "Busy": "Um dos inventários selecionados já está sendo reabastecido.",
       "TargetChanged": "O token ou seu ator vinculado mudou. Confira a seleção.",
-      "Conflict": "O Item Piles combinaria “{name}” com um item de outra origem. O reabastecimento foi interrompido para este token.",
+      "Conflict": "O Item Piles combinaria “{name}” com um item de outra origem ou variante comercial. O reabastecimento foi interrompido para este token.",
       "Added": "Itens adicionados: {items}.",
       "NoItems": "Nenhum item foi adicionado ao inventário.",
       "Select": "Selecione os tokens que deseja reabastecer ou arraste a tabela de rolagem para cima de um token na cena.",

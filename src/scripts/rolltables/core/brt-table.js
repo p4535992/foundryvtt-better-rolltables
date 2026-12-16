@@ -12,6 +12,7 @@ import { HarvestChatCard } from "../tables/harvest/harvest-chat-card.js";
 import { BetterChatCard } from "../tables/better/brt-chat-card.js";
 import Logger from "../lib/logger.js";
 import { RetrieveHelpers } from "../lib/retrieve-helpers.js";
+import ItemPilesHelpers from "../lib/item-piles-helpers.js";
 import { resetTableResults } from "../lib/lib.js";
 import { BRTHarvestHelpers } from "../tables/harvest/harvest-helpers.js";
 
@@ -30,21 +31,55 @@ function isHiddenResult(result) {
     return result.flags?.[CONSTANTS.MODULE_ID]?.[CONSTANTS.FLAGS.GENERIC_RESULT_HIDDEN_TABLE];
 }
 
+function copyDrawnResult(entry, document, changes) {
+    const data = entry.clone ? entry.clone(changes, { keepId: true }) : Object.assign(foundry.utils.deepClone(entry), changes);
+    if (data.type === CONST.TABLE_RESULT_TYPES.TEXT) return data;
+    const flags = `flags.${CONSTANTS.MODULE_ID}`;
+    if (document?.uuid) foundry.utils.setProperty(data, `${flags}.${CONSTANTS.FLAGS.GENERIC_RESULT_UUID}`, document.uuid);
+    if (!data.flags?.[CONSTANTS.MODULE_ID]?.[CONSTANTS.FLAGS.GENERIC_RESULT_ORIGINAL_NAME]) {
+        foundry.utils.setProperty(data, `${flags}.${CONSTANTS.FLAGS.GENERIC_RESULT_ORIGINAL_NAME}`, entry.text);
+    }
+    foundry.utils.setProperty(data, `${flags}.${CONSTANTS.FLAGS.GENERIC_RESULT_ORIGINAL_ICON}`, entry.icon ?? entry.img);
+    return data;
+}
+
 function percentageBound(value, fallback) {
     if (typeof value === "string" && value.trim()) value = Number(value);
     return Number.isFinite(value) ? value : fallback;
 }
 
 /** Draw once with Roll+ and retain the same rows, currency totals and dice for delivery and chat. */
-export async function prepareRollPlus(tableEntity, options, number = null) {
+export async function prepareRollPlus(tableEntity, options, number = null, filterInventory = false) {
     const additionalRolls = [];
     const chatRolls = tableEntity.displayRoll && options.displayChat !== false ? additionalRolls : null;
     const brtTable = new BetterRollTable(tableEntity, options);
     await brtTable.initialize(number == null && !options.customRole && !options.customRoll ? chatRolls : null);
-    const rolled = await brtTable.betterRoll(number, { poolRolls: number != null, additionalRolls: chatRolls });
+    const filters = filterInventory ? ItemPilesHelpers.inventoryFilters(tableEntity, options) : [];
+    // Each accepted copy keeps the currency awards along its path through nested tables.
+    const currencyByResult = filters.length ? new WeakMap() : null;
+    const rolled = await brtTable.betterRoll(number, { poolRolls: number != null, additionalRolls: chatRolls, currencyByResult });
+    let resolvedItems;
+    if (filters.length) {
+        const primaryRoll = brtTable.mainRoll;
+        const selected = await ItemPilesHelpers.selectFilteredResults(tableEntity, rolled.results, filters, async amount => {
+            brtTable.options.resetTable = false;
+            const retry = await brtTable.betterRoll(amount, { additionalRolls: chatRolls, currencyByResult });
+            if (chatRolls && retry.roll?.dice?.length && !retry.results.some(isHiddenResult)) chatRolls.push(retry.roll);
+            return retry.results;
+        }, true);
+        brtTable.mainRoll = primaryRoll;
+        rolled.results = selected.results;
+        brtTable.results = selected.results;
+        resolvedItems = selected.resolvedItems;
+        const awards = new Set(rolled.results.flatMap(result => currencyByResult.get(result) ?? []));
+        rolled.rowCurrencies = [...awards].flatMap(award => award.rows ?? []);
+        rolled.nestedCurrencies = [...awards].flatMap(award => award.table ?? []);
+    }
     const builder = new BetterResults(tableEntity, rolled.results, options.stackResultsWithBRTLogic, options.rollAsTableType);
-    const results = await builder.buildResults(rolled.rowCurrencies);
-    return { brtTable, additionalRolls, draw: { roll: brtTable.mainRoll, results, currenciesData: builder.currencyData } };
+    const results = await builder.buildResults(rolled.rowCurrencies, rolled.nestedCurrencies);
+    // Restocking uses unstacked rows. Reuse the item data checked by the filter for delivery.
+    const items = resolvedItems && new Map(results.map((result, i) => [result, resolvedItems.get(rolled.results[i])]));
+    return { brtTable, additionalRolls, resolvedItems: items, draw: { roll: brtTable.mainRoll, results, currenciesData: builder.currencyData } };
 }
 
 /** Execute a draw with the table's configured BRT rules. */
@@ -835,7 +870,7 @@ export class BetterRollTable {
      *
      * @returns {Promise<RollTableDraw>}  The Roll and results drawn by that Roll
      */
-    async betterRoll(rollsAmount = null, { poolRolls = false, additionalRolls = null } = {}) {
+    async betterRoll(rollsAmount = null, { poolRolls = false, additionalRolls = null, currencyByResult = null } = {}) {
         this.previewDrawn = null;
         const amount = rollsAmount != null
             ? await BRTBetterHelpers.tryRoll(rollsAmount, 1, additionalRolls)
@@ -844,8 +879,11 @@ export class BetterRollTable {
         this.mainRoll = undefined;
         // TODO add this setting to the API ??? (DONE ?)
         const rowCurrencies = [];
+        const nestedCurrencies = [];
         const firstResults = {
             rowCurrencies,
+            nestedCurrencies,
+            currencyByResult,
             additionalRolls,
             roll: this.options.roll,
             recursive: this.options.recursive,
@@ -869,6 +907,7 @@ export class BetterRollTable {
             roll: this.mainRoll,
             results: this.results,
             rowCurrencies,
+            nestedCurrencies,
         };
     }
 
@@ -895,9 +934,13 @@ export class BetterRollTable {
      *
      * @param {Roll[]} [options.additionalRolls] Accumulator for quantity dice.
      * @param {Array} [options.rowCurrencies] Currency formulas collected once per selected row, before item quantities expand.
+     * @param {string[]} [options.nestedCurrencies] Table-wide formula strings collected once per successful child draw.
+     * @param {WeakMap} [options.currencyByResult] Currency awards belonging to individual results when inventory filters are active.
+     * @param {Array} [options.parentAwards] Awards inherited from the current branch.
      * @returns {Promise<RollTableDraw>}  The Roll and results drawn by that Roll
      */
-    async rollManyOnTable(amount, { roll = null, recursive = true, _depth = 0, additionalRolls = null, rowCurrencies = null } = {}, rolls = null) {
+    async rollManyOnTable(amount, { roll = null, recursive = true, _depth = 0, additionalRolls = null,
+        rowCurrencies = null, nestedCurrencies = null, currencyByResult = null, parentAwards = [] } = {}, rolls = null) {
         const maxRecursions = 5;
         // Prevent infinite recursion
         if (_depth > maxRecursions) {
@@ -908,7 +951,8 @@ export class BetterRollTable {
             throw Logger.error(msg);
         }
 
-        let drawnResults = [];
+        const drawnResults = [];
+        const tableCurrency = _depth > 0 && this.table.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.LOOT_CURRENCY_STRING_KEY);
 
         while (amount > 0) {
             // let resultToDraw = amount;
@@ -943,20 +987,23 @@ export class BetterRollTable {
                 this.mainRoll = draw.roll;
             }
 
+            let drawAwards = parentAwards;
+            if (tableCurrency && draw.results.length) {
+                nestedCurrencies?.push(tableCurrency);
+                if (currencyByResult) drawAwards = [...parentAwards, { table: tableCurrency }];
+            }
             for (const entry of draw.results) {
                 const flags = entry.flags?.[CONSTANTS.MODULE_ID] ?? {};
                 const currencies = flags[CONSTANTS.FLAGS.GENERIC_RESULT_CURRENCIES];
                 if (Array.isArray(currencies)) rowCurrencies?.push(...currencies);
+                const awards = currencyByResult && currencies?.length ? [...drawAwards, { rows: currencies }] : drawAwards;
                 const quantity = flags[CONSTANTS.FLAGS.GENERIC_RESULT_CUSTOM_QUANTITY];
                 const formula = quantity === "" || quantity == null ? flags[CONSTANTS.FLAGS.RESULTS_FORMULA_KEY_FORMULA] : quantity;
                 const visibleRolls = isHiddenResult(entry) ? null : additionalRolls;
                 const entryAmount = entry.type === CONST.TABLE_RESULT_TYPES.TEXT ? 1 : await BRTBetterHelpers.tryRoll(formula, 1, visibleRolls);
 
-                let innerTable;
-                if (recursive && entry.type !== CONST.TABLE_RESULT_TYPES.TEXT) {
-                    const doc = await BRTBetterHelpers.retrieveDocumentFromResult(entry, false);
-                    if (doc?.documentName === "RollTable") innerTable = doc;
-                }
+                const { document, changes } = await BRTBetterHelpers.resolveResultLink(entry);
+                const innerTable = recursive && document?.documentName === "RollTable" ? document : null;
                 const count = Math.max(0, Math.floor(entryAmount));
                 if (innerTable) {
                     const innerOptions = {
@@ -970,13 +1017,20 @@ export class BetterRollTable {
                         || innerTable.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.HIDDEN_TABLE);
                     const nested = await child.rollManyOnTable(count, {
                         rowCurrencies,
+                        nestedCurrencies,
+                        currencyByResult,
+                        parentAwards: awards,
                         recursive: true,
                         _depth: _depth + 1,
                         additionalRolls: concealDice ? null : visibleRolls,
                     });
                     drawnResults.push(...nested.results);
                 } else {
-                    for (let i = 0; i < count; i++) drawnResults.push(entry);
+                    for (let i = 0; i < count; i++) {
+                        const result = copyDrawnResult(entry, document, changes);
+                        if (currencyByResult) currencyByResult.set(result, awards);
+                        drawnResults.push(result);
+                    }
                 }
             }
             if (this.options.usePercentage) {
@@ -991,26 +1045,9 @@ export class BetterRollTable {
             }
         }
 
-        const resultsTmp = [];
-        for (const result of drawnResults) {
-            const { document, changes } = await BRTBetterHelpers.resolveResultLink(result);
-            const data = result.clone
-                ? result.clone(changes, { keepId: true })
-                : Object.assign(foundry.utils.deepClone(result), changes);
-            if (data.type !== CONST.TABLE_RESULT_TYPES.TEXT) {
-                const flags = `flags.${CONSTANTS.MODULE_ID}`;
-                if (document?.uuid) foundry.utils.setProperty(data, `${flags}.${CONSTANTS.FLAGS.GENERIC_RESULT_UUID}`, document.uuid);
-                if (!data.flags?.[CONSTANTS.MODULE_ID]?.[CONSTANTS.FLAGS.GENERIC_RESULT_ORIGINAL_NAME]) {
-                    foundry.utils.setProperty(data, `${flags}.${CONSTANTS.FLAGS.GENERIC_RESULT_ORIGINAL_NAME}`, result.text);
-                }
-                foundry.utils.setProperty(data, `${flags}.${CONSTANTS.FLAGS.GENERIC_RESULT_ORIGINAL_ICON}`, result.icon ?? result.img);
-            }
-            resultsTmp.push(data);
-        }
-
         return {
             roll: this.mainRoll,
-            results: resultsTmp,
+            results: drawnResults,
         };
     }
 

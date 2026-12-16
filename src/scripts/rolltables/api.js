@@ -77,7 +77,7 @@ const API = {
         const results = resultBrt?.results;
 
         const br = new BetterResults(table, results, options?.stackResultsWithBRTLogic);
-        const betterResults = await br.buildResults(resultBrt?.rowCurrencies);
+        const betterResults = await br.buildResults(resultBrt?.rowCurrencies, resultBrt?.nestedCurrencies);
 
         const data = {};
         foundry.utils.setProperty(data, `itemsData`, betterResults);

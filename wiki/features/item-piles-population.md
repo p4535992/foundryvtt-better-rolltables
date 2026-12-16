@@ -32,13 +32,19 @@ Choose **Add the rolled quantity** to add the draw to existing stock, or **Top u
 
 For an existing Item Piles merchant, these same modes are labeled **Generate new stock** and **Replenish assortment**. Both use a fresh draw. An item absent from the new draw keeps its current quantity. If several tokens are selected, the merchant labels appear when all the targets are merchants.
 
+Two rows can sell the same source item under different commercial names. For example, **Spear of Dawn** and **Spear of Dusk** keep separate stock counts even when both link to the same spear UUID. Replenishing one variant counts the inventory stacks for that variant.
+
 In edit mode on a BRT sheet, choose the coin icon beside a result to configure its currency. Enter a fixed amount or a dice formula for each Item Piles denomination. A linked item can award both the item and coins. The row formulas roll once when the row is selected, independently of its item quantity, and add to any table-wide currency.
+
+When a parent draws a child table, each successful child draw contributes its table-wide currency. A child awarding 5 gp on the table and 2 sp on the selected row delivers both amounts through the parent. A quantity of three on the item row gives three items and one currency award for that draw.
 
 The D&D 5e Loot compendium includes **Individual Treasure By CR**. With selected tokens it reads each actor’s challenge rating and draws the corresponding d100 table (CR 0–4, 5–10, 11–16 or 17+). The four tier tables can also be used directly for any token. Their ranges and currency formulas follow the [D&D 5e defaults in DFreds Pocket Change](https://github.com/DFreds/dfreds-pocket-change/blob/main/src/ts/treasure-table.ts).
 
 ## Item filters
 
 A merchant populated from a table can keep only the items allowed by the table’s [item filters](item-filters.md). The filter runs before the conversion, so a rejected draw is drawn again and the merchant still receives the requested number of results.
+
+**Restock tokens** uses the filters on the selected table, including when a GM drops the table onto a token or assigns a different table to each group. Up to 20 extra draws fill rejected slots. The chat card and inventory use the accepted results. Currency-only text rows remain eligible, and retries cannot multiply the selected table’s currency bonus.
 
 ## Auto-populate on placement
 

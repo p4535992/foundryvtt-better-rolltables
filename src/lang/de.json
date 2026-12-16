@@ -35,7 +35,7 @@
       "ConversionFailed": "{name} · Inventar aufgefüllt. Prüfe die Umwandlung in einen Item Pile, bevor du den Vorgang wiederholst.",
       "Busy": "Eines der ausgewählten Inventare wird bereits aufgefüllt.",
       "TargetChanged": "Der Token oder sein verknüpfter Akteur hat sich geändert. Prüfe die Auswahl.",
-      "Conflict": "Item Piles würde „{name}“ mit einem Gegenstand aus einer anderen Quelle zusammenlegen. Das Auffüllen wurde für diesen Token angehalten.",
+      "Conflict": "Item Piles würde „{name}“ mit einem Gegenstand aus einer anderen Quelle oder Handelsvariante zusammenlegen. Das Auffüllen wurde für diesen Token angehalten.",
       "Added": "Hinzugefügte Gegenstände: {items}.",
       "NoItems": "Dem Inventar wurden keine Gegenstände hinzugefügt.",
       "Select": "Wähle die aufzufüllenden Token aus oder ziehe die Würfeltabelle auf einen Token in der Szene.",
