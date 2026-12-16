@@ -5,6 +5,8 @@
       "Recent": "Usadas recentemente nesta sessão",
       "Suggested": "Sugestões por nome",
       "Configured": "Tabelas configuradas",
+      "InventoryLink": "Tabelas de inventário vinculadas no Item Piles: {tables}. A seleção do BRT vale apenas para esta reposição.",
+      "UnavailableTable": "{uuid} (tabela indisponível)",
       "OtherWorldTables": "Outras tabelas do mundo",
       "NewStock": "Gerar novas mercadorias",
       "RestockAssortment": "Repor o estoque",

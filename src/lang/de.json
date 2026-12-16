@@ -5,6 +5,8 @@
       "Recent": "In dieser Sitzung zuletzt verwendet",
       "Suggested": "Namensvorschläge",
       "Configured": "Konfigurierte Tabellen",
+      "InventoryLink": "Mit dem Inventar in Item Piles verknüpfte Tabellen: {tables}. Die Auswahl in BRT gilt nur für diese Auffüllung.",
+      "UnavailableTable": "{uuid} (Tabelle nicht verfügbar)",
       "OtherWorldTables": "Weitere Tabellen der Spielwelt",
       "NewStock": "Neue Waren erzeugen",
       "RestockAssortment": "Sortiment auffüllen",

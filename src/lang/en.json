@@ -5,6 +5,8 @@
       "Recent": "Recently used this session",
       "Suggested": "Suggested by name",
       "Configured": "Configured tables",
+      "InventoryLink": "Item Piles inventory tables: {tables}. The BRT selection applies only to this restock.",
+      "UnavailableTable": "{uuid} (table unavailable)",
       "OtherWorldTables": "Other world tables",
       "NewStock": "Generate new stock",
       "RestockAssortment": "Replenish assortment",

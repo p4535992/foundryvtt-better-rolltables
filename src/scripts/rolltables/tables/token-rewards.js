@@ -8,6 +8,7 @@ import { planTokenStock } from "./token-stock.js";
 
 const busy = new Set();
 const key = name => `${CONSTANTS.MODULE_ID}.TokenRewards.${name}`;
+const keepLocalTables = "preserveLocalPopulationTables";
 
 function sceneToken(reference) {
     const token = canvas.scene?.tokens.get(reference.id);
@@ -31,17 +32,55 @@ function inventoryActor(reference, worldActorUuid) {
     return token.actor;
 }
 
+async function unlinkInventoryToken(token) {
+    const current = ItemPilesHelpers.getPopulationTables(token.actor);
+    const local = ItemPilesHelpers.getPopulationTables(token);
+    const changes = { actorLink: false };
+    if (ItemPilesHelpers.populationTableUuids(current).length && !ItemPilesHelpers.populationTableUuids(local).length) {
+        changes[`${ItemPilesHelpers.FLAGS.PILE}.tablesForPopulate`] = foundry.utils.deepClone(current);
+    }
+    return token.update(changes);
+}
+
+/** Keep a linked token's own table settings in a BRT conversion performed by the Item Piles GM. */
+export function preserveLocalPopulationTables(token, changes) {
+    const request = changes.flags?.[CONSTANTS.MODULE_ID];
+    if (!request?.[keepLocalTables]) return;
+    delete request[keepLocalTables];
+    if (!Object.keys(request).length) delete changes.flags[CONSTANTS.MODULE_ID];
+    const pile = changes.flags["item-piles"]?.data;
+    const local = ItemPilesHelpers.getPopulationTables(token);
+    if (pile && token.actorLink && ItemPilesHelpers.populationTableUuids(local).length) {
+        pile.tablesForPopulate = foundry.utils.deepClone(local);
+    }
+}
+
 async function convertRestockedTokens(references, type) {
     const api = game.itempiles.API;
     const targets = [];
+    const pileSettings = { type };
     for (const reference of references) {
         inventoryActor(reference, reference.worldActorUuid);
         const token = sceneToken(reference);
         const flags = api.getActorFlagData(token);
-        if (!flags?.enabled || flags.type !== type) targets.push(token);
+        if (flags?.enabled && flags.type === type) continue;
+        // Each delivery has one inventory owner, even when several linked tokens represent it.
+        // Item Piles applies the default pile actor's settings before these overrides.
+        if (!targets.length && ItemPilesHelpers.populationTableUuids(flags?.tablesForPopulate).length) {
+            pileSettings.tablesForPopulate = flags.tablesForPopulate;
+        }
+        targets.push(token);
     }
     if (!targets.length) return;
-    const converted = await api.turnTokensIntoItemPiles(targets, { pileSettings: { type } });
+    const conversion = { pileSettings };
+    if (targets.some(token => token.actorLink && ItemPilesHelpers.populationTableUuids(
+        ItemPilesHelpers.getPopulationTables(token),
+    ).length)) {
+        // The native API uses one pileSettings object for the linked actor and each TokenDocument.
+        // Consume this request in preUpdateToken so each token keeps its own settings if unlinked later.
+        conversion.tokenSettings = { flags: { [CONSTANTS.MODULE_ID]: { [keepLocalTables]: true } } };
+    }
+    const converted = await api.turnTokensIntoItemPiles(targets, conversion);
     if (!Array.isArray(converted) || !targets.every(token => converted.includes(token.uuid))) {
         throw new Error("Item Piles did not confirm the requested conversion.");
     }
@@ -80,7 +119,7 @@ export async function populateSceneTokens(table, targets = null, options = {}, p
                 if (token.actorLink !== reference.actorLink) throw new Error("Token link changed after selection.");
                 if (restock && !worldActorUuid && token.actorLink) {
                     stage = "Unlink";
-                    await token.update({ actorLink: false });
+                    await unlinkInventoryToken(token);
                 }
                 const actor = restock ? inventoryActor(reference, worldActorUuid) : token.actor;
                 stage = "Draw";
@@ -109,7 +148,7 @@ export async function populateSceneTokens(table, targets = null, options = {}, p
                 if (items.length || money) {
                     if (!restock && sceneToken(reference).actorLink) {
                         stage = "Unlink";
-                        await sceneToken(reference).update({ actorLink: false });
+                        await unlinkInventoryToken(sceneToken(reference));
                     }
                     if (items.length) {
                         stage = "Items";

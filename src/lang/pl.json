@@ -5,6 +5,8 @@
       "Recent": "Ostatnio używane w tej sesji",
       "Suggested": "Sugestie według nazwy",
       "Configured": "Skonfigurowane tabele",
+      "InventoryLink": "Tabele powiązane z ekwipunkiem w Item Piles: {tables}. Wybór w BRT dotyczy tylko tego uzupełnienia zapasów.",
+      "UnavailableTable": "{uuid} (tabela niedostępna)",
       "OtherWorldTables": "Inne tabele świata",
       "NewStock": "Wygeneruj nowy towar",
       "RestockAssortment": "Uzupełnij asortyment",

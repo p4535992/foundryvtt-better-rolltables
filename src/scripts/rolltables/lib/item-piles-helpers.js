@@ -31,6 +31,17 @@ export default class ItemPilesHelpers {
         COMPLETED_AT: CONSTANTS.FLAGS.GENERIC_AUTO_POPULATED_AT,
     };
 
+    /** Read the RollTable references in Item Piles population settings, including legacy world table IDs. */
+    static populationTableUuids(tables) {
+        const entries = Array.isArray(tables) ? tables : [tables];
+        return [...new Set(entries.map(entry => entry?.uuid || (entry?.id && `RollTable.${entry.id}`)).filter(Boolean))];
+    }
+
+    /** Read the document's own inventory table assignments, independently of global pile defaults. */
+    static getPopulationTables(document) {
+        return document && foundry.utils.getProperty(document, `${ItemPilesHelpers.FLAGS.PILE}.tablesForPopulate`);
+    }
+
     // ===================
     // CURRENCIES HELPERS
     // ===================

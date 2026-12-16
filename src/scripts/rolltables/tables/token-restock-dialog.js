@@ -1,6 +1,6 @@
 import { CONSTANTS } from "../constants/constants.js";
-import { populateSceneTokens } from "./token-rewards.js";
-import { rememberRestockTable, restockTableChoices, restockTableLabel } from "./token-restock-tables.js";
+import { populateSceneTokens, preserveLocalPopulationTables } from "./token-rewards.js";
+import { describeTokenInventoryLinks, rememberRestockTable, restockTableChoices, restockTableLabel } from "./token-restock-tables.js";
 
 const key = name => `${CONSTANTS.MODULE_ID}.TokenRewards.${name}`;
 const label = name => game.i18n.localize(key(name));
@@ -27,7 +27,7 @@ function groupSelection(tokens) {
     return [...groups.values()];
 }
 
-function appendGroup(list, group, pileTypes) {
+function appendGroup(list, group, pileTypes, inventoryLinks) {
     const row = document.createElement("li");
     const heading = document.createElement("strong");
     const first = group.tokens[0];
@@ -48,6 +48,17 @@ function appendGroup(list, group, pileTypes) {
             const name = document.createElement("span");
             name.textContent = token.name;
             member.append(name);
+        }
+        const { linked, unlinked } = inventoryLinks.get(token.uuid);
+        if (linked || unlinked) {
+            const notice = document.createElement("small");
+            notice.className = "hint brt-inventory-link";
+            notice.textContent = unlinked;
+            if (linked !== unlinked) {
+                notice.dataset.linked = linked;
+                notice.dataset.unlinked = unlinked;
+            }
+            member.append(notice);
         }
         if (pileTypes.size) {
             checkbox(member, `convert${token.index}`, "Convert", false);
@@ -95,7 +106,8 @@ export async function promptTokenRestock(table, targets, options = {}, pile = nu
     summary.textContent = game.i18n.format(key("Selection"), { count: tokens.length, linked: tokens.filter(token => token.actorLink).length });
     const list = document.createElement("ul");
     list.className = "brt-restock-targets";
-    for (const group of groups) appendGroup(list, group, pileTypes);
+    const inventoryLinks = await describeTokenInventoryLinks(tokens);
+    for (const group of groups) appendGroup(list, group, pileTypes, inventoryLinks);
     selection.append(summary, list);
     if (groups.some(group => group.actor)) {
         const hint = document.createElement("p");
@@ -139,6 +151,11 @@ export async function promptTokenRestock(table, targets, options = {}, pile = nu
                 const unlink = row.querySelector('input[name^="unlink"]');
                 const members = row.querySelectorAll(".brt-restock-member");
                 const sync = () => members.forEach((member, index) => {
+                    const notice = member.querySelector(".brt-inventory-link[data-linked]");
+                    if (notice) {
+                        notice.textContent = unlink?.checked ? notice.dataset.unlinked : notice.dataset.linked;
+                        notice.hidden = !notice.textContent;
+                    }
                     const convert = member.querySelector('input[name^="convert"]');
                     if (!convert) return;
                     const followsFirst = index > 0 && unlink && !unlink.checked;
@@ -188,6 +205,7 @@ async function promptDroppedTable(data, token) {
 
 /** Register the canvas drop and the restock action in Item Piles windows. */
 export function registerItemPilesRestock() {
+    Hooks.on("preUpdateToken", preserveLocalPopulationTables);
     Hooks.on("renderTokenHUD", (hud, html) => {
         const column = html.querySelector(".col.right");
         if (!game.user.isGM || !hud.document?.actor || !column || column.querySelector(".brt-restock-token")) return;

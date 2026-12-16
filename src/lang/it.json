@@ -9,6 +9,8 @@
       "Recent": "Usate di recente in questa sessione",
       "Suggested": "Suggerite per nome",
       "Configured": "Tabelle configurate",
+      "InventoryLink": "Inventario collegato in Item Piles a {tables}. La scelta in BRT vale solo per questo rifornimento.",
+      "UnavailableTable": "{uuid} (tabella non disponibile)",
       "OtherWorldTables": "Altre tabelle del mondo",
       "NewStock": "Genera nuova merce",
       "RestockAssortment": "Ripristina assortimento",

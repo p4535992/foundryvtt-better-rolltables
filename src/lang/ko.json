@@ -5,6 +5,8 @@
       "Recent": "이번 세션에서 최근 사용",
       "Suggested": "이름으로 추천한 표",
       "Configured": "설정된 표",
+      "InventoryLink": "Item Piles 인벤토리에 연결된 표: {tables}. BRT에서 선택한 표는 이번 보충에만 사용됩니다.",
+      "UnavailableTable": "{uuid} (표를 사용할 수 없음)",
       "OtherWorldTables": "월드의 다른 표",
       "NewStock": "새 상품 생성",
       "RestockAssortment": "상품 재입고",

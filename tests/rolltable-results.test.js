@@ -39,7 +39,9 @@ Object.assign(globalThis, {
     settings: { get: () => false },
     modules: new Map(),
     i18n: { format: (k) => k, localize: (k) => k },
-    itempiles: { API: { getCurrenciesAbbreviations: () => ["PP", "GP", "EP", "SP", "CP"] } },
+    itempiles: {
+      API: { getCurrenciesAbbreviations: () => ["PP", "GP", "EP", "SP", "CP"], getActorFlagData: () => ({}) },
+    },
   },
   CONFIG: { RollTable: { resultIcon: "table.svg" } },
   CONST: { TABLE_RESULT_TYPES: { TEXT: 0, DOCUMENT: 1, COMPENDIUM: 2 } },
@@ -362,6 +364,46 @@ test("token table suggestions include the named parent and direct inventory chil
   assert.equal(monster.groups[0].docs[0].table, wolf);
 });
 
+test("the restock notice identifies only native inventory links for the chosen target and link mode", async (t) => {
+  const { foundry, game } = globalThis;
+  const { describeTokenInventoryLinks } = await import("../src/scripts/rolltables/tables/token-restock-tables.js");
+  const uuids = [];
+  const before = foundry.utils.fromUuid;
+  t.after(() => (foundry.utils.fromUuid = before));
+  foundry.utils.fromUuid = async (uuid) => {
+    uuids.push(uuid);
+    if (uuid === "Compendium.old.pack.RollTable.missing") throw Error("missing pack");
+    return { documentName: "RollTable", name: uuid === "RollTable.world" ? "Mercato" : "Erbe" };
+  };
+  t.mock.method(game.i18n, "format", (_key, { tables, uuid }) => tables ?? `Unavailable (${uuid})`);
+  t.mock.method(game.itempiles.API, "getActorFlagData", () => ({
+    tablesForPopulate: [{ uuid: "RollTable.global-default" }],
+  }));
+  const world = { id: "world", timesToRoll: "2d4" };
+  const local = [{ uuid: "RollTable.herbs" }, { uuid: "Compendium.old.pack.RollTable.missing" }];
+  const actor = { getFlag: () => [{ uuid: "RollTable.brt-list" }] };
+  const targets = [
+    {
+      uuid: "one",
+      actorLink: true,
+      actor: { flags: { "item-piles": { data: { tablesForPopulate: [world, world] } } } },
+      flags: { "item-piles": { data: { tablesForPopulate: local } } },
+    },
+    { uuid: "two", actorLink: false, flags: { "item-piles": { data: { tablesForPopulate: world } } } },
+    { uuid: "three", actorLink: true, actor },
+  ];
+  const original = JSON.stringify(targets);
+  const notices = await describeTokenInventoryLinks(targets);
+  assert.deepEqual(notices.get("one"), {
+    linked: "Mercato",
+    unlinked: "Erbe, Unavailable (Compendium.old.pack.RollTable.missing)",
+  });
+  assert.deepEqual(notices.get("two"), { linked: "Mercato", unlinked: "Mercato" });
+  assert.deepEqual(notices.get("three"), { linked: "", unlinked: "" });
+  assert.deepEqual(uuids.sort(), ["Compendium.old.pack.RollTable.missing", "RollTable.herbs", "RollTable.world"]);
+  assert.equal(JSON.stringify(targets), original);
+});
+
 test("top-up counts all stock from the same UUID, honours commercial names and never reduces excess stock", async (t) => {
   const { planTokenStock } = await import("../src/scripts/rolltables/tables/token-stock.js");
   t.mock.method(ItemPiles, "hasItemQuantity", (item) => item.qty != null);
@@ -393,7 +435,8 @@ test("top-up counts all stock from the same UUID, honours commercial names and n
 
 test("restock rolls once per shared actor or independently after unlink, with opt-in currency and pile conversion", async (t) => {
   const { game } = globalThis;
-  const { populateSceneTokens } = await import("../src/scripts/rolltables/tables/token-rewards.js");
+  const { populateSceneTokens, preserveLocalPopulationTables } =
+    await import("../src/scripts/rolltables/tables/token-rewards.js");
   const { LootChatCard } = await import("../src/scripts/rolltables/tables/loot/loot-chat-card.js");
   const base = { id: "beast", uuid: "Actor.beast", items: [], flags: {} };
   const tokens = ["first", "second", "third"].map((id) => ({
@@ -404,7 +447,15 @@ test("restock rolls once per shared actor or independently after unlink, with op
     actor: base,
     actorLink: true,
     async update(changes) {
-      assert.deepEqual(changes, { actorLink: false });
+      assert.equal(changes.actorLink, false);
+      if ("flags.item-piles.data.tablesForPopulate" in changes) {
+        assert.equal(getProperty(this, "flags.item-piles.data.tablesForPopulate"), undefined);
+        setProperty(
+          this,
+          "flags.item-piles.data.tablesForPopulate",
+          changes["flags.item-piles.data.tablesForPopulate"],
+        );
+      }
       this.actorLink = false;
       this.actor = { items: [...base.items], token: this, isToken: true };
     },
@@ -435,7 +486,21 @@ test("restock rolls once per shared actor or independently after unlink, with op
   t.mock.method(ItemPiles, "findSimilarItem", () => []);
   t.mock.method(ItemPiles, "hasItemQuantity", () => false);
   const money = t.mock.fn();
-  const conversion = t.mock.fn(async (docs) => docs.map((d) => d.uuid));
+  const sharedTables = [{ uuid: "RollTable.herbs", timesToRoll: "2d4", addAll: true, items: { leaf: "1d6" } }];
+  const localTables = [{ uuid: "RollTable.tools", timesToRoll: 2, customCategory: "Wood" }];
+  const itemPileData = (doc) => getProperty(doc, "flags.item-piles.data") ?? {};
+  const conversion = t.mock.fn(async (docs, { pileSettings, tokenSettings }) => {
+    const data = { tablesForPopulate: [{ uuid: "RollTable.default" }], ...pileSettings };
+    if (docs[0].actorLink) setProperty(base, "flags.item-piles.data", structuredClone(data));
+    for (const token of docs) {
+      const changes = structuredClone(tokenSettings ?? {});
+      setProperty(changes, "flags.item-piles.data", structuredClone(data));
+      preserveLocalPopulationTables(token, changes);
+      assert.deepEqual(changes.flags[MODULE_ID] ?? {}, {});
+      setProperty(token, "flags.item-piles.data", itemPileData(changes));
+    }
+    return docs.map((token) => token.uuid);
+  });
   const addItems = t.mock.fn(async (actor, items) => {
     actor.items.push(...items.map((entry) => entry.item));
     return items;
@@ -444,7 +509,7 @@ test("restock rolls once per shared actor or independently after unlink, with op
     ...originalApi,
     addItems,
     addCurrencies: money,
-    getActorFlagData: () => ({}),
+    getActorFlagData: (token) => itemPileData(token.actorLink ? base : token),
     turnTokensIntoItemPiles: conversion,
   };
   const cards = [];
@@ -454,6 +519,8 @@ test("restock rolls once per shared actor or independently after unlink, with op
   const doc = { ...table, testUserPermission: () => true };
   const worldActors = new Map(tokens.map((token) => [token.uuid, base.uuid]));
   const config = { topUp: false, includeCurrency: false, worldActors };
+  setProperty(base, "flags.item-piles.data.tablesForPopulate", sharedTables);
+  setProperty(second, "flags.item-piles.data.tablesForPopulate", localTables);
   await populateSceneTokens(doc, [], {}, false, config);
   assert.equal(rolls.mock.callCount(), 0);
   await populateSceneTokens(doc, tokens, {}, false, config);
@@ -463,17 +530,23 @@ test("restock rolls once per shared actor or independently after unlink, with op
   assert.ok(tokens.every((token) => token.actorLink));
   assert.equal(money.mock.callCount(), 0);
   assert.equal(conversion.mock.callCount(), 0);
+  assert.deepEqual(itemPileData(base).tablesForPopulate, sharedTables);
+  assert.deepEqual(itemPileData(second).tablesForPopulate, localTables);
 
   const conversions = new Map(tokens.map((token) => [token.uuid, "extension-type"]));
   await populateSceneTokens(doc, [second, first, third], {}, false, { ...config, conversions, includeCurrency: true });
   assert.deepEqual(money.mock.calls[0].arguments, [base, "4gp"]);
-  assert.deepEqual(conversion.mock.calls[0].arguments, [
-    [second, first, third],
-    { pileSettings: { type: "extension-type" } },
-  ]);
+  assert.deepEqual(conversion.mock.calls[0].arguments[0], [second, first, third]);
+  assert.deepEqual(conversion.mock.calls[0].arguments[1].pileSettings, {
+    type: "extension-type",
+    tablesForPopulate: sharedTables,
+  });
+  assert.deepEqual(itemPileData(base).tablesForPopulate, sharedTables);
+  assert.deepEqual(itemPileData(second).tablesForPopulate, localTables);
   assert.deepEqual(cards[1], ["second", { gp: 4 }]);
 
   await third.update({ actorLink: false });
+  first.flags = {};
   await populateSceneTokens(doc, tokens, {}, false, {
     conversions: new Map([
       [first.uuid, "container"],
@@ -489,8 +562,16 @@ test("restock rolls once per shared actor or independently after unlink, with op
     assert.equal(token.actor.items.length, 3);
   }
   assert.deepEqual(base.items, [herb, herb]);
-  assert.deepEqual(conversion.mock.calls[1].arguments, [[first], { pileSettings: { type: "container" } }]);
-  assert.deepEqual(conversion.mock.calls[2].arguments, [[second], { pileSettings: { type: "vault" } }]);
+  assert.deepEqual(conversion.mock.calls[1].arguments, [
+    [first],
+    { pileSettings: { type: "container", tablesForPopulate: sharedTables } },
+  ]);
+  assert.deepEqual(conversion.mock.calls[2].arguments, [
+    [second],
+    { pileSettings: { type: "vault", tablesForPopulate: localTables } },
+  ]);
+  assert.deepEqual(itemPileData(first).tablesForPopulate, sharedTables);
+  assert.deepEqual(itemPileData(second).tablesForPopulate, localTables);
   assert.equal(conversion.mock.callCount(), 3);
   assert.equal(warnings.length, 1);
 });

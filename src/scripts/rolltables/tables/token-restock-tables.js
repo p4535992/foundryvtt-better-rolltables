@@ -1,4 +1,5 @@
 import { CONSTANTS } from "../constants/constants.js";
+import ItemPilesHelpers from "../lib/item-piles-helpers.js";
 import NameSearch from "../libs/name-search/name-search.js";
 import { normalizeTableName, resultReference } from "./result-links.js";
 import { BRTBetterHelpers } from "./better/brt-helper.js";
@@ -42,6 +43,33 @@ export function restockTableLabel(table) {
     const type = game.i18n.localize(`${MODULE_ID}.${typeLabels[tableType(table)] ?? "TypeDefault"}`);
     const source = table.compendium?.metadata.label ?? game.i18n.localize(`${MODULE_ID}.ResultLinks.World`);
     return `${table.name} · ${type} · ${source}`;
+}
+
+/** Describe each target's Item Piles links for both inventory choices in the restock dialog. */
+export async function describeTokenInventoryLinks(tokens) {
+    const names = new Map();
+    function tableName(uuid) {
+        if (!names.has(uuid)) names.set(uuid, (async () => {
+            try {
+                const table = await foundry.utils.fromUuid(uuid, { strict: false });
+                if (table?.documentName === "RollTable") return table.name;
+            } catch { /* The pack may no longer be installed. Keep the saved reference visible. */ }
+            return game.i18n.format(`${MODULE_ID}.TokenRewards.UnavailableTable`, { uuid });
+        })());
+        return names.get(uuid);
+    }
+    async function describe(uuids) {
+        if (!uuids.length) return "";
+        const tables = (await Promise.all(uuids.map(tableName))).join(", ");
+        return game.i18n.format(`${MODULE_ID}.TokenRewards.InventoryLink`, { tables });
+    }
+    return new Map(await Promise.all(tokens.map(async token => {
+        const local = ItemPilesHelpers.getPopulationTables(token);
+        const current = token.actorLink ? ItemPilesHelpers.getPopulationTables(token.actor) : local;
+        const linked = await describe(ItemPilesHelpers.populationTableUuids(current));
+        const localUuids = token.actorLink ? ItemPilesHelpers.populationTableUuids(local) : [];
+        return [token.uuid, { linked, unlinked: localUuids.length ? await describe(localUuids) : linked }];
+    })));
 }
 
 function rankedMatches(entries, names) {
@@ -100,11 +128,12 @@ export async function restockTableChoices(token, pile, merchant) {
 
     const configured = [];
     for (const source of new Set([pile, token].filter(Boolean))) {
-        const list = game.itempiles.API.getActorFlagData(source)?.tablesForPopulate ?? [];
-        configured.push(...(Array.isArray(list) ? list : [list]));
+        configured.push(...ItemPilesHelpers.populationTableUuids(game.itempiles.API.getActorFlagData(source)?.tablesForPopulate));
     }
-    configured.push(...(token?.actor?.getFlag?.(MODULE_ID, FLAGS.ACTOR_LIST.ROLL_TABLES_LIST) ?? []));
-    const configuredTables = (await Promise.all(configured.filter(entry => entry?.uuid).map(entry => resolve(entry.uuid)))).filter(Boolean);
+    for (const entry of token?.actor?.getFlag?.(MODULE_ID, FLAGS.ACTOR_LIST.ROLL_TABLES_LIST) ?? []) {
+        if (entry?.uuid) configured.push(entry.uuid);
+    }
+    const configuredTables = (await Promise.all(configured.map(resolve))).filter(Boolean);
     const category = parents.length ? JSON.stringify([Boolean(merchant), parents[0].uuid]) : null;
     const recentIds = new Set([...(token ? recentChoices.get(recipientKey(token, merchant)) ?? [] : []), ...(recentChoices.get(category) ?? [])]);
     const recent = (await Promise.all([...recentIds].map(resolve))).filter(Boolean).slice(0, 3);
