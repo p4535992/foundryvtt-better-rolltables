@@ -468,7 +468,7 @@ export class BetterRollTable {
      * const customResults = await table.roll({roll});
      * ```
      */
-    async roll({ roll, recursive = true, _depth = 0, allowTableUpdates = this.table.isOwner } = {}) {
+    async roll({ roll, recursive = true, _depth = 0, allowTableUpdates = this.table.isOwner && !this.table.pack } = {}) {
         // Prevent excessive recursion
         if (_depth > 5) {
             throw Logger.error(
@@ -926,7 +926,7 @@ export class BetterRollTable {
                 // resultToDraw = Math.min(resultsLeft, amount);
             }
 
-            if (!this.options.usePercentage && !this.table.formula && this.table.isOwner) {
+            if (!this.options.usePercentage && !this.table.formula && this.table.isOwner && !this.table.pack) {
                 await this.table.normalize();
                 if (!this.table.formula) break;
             }

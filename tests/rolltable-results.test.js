@@ -362,6 +362,48 @@ test("token table suggestions include the named parent and direct inventory chil
   assert.equal(next.groups[0].docs[0].table, parts);
   const monster = await restockTableChoices({ name: "Luppo", actor: { name: "Luppo" } }, null, false);
   assert.equal(monster.groups[0].docs[0].table, wolf);
+
+  const pack = game.packs.get("lab.drops");
+  pack.title = "Drops";
+  const packedParent = makeTable("Compendium.lab.drops.RollTable.vendor", "Falegname", "better", [link(parts.uuid)]);
+  const untyped = makeTable("Compendium.lab.drops.RollTable.gear", "Equipaggiamento", "none", [link("Item.hammer")]);
+  const prose = makeTable("Compendium.lab.drops.RollTable.prose", "Racconto", "none", [{ type: "text", name: "Fine" }]);
+  const catalog = [packedParent, parts, wolf, untyped, prose];
+  for (const doc of catalog) docs.set(doc.uuid, doc);
+  pack.getIndex = async ({ fields }) =>
+    catalog.map((doc) => ({
+      _id: doc.uuid.split(".").pop(),
+      name: doc.name,
+      flags: doc.flags,
+      results: fields.includes("results.documentUuid") ? doc.results : undefined,
+    }));
+  const load = t.mock.fn(async (uuid) => docs.get(uuid));
+  foundry.utils.fromUuid = load;
+  const configured = [{ uuid: wolf.uuid, timesToRoll: "2d4" }];
+  game.itempiles.API.getActorFlagData = () => ({ tablesForPopulate: configured });
+  const choices = await restockTableChoices([carpenter], null, true);
+  const suggested = choices.groups.filter((group) => group.label.includes("Suggested"));
+  assert.ok(choices.groups.some((group) => group.label.includes("Configured") && group.docs[0].table === wolf));
+  assert.deepEqual(
+    suggested.map((group) => group.docs[0].table.uuid),
+    [parent.uuid, packedParent.uuid],
+  );
+  assert.deepEqual(
+    suggested[1].docs.map(({ table }) => table.uuid),
+    [packedParent.uuid, parts.uuid],
+  );
+  assert.ok(
+    choices.groups.find((group) => group.label === "Drops").docs.some(({ table }) => table.uuid === untyped.uuid),
+  );
+  assert.ok(!choices.tables.has(prose.uuid));
+  assert.ok(!load.mock.calls.some((call) => call.arguments[0] === untyped.uuid));
+  configured[0].uuid = "RollTable.missing";
+  game.tables.clear();
+  const packOnly = await restockTableChoices([carpenter], null, true);
+  assert.equal(packOnly.groups.find((group) => group.label.includes("Suggested")).docs[0].table, packedParent);
+  assert.ok(packOnly.tables.has(untyped.uuid));
+  assert.deepEqual(configured, [{ uuid: "RollTable.missing", timesToRoll: "2d4" }]);
+  assert.equal(game.tables.size, 0);
 });
 
 test("the restock notice identifies only native inventory links for the chosen target and link mode", async (t) => {
@@ -655,6 +697,30 @@ test("nested encounter draws expand the quantity on each level and leave the par
   const privateDraw = await outer.rollManyOnTable(1, { additionalRolls: concealed });
   assert.equal(privateDraw.results.length, 6);
   assert.deepEqual(concealed, []);
+
+  const packedChild = {
+    ...child,
+    pack: "lab.stock",
+    uuid: "Compendium.lab.stock.RollTable.wolves",
+    isOwner: true,
+    formula: "",
+  };
+  const previousFromUuid = globalThis.fromUuid;
+  t.after(() => (globalThis.fromUuid = previousFromUuid));
+  globalThis.fromUuid = async (uuid) => (uuid === packedChild.uuid ? packedChild : null);
+  const packedParent = new BetterRollTable(
+    {
+      ...table,
+      isOwner: true,
+      pack: "lab.stock",
+      formula: "",
+      results: [{ type: "document", documentUuid: packedChild.uuid, range: [1, 1] }],
+    },
+    {},
+  );
+  const roll = Object.assign(new TestRoll(), { total: 1, reroll: async () => roll });
+  assert.deepEqual((await packedParent.roll({ roll, recursive: false })).results, packedParent.table.results);
+  assert.equal((await packedParent.rollManyOnTable(1)).results.length, 3);
 });
 
 test("harvest checks can fail a DC of 99, accept equality, and use the selected D&D skill", () => {

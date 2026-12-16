@@ -14,7 +14,7 @@
       "Action": "Reabastecer tokens",
       "Selection": "Tokens seleccionados: {count} · Vinculados al actor: {linked}",
       "Table": "Tabla de reabastecimiento",
-      "NoTables": "Elige una tabla de tiradas desde su ficha o añádela a las tablas de abastecimiento de Item Piles.",
+      "NoTables": "No se encontraron tablas de abastecimiento en el mundo ni en los compendios visibles.",
       "StockMode": "Modo de reabastecimiento",
       "Add": "Añadir la cantidad obtenida",
       "TopUp": "Reponer hasta la cantidad obtenida",

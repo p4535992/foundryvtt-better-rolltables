@@ -26,22 +26,42 @@ function linkedType(row) {
     return game.packs.get(collection)?.documentName ?? collection;
 }
 
-function eligible(table) {
-    if (table?.documentName !== "RollTable" || !table.testUserPermission(game.user, "OBSERVER")) return false;
+function hasInventory(table) {
     const type = tableType(table);
     if (type !== "none") return ["better", "loot", "harvest"].includes(type);
-    if (table.getFlag(MODULE_ID, FLAGS.LOOT_CURRENCY_STRING_KEY)) return true;
-    return table.results.some(row => {
+    if (table.flags?.[MODULE_ID]?.[FLAGS.LOOT_CURRENCY_STRING_KEY]) return true;
+    return table.results?.some(row => {
         const source = row._source ?? row;
         return ["Item", "RollTable"].includes(linkedType(row)) || row.flags?.[MODULE_ID]?.[FLAGS.GENERIC_RESULT_CURRENCIES]?.length
             || /\/currency\b/i.test(source.description ?? source.text ?? source.name ?? "");
     });
 }
 
+/** Whether the current GM can restock from this RollTable's saved type or results. */
+export function isInventoryTable(table) {
+    return table?.documentName === "RollTable" && table.testUserPermission(game.user, "OBSERVER") && hasInventory(table);
+}
+
+async function compendiumTables(pack) {
+    const fields = [`flags.${MODULE_ID}.${FLAGS.TABLE_TYPE_KEY}`, `flags.${MODULE_ID}.${FLAGS.LOOT_CURRENCY_STRING_KEY}`, "flags.tagger.tags"];
+    let index = await pack.getIndex({ fields });
+    // Foundry can project embedded result fields. Typed inventory packs only need their basic index.
+    if ([...index.values()].some(row => tableType(row) === "none" && !row.flags?.[MODULE_ID]?.[FLAGS.LOOT_CURRENCY_STRING_KEY])) {
+        index = await pack.getIndex({ fields: [...fields,
+            "results.type", "results.documentUuid", "results.documentCollection", "results.documentId",
+            "results.collection", "results.resultId", "results.description", "results.text", "results.name",
+            `results.flags.${MODULE_ID}.${FLAGS.GENERIC_RESULT_UUID}`, `results.flags.${MODULE_ID}.${FLAGS.GENERIC_RESULT_CURRENCIES}`,
+        ] }).catch(() => index);
+    }
+    return [...index.values()].filter(hasInventory).map(row => ({
+        uuid: pack.getUuid(row._id), name: row.name, flags: row.flags, compendium: pack,
+    }));
+}
+
 /** Labels use the table's saved BRT type and its collection to distinguish namesakes. */
 export function restockTableLabel(table) {
     const type = game.i18n.localize(`${MODULE_ID}.${typeLabels[tableType(table)] ?? "TypeDefault"}`);
-    const source = table.compendium?.metadata.label ?? game.i18n.localize(`${MODULE_ID}.ResultLinks.World`);
+    const source = table.compendium?.title ?? table.compendium?.metadata?.label ?? game.i18n.localize(`${MODULE_ID}.ResultLinks.World`);
     return `${table.name} · ${type} · ${source}`;
 }
 
@@ -98,52 +118,47 @@ function recipientKey(token, merchant) {
 }
 
 /** Build the token's table chooser without drawing a result or writing document flags. */
-export async function restockTableChoices(token, pile, merchant) {
-    const world = [...game.tables.values()].filter(eligible);
-    const tables = new Map(world.map(doc => [doc.uuid, doc]));
-    const resolved = new Map();
+export async function restockTableChoices(targets, pile, merchant) {
+    const tokens = Array.isArray(targets) ? targets : targets ? [targets] : [];
+    const world = [...game.tables.values()].filter(isInventoryTable);
+    const names = [...new Set(tokens.flatMap(token => [token.name, token.actor?.name, token.baseActor?.name]).filter(Boolean))];
+    const worldMatches = names.length ? rankedMatches(world, names).slice(0, 12) : [];
+    const packs = [...game.packs.values()].filter(pack => pack.visible && pack.documentName === "RollTable");
+    const indexes = await Promise.allSettled(packs.map(compendiumTables));
+    const packed = indexes.flatMap(result => result.status === "fulfilled" ? result.value : []);
+    const resolved = new Map(world.map(doc => [doc.uuid, doc]));
     function resolve(uuid) {
         if (!resolved.has(uuid)) resolved.set(uuid, (async () => {
-            const doc = tables.get(uuid) ?? await foundry.utils.fromUuid(uuid, { strict: false });
-            if (!eligible(doc)) return null;
-            tables.set(doc.uuid, doc);
-            return doc;
+            const doc = await foundry.utils.fromUuid(uuid, { strict: false });
+            return isInventoryTable(doc) ? doc : null;
         })().catch(() => null));
         return resolved.get(uuid);
     }
 
-    const names = [...new Set([token?.name, token?.actor?.name, token?.baseActor?.name].filter(Boolean))];
-    let parents = [];
-    if (names.length) {
-        const packs = [...game.packs.values()].filter(pack => pack.visible && pack.documentName === "RollTable");
-        const indexes = await Promise.allSettled(packs.map(async pack => {
-            const index = await pack.getIndex({ fields: [`flags.${MODULE_ID}.${FLAGS.TABLE_TYPE_KEY}`, "flags.tagger.tags"] });
-            return [...index.values()].filter(row => tableType(row) !== "story")
-                .map(row => ({ uuid: pack.getUuid(row._id), name: row.name, flags: row.flags }));
-        }));
-        const entries = [...world, ...indexes.flatMap(result => result.status === "fulfilled" ? result.value : [])];
-        const matches = rankedMatches(entries, names).slice(0, 12);
-        parents = (await Promise.all(matches.map(entry => resolve(entry.uuid)))).filter(Boolean);
-    }
+    const packMatches = names.length ? rankedMatches(packed, names).slice(0, 12) : [];
+    const parents = [...worldMatches, ...(await Promise.all(packMatches.map(entry => resolve(entry.uuid)))).filter(Boolean)];
 
     const configured = [];
-    for (const source of new Set([pile, token].filter(Boolean))) {
+    for (const source of new Set([pile, ...tokens].filter(Boolean))) {
         configured.push(...ItemPilesHelpers.populationTableUuids(game.itempiles.API.getActorFlagData(source)?.tablesForPopulate));
     }
-    for (const entry of token?.actor?.getFlag?.(MODULE_ID, FLAGS.ACTOR_LIST.ROLL_TABLES_LIST) ?? []) {
-        if (entry?.uuid) configured.push(entry.uuid);
+    for (const token of tokens) {
+        if (token.actorLink) configured.push(...ItemPilesHelpers.populationTableUuids(ItemPilesHelpers.getPopulationTables(token)));
+        for (const entry of token.actor?.getFlag?.(MODULE_ID, FLAGS.ACTOR_LIST.ROLL_TABLES_LIST) ?? []) {
+            if (entry?.uuid) configured.push(entry.uuid);
+        }
     }
     const configuredTables = (await Promise.all(configured.map(resolve))).filter(Boolean);
-    const category = parents.length ? JSON.stringify([Boolean(merchant), parents[0].uuid]) : null;
-    const recentIds = new Set([...(token ? recentChoices.get(recipientKey(token, merchant)) ?? [] : []), ...(recentChoices.get(category) ?? [])]);
+    const category = tokens.length === 1 && parents.length ? JSON.stringify([Boolean(merchant), parents[0].uuid]) : null;
+    const recentIds = new Set([...tokens.flatMap(token => recentChoices.get(recipientKey(token, merchant)) ?? []), ...(recentChoices.get(category) ?? [])]);
     const recent = (await Promise.all([...recentIds].map(resolve))).filter(Boolean).slice(0, 3);
 
     const groups = [];
-    const listed = new Set();
+    const tables = new Map();
     function addGroup(label, docs) {
         if (!docs.length) return;
         groups.push({ label, docs });
-        for (const { table } of docs) listed.add(table.uuid);
+        for (const { table } of docs) tables.set(table.uuid, table);
     }
     const key = name => game.i18n.localize(`${MODULE_ID}.TokenRewards.${name}`);
     addGroup(key("Recent"), recent.map(table => ({ table })));
@@ -158,16 +173,20 @@ export async function restockTableChoices(token, pile, merchant) {
         }));
         for (const link of links) {
             const child = link.status === "fulfilled" ? link.value : null;
-            if (eligible(child) && child.uuid !== table.uuid) {
+            if (isInventoryTable(child) && child.uuid !== table.uuid) {
                 children.set(child.uuid, child);
-                tables.set(child.uuid, child);
             }
         }
-        const label = key(configuredTables.includes(table) ? "Configured" : "Suggested");
+        const label = key(configured.includes(table.uuid) ? "Configured" : "Suggested");
         return { label: label + " · " + table.name, docs: [{ table }, ...[...children.values()].map(child => ({ table: child, child: true }))] };
     }));
     for (const group of rootGroups) addGroup(group.label, group.docs);
-    addGroup(key("OtherWorldTables"), world.filter(table => !listed.has(table.uuid)).map(table => ({ table })));
+    addGroup(key("OtherWorldTables"), world.filter(table => !tables.has(table.uuid)).map(table => ({ table })));
+    for (const [i, pack] of packs.entries()) {
+        if (indexes[i].status !== "fulfilled") continue;
+        const docs = indexes[i].value.filter(entry => !tables.has(entry.uuid)).map(table => ({ table }));
+        addGroup(pack.title ?? pack.metadata?.label ?? pack.collection, docs);
+    }
     return { groups, tables, category };
 }
 

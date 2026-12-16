@@ -14,7 +14,7 @@
       "Action": "Uzupełnij ekwipunek tokenów",
       "Selection": "Wybrane tokeny: {count} · Połączone z aktorem: {linked}",
       "Table": "Tabela zaopatrzenia",
-      "NoTables": "Wybierz tabelę losową z jej karty lub dodaj ją do tabel zaopatrzenia w Item Piles.",
+      "NoTables": "W świecie ani w widocznych kompendiach nie znaleziono tabel uzupełniania zapasów.",
       "StockMode": "Sposób uzupełniania",
       "Add": "Dodaj wylosowaną ilość",
       "TopUp": "Uzupełnij zapas do wylosowanej ilości",

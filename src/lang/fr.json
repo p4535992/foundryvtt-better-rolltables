@@ -14,7 +14,7 @@
       "Action": "Réapprovisionner les pions",
       "Selection": "Pions sélectionnés : {count} · Liés à un acteur : {linked}",
       "Table": "Table de réapprovisionnement",
-      "NoTables": "Choisissez une table depuis sa fiche ou ajoutez-la aux tables d’approvisionnement d’Item Piles.",
+      "NoTables": "Aucune table de réapprovisionnement trouvée dans le monde ou les compendiums visibles.",
       "StockMode": "Mode de réapprovisionnement",
       "Add": "Ajouter la quantité tirée",
       "TopUp": "Compléter le stock jusqu’à la quantité tirée",

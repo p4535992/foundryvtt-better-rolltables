@@ -14,7 +14,7 @@
       "Action": "Restock tokens",
       "Selection": "Selected tokens: {count} · Linked to actor: {linked}",
       "Table": "Restock table",
-      "NoTables": "Choose a RollTable from its sheet or add one to the Item Piles population tables.",
+      "NoTables": "No inventory RollTables were found in this world or its visible compendiums.",
       "StockMode": "Restock mode",
       "Add": "Add the rolled quantity",
       "TopUp": "Top up to the rolled quantity",

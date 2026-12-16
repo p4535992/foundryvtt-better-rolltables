@@ -18,7 +18,7 @@
       "Action": "Rifornisci token",
       "Selection": "Token selezionati: {count} · Collegati all’attore: {linked}",
       "Table": "Tabella di rifornimento",
-      "NoTables": "Scegli una RollTable dalla sua scheda o aggiungine una alle tabelle di popolamento di Item Piles.",
+      "NoTables": "Nessuna RollTable di rifornimento trovata nel mondo o nei compendi visibili.",
       "StockMode": "Modalità di rifornimento",
       "Add": "Aggiungi la quantità estratta",
       "TopUp": "Reintegra fino alla quantità estratta",

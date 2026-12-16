@@ -14,7 +14,7 @@
       "Action": "Token auffüllen",
       "Selection": "Ausgewählte Token: {count} · Mit einem Akteur verknüpft: {linked}",
       "Table": "Tabelle zum Auffüllen",
-      "NoTables": "Wähle die Würfeltabelle über ihren Bogen aus oder füge sie in Item Piles den Tabellen zum Befüllen hinzu.",
+      "NoTables": "In dieser Spielwelt und den sichtbaren Kompendien wurden keine Würfeltabellen für den Vorrat gefunden.",
       "StockMode": "Art des Auffüllens",
       "Add": "Ausgewürfelte Menge hinzufügen",
       "TopUp": "Bestand auf die ausgewürfelte Menge auffüllen",
