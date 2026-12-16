@@ -28,9 +28,14 @@ export async function checkConsumer(api) {
 /**
  * Compile a macro against the registered gameplay API and its generated result types.
  * @param {BetterRollTablesApi} api - API retrieved from the Foundry module record.
+ * @param {import("../../.generated/types/src/scripts/rolltables/types.js").Token} token - A token on the viewed scene.
  */
-export async function checkRollTableMacro(api) {
+export async function checkRollTableMacro(api, token) {
   const ready = await api.whenReady;
+  await ready.openTokenRestock();
+  await ready.openTokenRestock({ tokens: [token, token.document], tableUuid: "RollTable.example" });
+  // @ts-expect-error Restock targets must be scene tokens.
+  await ready.openTokenRestock({ tokens: ["Actor.example"] });
   const draw = await ready.betterTableRollV2("RollTable.example", {
     displayChat: false,
     rollAsTableType: "harvest",

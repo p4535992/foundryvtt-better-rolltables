@@ -8,6 +8,7 @@ import { BetterTables } from "./better-tables.js";
 import { CONSTANTS } from "./constants/constants.js";
 import { RollTableToActorHelpers } from "./apps/rolltable-to-actor/rolltable-to-actor-helpers.js";
 import { BRTHarvestHelpers } from "./tables/harvest/harvest-helpers.js";
+import { openTokenRestock } from "./tables/token-restock-dialog.js";
 import { BetterChatCard } from "./tables/better/brt-chat-card.js";
 import { BetterResults } from "./core/brt-table-results.js";
 import { LootChatCard } from "./tables/loot/loot-chat-card.js";
@@ -30,6 +31,9 @@ const API = {
      *  Support object for retrocompatbility
      */
     betterTables: new BetterTables(),
+
+    /** Open the GM's restock dialog with optional scene tokens and a preselected RollTable. */
+    openTokenRestock,
 
     /**
      * Get better rolltable tags from settings

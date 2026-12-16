@@ -297,6 +297,43 @@ test("selected tokens share a base actor but get independent inventory, money an
   assert.equal(errors.length, 1);
 });
 
+test("the public restock action checks the GM, explicit selection and table before opening the dialog", async (t) => {
+  const { default: api } = await import(new URL("../src/scripts/rolltables/api.js", import.meta.url).href);
+  const { game, foundry } = globalThis;
+  const original = [game.user.isGM, globalThis.canvas, globalThis.ui, foundry.utils.fromUuid];
+  t.after(() => {
+    [game.user.isGM, globalThis.canvas, globalThis.ui, foundry.utils.fromUuid] = original;
+  });
+  const token = { id: "one", uuid: "Scene.test.Token.one", actor: {} };
+  const sceneTokens = new Map([[token.id, token]]);
+  globalThis.canvas = { scene: { tokens: sceneTokens }, tokens: { controlled: [{ document: token }] } };
+  const warn = t.mock.fn();
+  globalThis.ui = { notifications: { warn } };
+  const unreadable = { documentName: "RollTable", testUserPermission: () => false };
+  const resolveTable = t.mock.fn(async () => unreadable);
+  foundry.utils.fromUuid = resolveTable;
+  const tableUuid = "Compendium.example.stock.RollTable.one";
+
+  game.user.isGM = false;
+  await api.openTokenRestock({ tableUuid });
+  assert.equal(warn.mock.callCount(), 0);
+  game.user.isGM = true;
+  await api.openTokenRestock({ tokens: [], tableUuid });
+  assert.equal(resolveTable.mock.callCount(), 0);
+  assert.equal(warn.mock.calls.at(-1).arguments[0], `${MODULE_ID}.TokenRewards.Select`);
+  await api.openTokenRestock({ tableUuid });
+  assert.deepEqual(resolveTable.mock.calls[0].arguments, [tableUuid, { strict: false }]);
+  assert.equal(warn.mock.calls.at(-1).arguments[0], `${MODULE_ID}.TokenRewards.DropFailed`);
+
+  // The token is replaced while a compendium document is loading.
+  foundry.utils.fromUuid = async () => {
+    sceneTokens.set(token.id, { ...token });
+    return { documentName: "RollTable", testUserPermission: () => true };
+  };
+  await api.openTokenRestock({ tokens: token, tableUuid });
+  assert.equal(warn.mock.calls.at(-1).arguments[0], `${MODULE_ID}.TokenRewards.TargetChanged`);
+});
+
 test("token table suggestions include the named parent and direct inventory children, with recent choices scoped to the recipient", async (t) => {
   const { restockTableChoices, rememberRestockTable } =
     await import("../src/scripts/rolltables/tables/token-restock-tables.js");

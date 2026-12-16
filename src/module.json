@@ -154,6 +154,63 @@
         "type": "module"
       }
     ],
+    "recommends": [
+      {
+        "id": "tagger",
+        "type": "module",
+        "reason": "Suggest restock tables that share tags with the selected tokens or actors."
+      },
+      {
+        "id": "lib-wrapper",
+        "type": "module",
+        "reason": "Optional for Better Roll Tables, which includes a wrapper shim. Item Piles 3.4.0 requires libWrapper."
+      },
+      {
+        "id": "itempilesdnd5e",
+        "type": "module",
+        "reason": "Item Piles adapter for Dungeons & Dragons 5th Edition."
+      },
+      {
+        "id": "itempiles-pf2e",
+        "type": "module",
+        "reason": "Item Piles adapter for Pathfinder 2nd Edition and Starfinder 2nd Edition."
+      },
+      {
+        "id": "itempiles-sf1e",
+        "type": "module",
+        "reason": "Item Piles adapter for Starfinder 1st Edition."
+      },
+      {
+        "id": "item-piles-black-flag",
+        "type": "module",
+        "reason": "Item Piles adapter for Black Flag and Tales of the Valiant."
+      },
+      {
+        "id": "itempiles-dragonbane",
+        "type": "module",
+        "reason": "Item Piles adapter for Dragonbane (Drakar och Demoner)."
+      },
+      {
+        "id": "item-piles-level-up",
+        "type": "module",
+        "reason": "Item Piles adapter for Level Up: Advanced 5th Edition."
+      },
+      {
+        "id": "item-piles-pirateborg",
+        "type": "module",
+        "reason": "Item Piles adapter for Pirate Borg."
+      },
+      {
+        "id": "item-piles-warhammer",
+        "type": "module",
+        "reason": "Item Piles adapter for Warhammer Fantasy Roleplay, The Old World, Imperium Maledictum, Wrath & Glory and Soulbound."
+      },
+      {
+        "id": "item-piles-sdm",
+        "type": "module",
+        "reason": "Item Piles adapter for When Time Fades."
+      }
+    ],
     "conflicts": []
   }
 }

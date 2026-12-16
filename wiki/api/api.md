@@ -4,6 +4,25 @@ Access the module through `game.modules.get("better-rolltables").api`. A macro c
 
 For GM actions, the module exposes Foundry’s native user queries through `api.socket`. See the [JavaScript API](../../src/scripts/rolltables/api.js) and the [build guide](../../build/README.md#javascript-api-declarations-and-reference) for the current signatures and generated TypeScript declarations.
 
+### Open the token restock dialog
+
+A GM macro can open **Restock tokens** for the tokens controlled when the macro starts.
+
+```js
+await game.modules.get("better-rolltables").api.openTokenRestock();
+```
+
+To restock the GM's targeted tokens instead, pass them explicitly. This example preselects **Individual Treasure By CR** from the bundled D&D 5e loot compendium.
+
+```js
+await game.modules.get("better-rolltables").api.openTokenRestock({
+  tokens: Array.from(game.user.targets),
+  tableUuid: "Compendium.better-rolltables.brt-loot-dnd5e.RollTable.cUqBVBL0fqttuVwn",
+});
+```
+
+Both options are optional. `tokens` accepts a single canvas Token or TokenDocument, or an array of either, from the viewed scene. An empty array prompts the GM to select tokens. `tableUuid` accepts a readable world or compendium RollTable UUID. The GM can change the table in the dialog. Confirmation rolls the table and applies the chosen inventory options. Closing the dialog cancels the operation. The method returns a `Promise<void>`.
+
 ### Import the name search from another module
 
 Copy the entire `src/scripts/rolltables/libs/name-search/` folder beside the importing script in your own module. It contains the `NameSearch` class, the ES module sources for Fuse.js 6.6.2 and fuzzysort 4.0.2, and their licenses. The same folder is shipped under `scripts/rolltables/libs/` in a BRT installation.

@@ -23,7 +23,7 @@ For the complete and most up-to-date guide, including installation, configuratio
 ## Optional module integrations and compatibility
 
 > [!IMPORTANT]
-> **Item Piles is required.** Better Roll Tables declares `item-piles` as a required module, so Foundry does not start the world without it. Item Piles adds the items and currencies drawn by Loot and Harvest tables to actors and item piles. With Item Piles 3.3.4, enable [libWrapper](https://github.com/ruipin/fvtt-lib-wrapper) and [socketlib](https://github.com/foundryvtt/socketlib) as well.
+> **Item Piles is required.** It delivers the items and currencies drawn from Loot and Harvest tables. From the recommended modules, choose the Item Piles adapter for your world's game system. Tagger enables shared-tag suggestions in the restock dialog. BRT includes a libWrapper shim. Item Piles 3.4.0 requires both [libWrapper](https://github.com/ruipin/fvtt-lib-wrapper) and [socketlib](https://github.com/foundryvtt/socketlib).
 >
 > **Dice So Nice! is optional.** Roll+ chat cards show the evaluated formulas without it. With Dice So Nice, enable **Enable 3D dice on Roll Tables** in its settings and **Display Roll Formula to Chat** on the table; Roll+ then animates the table dice, the nested table dice and the item quantity dice in the same chat message.
 >

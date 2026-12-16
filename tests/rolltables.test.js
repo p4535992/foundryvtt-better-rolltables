@@ -79,6 +79,7 @@ test("Foundry 14 registers the sheets, macro aliases and native gameplay queries
   assert.equal(record.api.getTags(), true);
   assert.equal(typeof record.api.roll, "function");
   assert.equal(typeof record.api.generateLoot, "function");
+  assert.equal(typeof record.api.openTokenRestock, "function");
   assert.equal(typeof record.api.generateHarvest, "function");
   assert.equal(typeof record.api.getStoryResults, "function");
   for (const action of [

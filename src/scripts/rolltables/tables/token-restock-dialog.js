@@ -1,3 +1,5 @@
+/** @import { Token, TokenDocument, UUID } from "../types.js" */
+
 import { CONSTANTS } from "../constants/constants.js";
 import { populateSceneTokens, preserveLocalPopulationTables } from "./token-rewards.js";
 import { describeTokenInventoryLinks, isInventoryTable, rememberRestockTable, restockTableChoices } from "./token-restock-tables.js";
@@ -230,14 +232,32 @@ export async function promptTokenRestock(table, targets, options = {}, pile = nu
     });
 }
 
-/** Resolve the dragged table before presenting the same confirmation used by the sheet. */
-async function promptDroppedTable(data, token) {
-    const table = await foundry.utils.fromUuid(data.uuid, { strict: false });
-    if (canvas.scene?.tokens.get(token.id) !== token || !token.actor) return ui.notifications.warn(label("TargetChanged"));
-    if (table?.documentName !== "RollTable" || !table.testUserPermission(game.user, "OBSERVER")) {
-        return ui.notifications.warn(label("DropFailed"));
+/**
+ * Open the GM's restock dialog for scene tokens. Inventory updates require confirmation.
+ * @param {object} [options] Targets and initial table for the dialog.
+ * @param {Token|TokenDocument|ReadonlyArray<Token|TokenDocument>} [options.tokens] One or more tokens on the viewed scene. Defaults to the controlled tokens at invocation.
+ * @param {UUID} [options.tableUuid] UUID of a readable world or compendium RollTable to preselect.
+ * @returns {Promise<void>} Resolves after cancellation or completion of the confirmed restock.
+ */
+export async function openTokenRestock({ tokens, tableUuid } = {}) {
+    if (!game.user.isGM) return;
+    const targets = tokens ?? globalThis.canvas?.tokens?.controlled ?? [];
+    const documents = (Array.isArray(targets) ? targets : [targets]).map(token => token?.document ?? token);
+    let table;
+    if (documents.length && tableUuid !== undefined) {
+        table = typeof tableUuid === "string" && tableUuid
+            ? await foundry.utils.fromUuid(tableUuid, { strict: false }).catch(() => null)
+            : null;
+        if (table?.documentName !== "RollTable" || !table.testUserPermission(game.user, "OBSERVER")) {
+            ui.notifications.warn(label("DropFailed"));
+            return;
+        }
     }
-    return promptTokenRestock(table, [token]);
+    if (documents.some(token => !token?.actor || globalThis.canvas?.scene?.tokens.get(token.id) !== token)) {
+        ui.notifications.warn(label("TargetChanged"));
+        return;
+    }
+    await promptTokenRestock(table, documents);
 }
 
 /** Register the canvas drop and the restock action in Item Piles windows. */
@@ -275,7 +295,7 @@ export function registerItemPilesRestock() {
         const target = board.tokens?.placeables.findLast(token => token.visible && token.renderable &&
             token.hitArea?.contains(data.x - token.x, data.y - token.y));
         if (!target?.actor) return;
-        promptDroppedTable(data, target.document).catch(error => {
+        openTokenRestock({ tableUuid: data.uuid, tokens: target.document }).catch(error => {
             console.error(`${CONSTANTS.MODULE_ID} | Could not restock from the dropped RollTable`, error);
             ui.notifications.error(label("DropFailed"));
         });
