@@ -83,6 +83,7 @@ function candidate(doc, uuid = doc.uuid) {
 /** Build the requested type's search index once per command, even for a folder. */
 async function indexType(type, suggestions) {
     const entries = [];
+    let partial = false;
     function add(doc, uuid) {
         const entry = candidate(doc, uuid);
         if (suggestions) entry.tags = NameSearch.getTaggerTags(doc);
@@ -98,22 +99,38 @@ async function indexType(type, suggestions) {
         if (!types.includes(pack.documentName) || !pack.visible) continue;
         const fields = pack.documentName === "Actor"
             ? ["flags.tagger.tags", "prototypeToken.flags.tagger.tags"] : ["flags.tagger.tags"];
-        const index = suggestions ? await pack.getIndex({ fields }) : await pack.getIndex();
+        let index;
+        try {
+            index = suggestions ? await pack.getIndex({ fields }) : await pack.getIndex();
+        } catch (error) {
+            partial = true;
+            console.warn(`${MODULE_ID} | Could not search compendium ${pack.collection}`, error);
+            continue;
+        }
         for (const doc of index.values()) {
             if (doc.name) add(doc, pack.getUuid(doc._id));
         }
     }
-    return new NameSearch(entries, { normalize: normalizeTableName, getTags: suggestions ? entry => entry.tags : undefined });
+    return { search: new NameSearch(entries, { normalize: normalizeTableName, getTags: suggestions ? entry => entry.tags : undefined }), partial };
 }
 
-async function documentCandidates(ref, indexes, suggestions) {
+async function searchDocument(uuid, status) {
+    try {
+        return await fromUuid(uuid);
+    } catch {
+        status.partial = true;
+        return null;
+    }
+}
+
+async function documentCandidates(ref, indexes, suggestions, status) {
     const parsed = foundry.utils.parseUuid(ref.uuid);
     const type = parsed?.type ?? foundry.utils.parseUuid(ref.stored)?.type;
-    const target = await fromUuid(ref.uuid);
+    const target = await searchDocument(ref.uuid, status);
     if (target) return target.visible === false ? [] : [candidate(target)];
-    const stored = ref.stored && ref.stored !== ref.uuid ? await fromUuid(ref.stored) : null;
+    const stored = ref.stored && ref.stored !== ref.uuid ? await searchDocument(ref.stored, status) : null;
     const backup = stored && stored.visible !== false && (!type || stored.documentName === type)
-        ? stored : (ref.page ? (await fromUuid(ref.page))?.parent : null);
+        ? stored : (ref.page ? (await searchDocument(ref.page, status))?.parent : null);
     const validBackup = backup && backup.visible !== false && (!type || backup.documentName === type);
     if (validBackup && (!ref.name || normalizeTableName(ref.name) === normalizeTableName(backup.name))) {
         return [candidate(backup)];
@@ -122,7 +139,9 @@ async function documentCandidates(ref, indexes, suggestions) {
     if (parsed?.embedded?.length || !parsed?.id || (type && !CONST.COMPENDIUM_DOCUMENT_TYPES.includes(type))) return [];
     if (!ref.name) return [];
     if (!indexes.has(type)) indexes.set(type, indexType(type, suggestions));
-    const options = (await indexes.get(type)).search(ref.name, { suggestions });
+    const { search, partial } = await indexes.get(type);
+    status.partial ||= partial;
+    const options = search.search(ref.name, { suggestions });
     if (suggestions && validBackup && !options.some(entry => entry.uuid === backup.uuid)) {
         return [...options, candidate(backup)];
     }
@@ -130,14 +149,15 @@ async function documentCandidates(ref, indexes, suggestions) {
 }
 
 async function resultCandidates(ref, indexes, table, manual = false) {
-    const options = (await documentCandidates(ref, indexes, manual)).filter(entry => entry.uuid !== table.uuid);
-    if (!ref.page) return options;
+    const status = { partial: false };
+    const options = (await documentCandidates(ref, indexes, manual, status)).filter(entry => entry.uuid !== table.uuid);
+    if (!ref.page) return { options, partial: status.partial };
     // Bulk repair leaves ambiguous journals for the operator. The row picker can show their matching pages.
-    if (!manual && options.length !== 1) return [];
-    const oldPage = await fromUuid(ref.page);
+    if (!manual && (options.length !== 1 || status.partial)) return { options: [], partial: status.partial };
+    const oldPage = await searchDocument(ref.page, status);
     const pages = [];
     for (const option of options) {
-        const journal = await fromUuid(option.uuid);
+        const journal = await searchDocument(option.uuid, status);
         if (journal?.documentName !== "JournalEntry" || journal.visible === false) continue;
         const entries = oldPage?.parent?.uuid === journal.uuid && oldPage.visible !== false ? [candidate(oldPage)]
             : new NameSearch(Array.from(journal.pages.values()).filter(page => page.visible !== false), {
@@ -146,7 +166,7 @@ async function resultCandidates(ref, indexes, table, manual = false) {
                 .search(ref.pageName, { suggestions: manual });
         for (const page of entries) pages.push({ ...candidate(page), parentUuid: journal.uuid, parentName: journal.name });
     }
-    return pages;
+    return { options: pages, partial: status.partial };
 }
 
 /** Recheck the target and the original row after the search or an open selection dialog. */
@@ -172,9 +192,9 @@ export async function relinkResult(table, id, choose) {
     const row = table.results.get(id);
     const ref = row && resultReference(row);
     if (!canRelink(table) || !ref || await isLinked(ref)) return "Changed";
-    const options = await resultCandidates(ref, new Map(), table, true);
-    if (!options.length) return "NoCandidates";
-    const selected = await choose(options, ref.pageName || ref.name);
+    const { options, partial } = await resultCandidates(ref, new Map(), table, true);
+    if (!options.length) return partial ? "PartialNoCandidates" : "NoCandidates";
+    const selected = await choose(options, ref.pageName || ref.name, partial);
     if (!selected) return "Cancelled";
     const option = options.find(entry => entry.uuid === selected);
     if (!option || busy.has(table)) return "Changed";
@@ -192,7 +212,7 @@ export async function relinkResult(table, id, choose) {
 /** Repair only the supplied tables. Recheck each row after asynchronous searches and before updating. */
 export async function relinkTables(tables) {
     const indexes = new Map();
-    const report = { repaired: 0, missing: 0, skipped: 0, failed: 0 };
+    const report = { repaired: 0, missing: 0, skipped: 0, failed: 0, partial: false };
     for (const table of tables) {
         if (!canRelink(table) || busy.has(table)) {
             report.skipped++;
@@ -206,8 +226,9 @@ export async function relinkTables(tables) {
                 try {
                     const ref = resultReference(row);
                     if (!ref || await isLinked(ref)) continue;
-                    const options = await resultCandidates(ref, indexes, table);
-                    if (options.length === 1) pending.push({ id: row.id, ref, option: options[0] });
+                    const { options, partial } = await resultCandidates(ref, indexes, table);
+                    report.partial ||= partial;
+                    if (!partial && options.length === 1) pending.push({ id: row.id, ref, option: options[0] });
                     else report.missing++;
                 } catch (error) {
                     failure ??= error;

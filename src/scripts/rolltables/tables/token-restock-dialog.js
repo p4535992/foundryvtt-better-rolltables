@@ -15,7 +15,9 @@ function checkbox(content, name, title, checked) {
     input.type = "checkbox";
     input.name = name;
     input.defaultChecked = checked;
-    field.append(input, label(title));
+    const caption = document.createElement("span");
+    caption.textContent = label(title);
+    field.append(input, caption);
     content.append(field);
 }
 
@@ -78,9 +80,11 @@ function appendGroup(list, group, pileTypes, inventoryLinks) {
             member.append(notice);
         }
         if (pileTypes.size) {
-            checkbox(member, `convert${token.index}`, "Convert", false);
-            const select = selectField(member, `pileType${token.index}`, "PileType", pileTypes);
-            select.disabled = true;
+            const controls = document.createElement("div");
+            controls.className = "brt-restock-conversion";
+            checkbox(controls, `convert${token.index}`, "Convert", false);
+            selectField(controls, `pileType${token.index}`, "PileType", pileTypes).disabled = true;
+            member.append(controls);
         }
         row.append(member);
     }
@@ -170,18 +174,28 @@ export async function promptTokenRestock(table, targets, options = {}, pile = nu
             if (byGroup) mountGroupTablePickers(byGroup, dialog.element.querySelector(".brt-restock-group-tables"), assignments, choices, table);
             for (const row of dialog.element.querySelectorAll(".brt-restock-targets > li")) {
                 const unlink = row.querySelector('input[name^="unlink"]');
-                const members = row.querySelectorAll(".brt-restock-member");
-                const sync = () => members.forEach((member, index) => {
-                    const notice = member.querySelector(".brt-inventory-link[data-linked]");
+                const members = Array.from(row.querySelectorAll(".brt-restock-member"), member => ({
+                    member, controls: member.querySelector(".brt-restock-conversion"),
+                    notice: member.querySelector(".brt-inventory-link[data-linked]"),
+                }));
+                const sync = () => members.forEach(({ member, controls, notice }, index) => {
                     if (notice) {
                         notice.textContent = unlink?.checked ? notice.dataset.unlinked : notice.dataset.linked;
                         notice.hidden = !notice.textContent;
                     }
-                    const convert = member.querySelector('input[name^="convert"]');
-                    if (!convert) return;
-                    const followsFirst = index > 0 && unlink && !unlink.checked;
-                    convert.disabled = !!followsFirst;
-                    member.querySelector("select").disabled = !!followsFirst || !convert.checked;
+                    if (!controls) return;
+                    const shared = unlink && !unlink.checked;
+                    if (index === 0 && unlink) {
+                        // Keep the first token's settings when switching to the shared inventory.
+                        if (shared && controls.parentElement !== row) row.insertBefore(controls, member);
+                        if (!shared && controls.parentElement !== member) member.append(controls);
+                        controls.querySelector(".checkbox span").textContent = shared
+                            ? game.i18n.format(key("ConvertGroup"), { count: members.length }) : label("Convert");
+                    }
+                    controls.hidden = Boolean(shared && index > 0);
+                    const convert = controls.querySelector("input");
+                    convert.disabled = controls.hidden;
+                    controls.querySelector("select").disabled = controls.hidden || !convert.checked;
                 });
                 row.addEventListener("change", sync);
                 sync();

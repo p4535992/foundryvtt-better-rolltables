@@ -44,13 +44,19 @@ function icon(document, state) {
 async function run(tables) {
     const report = await relinkTables(tables);
     let message = game.i18n.format(key("Report"), report);
+    if (report.partial) message += ` ${localize("PartialSearch")}`;
     if (report.missing) message += ` ${localize("ReviewHint")}`;
     const notify = report.failed || report.missing || report.skipped ? "warn" : "info";
     ui.notifications[notify](message);
 }
 
-async function chooseCandidate(options, name) {
+async function chooseCandidate(options, name, partial) {
     const content = document.createElement("div");
+    if (partial) {
+        const notice = document.createElement("p");
+        notice.textContent = localize("PartialSearch");
+        content.append(notice);
+    }
     const group = document.createElement("fieldset");
     group.className = "brt-relink-candidates";
     const legend = document.createElement("legend");
@@ -93,7 +99,8 @@ function reviewButton(document, table, id) {
         button.disabled = true;
         try {
             const outcome = await relinkResult(table, id, chooseCandidate);
-            if (outcome !== "Cancelled") ui.notifications.info(localize(outcome));
+            if (outcome === "PartialNoCandidates") ui.notifications.warn(localize(outcome));
+            else if (outcome !== "Cancelled") ui.notifications.info(localize(outcome));
         } catch (error) {
             console.error(`${CONSTANTS.MODULE_ID} | Could not relink ${table.uuid} result ${id}`, error);
             ui.notifications.error(localize("Error"));

@@ -20,6 +20,8 @@ Choose **Relink results** in the sheet or right-click the table in the sidebar. 
 
 The table and folder commands use the original document name to look for a unique exact match after normalizing case, accents, and spacing. Item Piles keeps the custom merchant label configured on the result.
 
+If a relevant compendium index is unavailable, the automatic command leaves rows that need that index for manual review. Click the red icon in **L** to see candidates from available sources. **Partial search** identifies an incomplete list. You can select a document or cancel and try again after the compendium becomes available.
+
 For a result that stays red, click the broken chain in column **L**. The picker compares names in world documents and visible compendiums, using the original document type when available. It handles spelling mistakes, word prefixes and words in a different order. For example, **Potion Healing** lists **Healing Potion** before **Greater Healing Potion**. A search for **Dagger +1** can suggest **Dagger +2**. Select a candidate and choose **Link document** to accept it for that row.
 
 The picker also searches Tagger tags saved on a document, including the prototype token of an Actor. For example, a broken Actor result named **Winterfang** can suggest **Dire Wolf** if its prototype token has the tag **Winterfang**. Name matches appear first. A tag match requires confirmation on that row.

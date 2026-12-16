@@ -681,6 +681,11 @@
         padding: 0.25rem 0.5rem;
         border-inline-start: 2px solid var(--color-border-light-2);
     }
+
+    .brt-restock-conversion:not([hidden]) {
+        display: grid;
+        gap: 0.15rem;
+    }
 }
 
 .brt-restock-picker {

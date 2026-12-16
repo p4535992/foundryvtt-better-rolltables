@@ -295,6 +295,26 @@ test("selected tokens share a base actor but get independent inventory, money an
     [["Blade"], [], ["Blade"], []],
   );
   assert.equal(errors.length, 1);
+  const untouched = docs[3];
+  const restock = { topUp: false, includeCurrency: false };
+  const options = { displayChat: false };
+  delete base.system.details.cr;
+  await populateSceneTokens(targetTable, [untouched], options, false, restock);
+  assert.equal(errors.length, 2);
+  assert.equal(challengeRatings.length, 3);
+  assert.equal(untouched.actorLink, true);
+  base.system.details.cr = 1;
+  BetterRollTable.prototype.betterRoll.mock.mockImplementation(async () => {
+    throw new Error("Draw failed");
+  });
+  await populateSceneTokens(targetTable, [untouched], options, false, restock);
+  assert.equal(errors.length, 3);
+  assert.equal(untouched.actorLink, true);
+  BetterRollTable.prototype.betterRoll.mock.mockImplementation(async () => ({ results: [] }));
+  ItemPiles._convertResultsToStackedItems.mock.mockImplementation(async () => []);
+  await populateSceneTokens(targetTable, [untouched], options, false, restock);
+  assert.equal(errors.length, 3);
+  assert.equal(untouched.updates, 0);
 });
 
 test("the public restock action checks the GM, explicit selection and table before opening the dialog", async (t) => {
@@ -1303,6 +1323,27 @@ test("relink repairs unique world and pack matches and preserves text, ambiguous
       return null;
     }),
     "Cancelled",
+  );
+  const offline = t.mock.fn(async () => {
+    throw new Error("Pack unavailable");
+  });
+  t.mock.method(console, "warn", () => {});
+  game.packs.set("lab.offline", { collection: "lab.offline", visible: true, documentName: "Item", getIndex: offline });
+  add("partial", "Healing Potion", "Item.old");
+  add("complete", "Cave Bear", "Actor.old");
+  const partialReport = await relinkTables([table]);
+  assert.equal(offline.mock.callCount(), 1);
+  assert.equal(partialReport.partial, true);
+  assert.equal(rows.get("complete").documentUuid, "Actor.new");
+  assert.equal(rows.get("partial").documentUuid, "Item.old");
+  assert.equal(await relinkResult(table, "unknown", neverPrompt), "PartialNoCandidates");
+  assert.equal(
+    await relinkResult(table, "partial", (options, _name, partial) => {
+      assert.equal(partial, true);
+      assert.ok(options.some((entry) => entry.uuid === "Item.healing"));
+      return "Item.healing";
+    }),
+    "Repaired",
   );
 });
 

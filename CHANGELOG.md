@@ -26,6 +26,8 @@
 
 ### Fixed
 
+- Token restocking validates the draw and planned delivery before unlinking. Shared inventories show one conversion control with the number of selected tokens.
+- A failed compendium index now leaves other candidates available in column **L**. The picker identifies partial searches and automatic relinking skips matches whose uniqueness could not be verified.
 - The compendium predicate examples use the current dnd5e property paths (`system.rarity` and `system.type.value`), so copying them no longer produces an empty table.
 
 ## [14.0.0] - 2026-12-03

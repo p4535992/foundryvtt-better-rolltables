@@ -18,6 +18,12 @@ function sceneToken(reference) {
     return token;
 }
 
+function selectedToken(reference) {
+    const token = sceneToken(reference);
+    if (token.actorLink !== reference.actorLink) throw new Error("Token link changed after selection.");
+    return token;
+}
+
 function inventoryActor(reference, worldActorUuid) {
     const token = sceneToken(reference);
     if (worldActorUuid) {
@@ -113,13 +119,8 @@ export async function populateSceneTokens(table, targets = null, options = {}, p
             const { worldActorUuid } = reference;
             let stage = "TargetChanged";
             try {
-                const token = sceneToken(reference);
-                if (token.actorLink !== reference.actorLink) throw new Error("Token link changed after selection.");
-                if (restock && !worldActorUuid && token.actorLink) {
-                    stage = "Unlink";
-                    await unlinkInventoryToken(token);
-                }
-                const actor = restock ? inventoryActor(reference, worldActorUuid) : token.actor;
+                const token = selectedToken(reference);
+                const actor = worldActorUuid ? inventoryActor(reference, worldActorUuid) : token.actor;
                 stage = "Draw";
                 const path = source.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.GENERIC_TOKEN_ROLL_PATH);
                 const rollOptions = { ...options };
@@ -139,27 +140,31 @@ export async function populateSceneTokens(table, targets = null, options = {}, p
                 const money = Object.entries(currency).filter(([, amount]) => amount > 0)
                     .map(([unit, amount]) => `${amount}${unit}`).join(" ");
                 stage = "TargetChanged";
-                const targetActor = restock ? inventoryActor(reference, worldActorUuid) : sceneToken(reference).actor;
+                const current = selectedToken(reference);
+                const unlink = current.actorLink && !worldActorUuid;
+                const targetActor = restock && !unlink ? inventoryActor(reference, worldActorUuid) : current.actor;
                 stage = "Stock";
-                const items = restock ? planTokenStock(targetActor, rolledItems, restock.topUp) : rolledItems;
-                let delivered = [];
-                if (items.length || money) {
-                    if (!restock && sceneToken(reference).actorLink) {
-                        stage = "Unlink";
-                        await unlinkInventoryToken(sceneToken(reference));
-                    }
-                    if (items.length) {
-                        stage = "Items";
-                        const result = await ItemPilesHelpers.addItems(inventoryActor(reference, worldActorUuid), items);
-                        if (result === false) throw new Error("Item Piles cancelled delivery.");
-                        delivered = result ?? items;
-                    }
-                    if (money) {
-                        stage = items.length ? "MoneyAfterItems" : "Money";
-                        if (await ItemPilesHelpers.addCurrencies(inventoryActor(reference, worldActorUuid), money) === false) throw new Error("Item Piles cancelled delivery.");
-                    }
-                }
+                let items = restock ? planTokenStock(targetActor, rolledItems, restock.topUp) : rolledItems;
                 const pileType = restock?.conversions?.get(reference.uuid);
+                if (unlink && (items.length || money || pileType)) {
+                    stage = "Unlink";
+                    await unlinkInventoryToken(current);
+                    const localActor = inventoryActor(reference);
+                    // A token's existing delta can change its stock or stack IDs after detachment.
+                    stage = "Stock";
+                    if (restock && rolledItems.length) items = planTokenStock(localActor, rolledItems, restock.topUp);
+                }
+                let delivered = [];
+                if (items.length) {
+                    stage = "Items";
+                    const result = await ItemPilesHelpers.addItems(inventoryActor(reference, worldActorUuid), items);
+                    if (result === false) throw new Error("Item Piles cancelled delivery.");
+                    delivered = result ?? items;
+                }
+                if (money) {
+                    stage = items.length ? "MoneyAfterItems" : "Money";
+                    if (await ItemPilesHelpers.addCurrencies(inventoryActor(reference, worldActorUuid), money) === false) throw new Error("Item Piles cancelled delivery.");
+                }
                 if (pileType) {
                     try {
                         await convertRestockedTokens(references, pileType);
