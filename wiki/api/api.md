@@ -2,7 +2,7 @@
 
 Access the module through `game.modules.get("better-rolltables").api`. A macro can await `api.whenReady` before calling its gameplay methods. Existing macros can also use `game.betterTables` or `game.modules.get("better-rolltables").public.API`.
 
-For GM actions, the module exposes Foundry’s native user queries through `api.socket`. See the [JavaScript API](../../src/rolltables/API.js) and the [build guide](../../build/README.md#javascript-api-declarations-and-reference) for the current signatures and generated TypeScript declarations.
+For GM actions, the module exposes Foundry’s native user queries through `api.socket`. See the [JavaScript API](../../src/rolltables/api.js) and the [build guide](../../build/README.md#javascript-api-declarations-and-reference) for the current signatures and generated TypeScript declarations.
 
 ### Roll a table (OLD METHOD)
 

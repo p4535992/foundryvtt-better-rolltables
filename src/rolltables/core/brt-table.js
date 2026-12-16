@@ -10,7 +10,7 @@ import { LootChatCard } from "../tables/loot/loot-chat-card.js";
 import { StoryChatCard } from "../tables/story/story-chat-card.js";
 import { HarvestChatCard } from "../tables/harvest/harvest-chat-card.js";
 import { BetterChatCard } from "../tables/better/brt-chat-card.js";
-import Logger from "../lib/Logger.js";
+import Logger from "../lib/logger.js";
 import { RetrieveHelpers } from "../lib/retrieve-helpers.js";
 import { resetTableResults } from "../lib/lib.js";
 import { BRTHarvestHelpers } from "../tables/harvest/harvest-helpers.js";

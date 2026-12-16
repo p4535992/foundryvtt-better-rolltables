@@ -3,7 +3,7 @@
 import { BRTBetterHelpers } from "../tables/better/brt-helper.js";
 import { CONSTANTS } from "../constants/constants.js";
 import { getRollMode, isRealBoolean, isRealBooleanOrElseNull, isRealNumber, parseAsArray } from "../lib/lib.js";
-import Logger from "../lib/Logger.js";
+import Logger from "../lib/logger.js";
 import { RetrieveHelpers } from "../lib/retrieve-helpers.js";
 
 /** Read BRT flags and translate them into draw and chat options. */

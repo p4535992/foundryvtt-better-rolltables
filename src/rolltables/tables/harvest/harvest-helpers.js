@@ -5,7 +5,7 @@ import { BRTBetterHelpers } from "../better/brt-helper.js";
 import { BetterResults } from "../../core/brt-table-results.js";
 import { HarvestChatCard } from "./harvest-chat-card.js";
 import { BetterRollTable } from "../../core/brt-table.js";
-import Logger from "../../lib/Logger.js";
+import Logger from "../../lib/logger.js";
 import ItemPilesHelpers from "../../lib/item-piles-helpers.js";
 import {
     isRealBoolean,

@@ -3,11 +3,11 @@
 import { BetterRollTableSheet } from "../rolltable-sheet.js";
 import { prepareResultLinks, rollFromSheet } from "../sheet-actions.js";
 import { BRTHarvestHelpers } from "./harvest-helpers.js";
-import API from "../../API.js";
+import API from "../../api.js";
 import { CONSTANTS } from "../../constants/constants.js";
 import { BRTBetterHelpers } from "../better/brt-helper.js";
 import { RichResultEdit } from "../../core/brt-result-editor.js";
-import Logger from "../../lib/Logger.js";
+import Logger from "../../lib/logger.js";
 import { BRTUtils } from "../../core/utils.js";
 
 /**

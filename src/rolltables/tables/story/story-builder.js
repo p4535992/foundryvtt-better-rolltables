@@ -4,7 +4,7 @@ import { StoryBoolCondition } from "./story-bool-condition.js";
 import { BRTUtils } from "../../core/utils.js";
 import { CONSTANTS } from "../../constants/constants.js";
 import { BetterRollTable } from "../../core/brt-table.js";
-import Logger from "../../lib/Logger.js";
+import Logger from "../../lib/logger.js";
 import { RetrieveHelpers } from "../../lib/retrieve-helpers.js";
 
 /** Substitute definitions and nested table results into a story. */

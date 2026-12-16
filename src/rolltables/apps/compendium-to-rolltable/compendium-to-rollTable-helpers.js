@@ -1,5 +1,5 @@
 import { CONSTANTS } from "../../constants/constants.js";
-import Logger from "../../lib/Logger.js";
+import Logger from "../../lib/logger.js";
 import { RetrieveHelpers } from "../../lib/retrieve-helpers.js";
 import { CompendiumToRollTableDialog } from "./compendium-to-rollTable-dialog.js";
 import { CompendiumToRollTableSpecialHarvestDialog } from "./compendium-to-rollTable-dialog-special-harvest-.js";

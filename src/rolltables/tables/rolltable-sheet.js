@@ -1,6 +1,6 @@
 import { ItemFiltersDialog } from "../apps/item-filters/item-filters-dialog.js";
 import { CONSTANTS } from "../constants/constants.js";
-import Logger from "../lib/Logger.js";
+import Logger from "../lib/logger.js";
 import { addCraftingControl } from "../crafting/tables.js";
 import { addItemFiltersControl } from "./item-filters-control.js";
 import { addPercentageControls } from "./percentage-controls.js";

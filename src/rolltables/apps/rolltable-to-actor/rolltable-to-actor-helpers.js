@@ -4,7 +4,7 @@ import { CONSTANTS } from "../../constants/constants.js";
 import SETTINGS from "../../constants/settings.js";
 import { BRTBetterHelpers } from "../../tables/better/brt-helper.js";
 import { BRTUtils } from "../../core/utils.js";
-import Logger from "../../lib/Logger.js";
+import Logger from "../../lib/logger.js";
 import ItemPilesHelpers from "../../lib/item-piles-helpers.js";
 import { isEmptyObject } from "../../lib/lib.js";
 

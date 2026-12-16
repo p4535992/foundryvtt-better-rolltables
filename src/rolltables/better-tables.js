@@ -3,14 +3,14 @@
 import { LootChatCard } from "./tables/loot/loot-chat-card.js";
 import { BetterResults } from "./core/brt-table-results.js";
 import { BRTUtils } from "./core/utils.js";
-import API from "./API.js";
+import API from "./api.js";
 import { CONSTANTS } from "./constants/constants.js";
 import { isRealBoolean } from "./lib/lib.js";
 import { HarvestChatCard } from "./tables/harvest/harvest-chat-card.js";
 import { StoryChatCard } from "./tables/story/story-chat-card.js";
 import { BetterChatCard } from "./tables/better/brt-chat-card.js";
 import { BetterRollTable } from "./core/brt-table.js";
-import Logger from "./lib/Logger.js";
+import Logger from "./lib/logger.js";
 import { RetrieveHelpers } from "./lib/retrieve-helpers.js";
 
 /** Provide the legacy macro facade and coordinate Roll+ draws. */

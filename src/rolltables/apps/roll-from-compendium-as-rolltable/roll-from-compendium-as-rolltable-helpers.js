@@ -1,6 +1,6 @@
 import { CONSTANTS } from "../../constants/constants.js";
 import { BRTUtils } from "../../core/utils.js";
-import Logger from "../../lib/Logger.js";
+import Logger from "../../lib/logger.js";
 
 /** Select a random entry directly from a compendium. */
 export class RollFromCompendiumAsRollTableHelpers {

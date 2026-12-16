@@ -1,6 +1,6 @@
 /** @import { Actor, ChatMessage, Folder, Item, RollTable } from "../types.js" */
 
-import Logger from "./Logger.js";
+import Logger from "./logger.js";
 
 /** Resolve document references supplied by macros and sheet actions. */
 export class RetrieveHelpers {

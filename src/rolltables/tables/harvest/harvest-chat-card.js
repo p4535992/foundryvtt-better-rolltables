@@ -1,7 +1,7 @@
 import { MODULE_ID } from "../../../scripts/constants.js";
 import { publishRollCard } from "../chat-card.js";
 import { CONSTANTS } from "../../constants/constants.js";
-import Logger from "../../lib/Logger.js";
+import Logger from "../../lib/logger.js";
 import ItemPilesHelpers from "../../lib/item-piles-helpers.js";
 import { getRollMode } from "../../lib/lib.js";
 

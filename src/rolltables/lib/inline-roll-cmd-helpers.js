@@ -1,6 +1,6 @@
 /** @import { EnrichmentOptions } from "../types.js" */
 
-import Logger from "./Logger.js";
+import Logger from "./logger.js";
 
 /**
  * @see https://github.com/xaukael/inline-chats/blob/main/module.js

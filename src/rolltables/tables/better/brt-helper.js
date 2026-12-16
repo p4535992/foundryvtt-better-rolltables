@@ -3,7 +3,7 @@
 import { BRTHarvestHelpers } from "../harvest/harvest-helpers.js";
 import { CONSTANTS } from "../../constants/constants.js";
 import { BRTUtils } from "../../core/utils.js";
-import Logger from "../../lib/Logger.js";
+import Logger from "../../lib/logger.js";
 
 /** Resolve table result links, quantities and available ranges for Roll+. */
 export class BRTBetterHelpers {

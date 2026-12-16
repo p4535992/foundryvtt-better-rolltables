@@ -15,7 +15,7 @@ import { HarvestChatCard } from "./tables/harvest/harvest-chat-card.js";
 import { StoryChatCard } from "./tables/story/story-chat-card.js";
 import { parseAsArray } from "./lib/lib.js";
 import { BetterRollTable } from "./core/brt-table.js";
-import Logger from "./lib/Logger.js";
+import Logger from "./lib/logger.js";
 import ItemPilesHelpers from "./lib/item-piles-helpers.js";
 import { RetrieveHelpers } from "./lib/retrieve-helpers.js";
 import { BRTUtils } from "./core/utils.js";

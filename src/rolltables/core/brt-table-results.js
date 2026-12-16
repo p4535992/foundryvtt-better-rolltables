@@ -4,7 +4,7 @@ import { CONSTANTS } from "../constants/constants.js";
 import { BRTBetterHelpers } from "../tables/better/brt-helper.js";
 import { BRTUtils } from "./utils.js";
 import { isEmptyObject, isRealBoolean } from "../lib/lib.js";
-import Logger from "../lib/Logger.js";
+import Logger from "../lib/logger.js";
 import ItemPilesHelpers from "../lib/item-piles-helpers.js";
 
 /** Prepare rolled rows and accumulate currencies for a Roll+ draw. */

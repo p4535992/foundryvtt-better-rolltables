@@ -12,7 +12,7 @@ import { onReady } from "../scripts/hooks/ready.js";
 import { onSetup } from "../scripts/hooks/setup.js";
 import { registerBeaverCrafting } from "./crafting/beavers.js";
 import { registerMastercrafted } from "./crafting/mastercrafted.js";
-import API from "./API.js";
+import API from "./api.js";
 import { BetterRolltableHooks } from "./hooks/init.js";
 import { registerGameplayQueries } from "./socket.js";
 

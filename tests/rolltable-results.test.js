@@ -435,7 +435,7 @@ test("the Foundry 14 footer dispatches Roll+ from the actual button and renders 
 
 test("the v14 directory Roll+ action rechecks the world setting and Observer permission at click time", async (t) => {
   const { BetterTables } = await import(new URL("../src/rolltables/better-tables.js", import.meta.url).href);
-  const { default: api } = await import(new URL("../src/rolltables/API.js", import.meta.url).href);
+  const { default: api } = await import(new URL("../src/rolltables/api.js", import.meta.url).href);
   const game = globalThis.game;
   let enabled = false;
   let permitted = true;

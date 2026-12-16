@@ -1,10 +1,10 @@
 /** @import { Actor, CompendiumCollection, Folder, RollTable, UUID } from "../../types.js" */
 
 import { CONSTANTS } from "../../constants/constants.js";
-import Logger from "../../lib/Logger.js";
+import Logger from "../../lib/logger.js";
 import ItemPilesHelpers from "../../lib/item-piles-helpers.js";
 import { RetrieveHelpers } from "../../lib/retrieve-helpers.js";
-import API from "../../API.js";
+import API from "../../api.js";
 import { BRTUtils } from "../../core/utils.js";
 import { parseAsArray, testRegexTable } from "../../lib/lib.js";
 

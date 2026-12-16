@@ -1,4 +1,4 @@
-import API from "../API.js";
+import API from "../api.js";
 import { registerDefaultRollPlus } from "../default-roll-plus.js";
 import { CONSTANTS } from "../constants/constants.js";
 import { BetterTables } from "../better-tables.js";
@@ -13,7 +13,7 @@ import { isEmptyObject } from "../lib/lib.js";
 import CompendiumsHelpers from "../lib/compendiums-helpers.js";
 import BRTActorList from "../apps/actor-list/brt-actor-list.js";
 import ItemPilesHelpers from "../lib/item-piles-helpers.js";
-import Logger from "../lib/Logger.js";
+import Logger from "../lib/logger.js";
 
 /**
  * @module BetterRollTables.BetterRolltableHooks

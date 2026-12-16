@@ -1,6 +1,6 @@
 /** Roll table actions delivered by the template's positional adapter over Foundry user queries. */
 import { moduleSocket } from "../scripts/socket/module-socket.js";
-import API from "./API.js";
+import API from "./api.js";
 import { registerObserverDraw } from "./observer-draw.js";
 import { CONSTANTS } from "./constants/constants.js";
 

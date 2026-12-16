@@ -4,7 +4,7 @@ import { CONSTANTS } from "../../constants/constants.js";
 import { BetterResults } from "../../core/brt-table-results.js";
 import { LootChatCard } from "./loot-chat-card.js";
 import { BetterRollTable } from "../../core/brt-table.js";
-import Logger from "../../lib/Logger.js";
+import Logger from "../../lib/logger.js";
 import ItemPilesHelpers from "../../lib/item-piles-helpers.js";
 import { isRealBoolean } from "../../lib/lib.js";
 

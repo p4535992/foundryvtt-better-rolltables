@@ -1,6 +1,6 @@
 import { CONSTANTS } from "../../constants/constants.js";
 import { getSubstring } from "../../lib/lib.js";
-import Logger from "../../lib/Logger.js";
+import Logger from "../../lib/logger.js";
 import ItemPilesHelpers from "../../lib/item-piles-helpers.js";
 
 /**

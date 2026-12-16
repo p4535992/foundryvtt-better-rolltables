@@ -1,7 +1,7 @@
 import { CONSTANTS } from "./constants/constants.js";
 import SETTINGS from "./constants/settings.js";
 // import { BetterRolltableSettingsConfig } from "./core/settingsConfig";
-import Logger from "./lib/Logger.js";
+import Logger from "./lib/logger.js";
 // import { SYSTEMS } from "./systems";
 
 export const WORLD = "world";

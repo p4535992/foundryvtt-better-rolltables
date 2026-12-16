@@ -1,4 +1,4 @@
-import Logger from "../../lib/Logger.js";
+import Logger from "../../lib/logger.js";
 
 /** Request Chartopia results for display in Foundry chat. */
 export class BRTChartopiaHelpers {

@@ -2,7 +2,7 @@
 
 import { CONSTANTS } from "../constants/constants.js";
 import { isEmptyObject, itemFilterMatchesResult, normalizeItemFilters, resetTableResults } from "./lib.js";
-import Logger from "./Logger.js";
+import Logger from "./logger.js";
 import { RetrieveHelpers } from "./retrieve-helpers.js";
 
 /** Extra draws allowed to reach the requested number of matching results. */

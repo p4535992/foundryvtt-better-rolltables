@@ -2,7 +2,7 @@
 
 import { CONSTANTS } from "../constants/constants.js";
 import { BRTBetterHelpers } from "../tables/better/brt-helper.js";
-import Logger from "./Logger.js";
+import Logger from "./logger.js";
 
 // =========================================================================================
 
