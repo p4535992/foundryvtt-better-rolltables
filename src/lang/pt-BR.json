@@ -78,6 +78,7 @@
     },
     "TypeHarvest": "Tabela de coleta",
     "label": {
+      "skill": "Perícia",
       "harvestCheck": "Teste de coleta",
       "harvestCheckTotal": "Insira o total do teste de perícia, incluindo os modificadores."
     },

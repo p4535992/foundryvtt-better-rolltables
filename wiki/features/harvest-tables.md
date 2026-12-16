@@ -19,7 +19,7 @@ await table.setFlag("better-rolltables", "brt-dc-value", "12");
 
 ## Dynamic DC and multiple skills
 
-The Harvest sheet can use a dynamic DC with OR conditions, so the threshold changes with the situation instead of being a single number. A table can also list more than one skill denomination for the check. Both options are configured on the Harvest sheet and are optional.
+Enable dynamic DCs to give a row a different threshold for each skill. For example, `nat=10, arc=20` makes a total of 15 succeed with Nature and fail with Arcana. Select the skill you rolled when entering the total. The dialog uses the table's skill list when configured and otherwise offers the skills found on its rows. A single skill is selected automatically.
 
 ## Harvester integration
 

@@ -78,6 +78,7 @@
     },
     "TypeHarvest": "Erntetabelle",
     "label": {
+      "skill": "Fertigkeit",
       "harvestCheck": "Ernteprobe",
       "harvestCheckTotal": "Gib das Gesamtergebnis deiner Fertigkeitsprobe einschließlich aller Modifikatoren ein."
     },

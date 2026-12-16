@@ -57,13 +57,14 @@ export async function prepareRollPlus(tableEntity, options, number = null, filte
     const filters = filterInventory ? ItemPilesHelpers.inventoryFilters(tableEntity, options) : [];
     // Each accepted copy keeps the currency awards along its path through nested tables.
     const currencyByResult = filters.length ? new WeakMap() : null;
-    const rolled = await brtTable.betterRoll(number, { poolRolls: number != null, additionalRolls: chatRolls, currencyByResult });
+    const packDraws = new Set();
+    const rolled = await brtTable.betterRoll(number, { poolRolls: number != null, additionalRolls: chatRolls, currencyByResult, packDraws });
     let resolvedItems;
     if (filters.length) {
         const primaryRoll = brtTable.mainRoll;
         const selected = await ItemPilesHelpers.selectFilteredResults(tableEntity, rolled.results, filters, async amount => {
             brtTable.options.resetTable = false;
-            const retry = await brtTable.betterRoll(amount, { additionalRolls: chatRolls, currencyByResult });
+            const retry = await brtTable.betterRoll(amount, { additionalRolls: chatRolls, currencyByResult, packDraws });
             if (chatRolls && retry.roll?.dice?.length && !retry.results.some(isHiddenResult)) chatRolls.push(retry.roll);
             return retry.results;
         }, true);
@@ -93,6 +94,7 @@ export class BetterRollTable {
 
     constructor(table, options) {
         this.table = table;
+        this.childOverrides = { usePercentage: options?.usePercentage, useDynamicDc: options?.useDynamicDc };
         this.options = foundry.utils.mergeObject(
             {
                 roll: null,
@@ -110,6 +112,18 @@ export class BetterRollTable {
             ? this.options.rollAsTableType
             : this.table.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.TABLE_TYPE_KEY);
         this.options.rollAsTableType = this.rollAsTableType;
+    }
+
+    /** Inherit explicit mode overrides while allowing each nested table to supply its own defaults. */
+    async childRoller(table) {
+        const child = new BetterRollTable(table, {
+            ...this.options,
+            ...this.childOverrides,
+            roll: null,
+            rollAsTableType: this.options.rollAsTableTypeAllTheTables ? this.rollAsTableType : undefined,
+        });
+        await child.initialize();
+        return child;
     }
 
     /** Resolve the draw options and reset per-draw state. */
@@ -339,9 +353,10 @@ export class BetterRollTable {
      * @param {boolean} [options.displayChat=true]    Automatically display the drawn results in chat? Default is true
      * @param {string} [options.rollMode]             Customize the roll mode used to display the drawn results
      * @param {number} [options._depth] Nested table depth.
+     * @param {Set<string|TableResult>} [options.packDraws] Compendium results already consumed during this draw.
      * @returns {Promise<RollTableDraw>}  The drawn results
      */
-    async drawMany(number, { roll = null, recursive = true, displayChat = false, rollMode = null, _depth = 0 } = {}) {
+    async drawMany(number, { roll = null, recursive = true, displayChat = false, rollMode = null, _depth = 0, packDraws = new Set() } = {}) {
         const observerDraw = !this.table.replacement && !this.table.pack && !this.table.isOwner;
         let results = [];
         let updates = [];
@@ -349,7 +364,7 @@ export class BetterRollTable {
 
         // Roll the requested number of times, marking results as drawn
         for (let n = 0; n < number; n++) {
-            const draw = observerDraw ? await drawObserverRow(this, roll, _depth) : await this.roll({ roll, recursive, _depth });
+            const draw = observerDraw ? await drawObserverRow(this, roll, _depth) : await this.roll({ roll, recursive, _depth, packDraws });
             if (!draw.results.length) {
                 // A percentage roll can legitimately miss every interval. It still counts as a roll.
                 if (this.options.usePercentage && draw.roll) {
@@ -490,6 +505,7 @@ export class BetterRollTable {
      * @param {boolean} [options.recursive=true]   If a RollTable document is drawn as a result, recursively roll it
      * @param {number} [options._depth]            An internal flag used to track recursion depth
      * @param {boolean} [options.allowTableUpdates] Allow updating drawn rows.
+     * @param {Set<string|TableResult>} [options.packDraws] Compendium results consumed across recursive draws.
      * @returns {Promise<RollTableDraw>}  The Roll and results drawn by that Roll
      *
      * @example Draw results using the default table formula
@@ -503,7 +519,7 @@ export class BetterRollTable {
      * const customResults = await table.roll({roll});
      * ```
      */
-    async roll({ roll, recursive = true, _depth = 0, allowTableUpdates = this.table.isOwner && !this.table.pack } = {}) {
+    async roll({ roll, recursive = true, _depth = 0, allowTableUpdates = this.table.isOwner && !this.table.pack, packDraws = new Set() } = {}) {
         // Prevent excessive recursion
         if (_depth > 5) {
             throw Logger.error(
@@ -513,12 +529,12 @@ export class BetterRollTable {
 
         let results = [];
         if (this.options.usePercentage) {
-            if (!this.table.results.some(row => this.isResultAvailable(row))) {
+            if (!this.table.results.some(row => this.isResultAvailable(row, packDraws))) {
                 Logger.warn(game.i18n.localize("TABLE.NoAvailableResults"), true);
                 return { roll: null, results };
             }
             roll = await Roll.create("1d1000").evaluate();
-            const matches = this.getResultsForRoll(roll.total);
+            const matches = this.getResultsForRoll(roll.total, packDraws);
             if (matches.length) results = [matches[Math.floor(Math.random() * matches.length)]];
             else roll.options[CONSTANTS.MODULE_ID] = { percentageMiss: true };
         } else {
@@ -531,7 +547,7 @@ export class BetterRollTable {
             roll = roll instanceof Roll ? roll : Roll.create(formula);
 
             // Ensure that at least one non-drawn result remains
-            const available = this.table.results.filter((r) => this.isResultAvailable(r));
+            const available = this.table.results.filter((r) => this.isResultAvailable(r, packDraws));
             if (!available.length) {
                 Logger.warn(game.i18n.localize("TABLE.NoAvailableResults"), true);
                 return { roll, results };
@@ -606,12 +622,17 @@ export class BetterRollTable {
                     break;
                 }
                 roll = await roll.reroll();
-                results = this.getResultsForRoll(roll.total);
+                results = this.getResultsForRoll(roll.total, packDraws);
                 // A failed harvest check is an outcome, not a reason to roll a different result.
                 if (this.rollAsTableType === CONSTANTS.TABLE_TYPE_HARVEST &&
                     available.some((r) => roll.total >= r.range[0] && roll.total <= r.range[1])) break;
                 iter++;
             }
+        }
+
+        // Consume the compendium's own rows before a recursive draw replaces them with their children.
+        if (this.table.pack && !this.table.replacement) {
+            for (const row of results) packDraws.add(row.uuid ?? row);
         }
 
         // Draw results recursively from any inner Roll Tables
@@ -662,18 +683,14 @@ export class BetterRollTable {
                     const id = result.documentId;
                     const innerTable = pack ? await pack.getDocument(id) : RetrieveHelpers.getRollTableSync(id, true);
                     if (innerTable) {
-                        const innerOptions = { ...this.options, roll: null };
-                        innerOptions.rollAsTableType = this.options.rollAsTableTypeAllTheTables
-                            ? innerOptions.rollAsTableType
-                            : undefined; // ONLY THE FIRST LEVEL TABLE USE THIS RIGHT
-                        const brtInnerTable = new BetterRollTable(innerTable, innerOptions);
-                        await brtInnerTable.initialize();
+                        const brtInnerTable = await this.childRoller(innerTable);
                         const innerRoll = await brtInnerTable.drawMany(resultAmount, {
                             roll: null,
                             recursive: true,
                             displayChat: false,
                             rollMode: "gmroll",
                             _depth: _depth + 1,
+                            packDraws,
                         });
                         inner = inner.concat(innerRoll.results);
                     }
@@ -690,17 +707,22 @@ export class BetterRollTable {
 
     /* -------------------------------------------- */
 
-    /** Check whether the result is eligible for the current draw. */
-    isResultAvailable(row) {
-        return !row.drawn && !this.previewDrawn?.has(row.id);
+    /**
+     * Check whether the result is eligible for the current draw.
+     * @param {TableResult} row
+     * @param {Set<string|TableResult>} [packDraws]
+     */
+    isResultAvailable(row, packDraws) {
+        return !row.drawn && !this.previewDrawn?.has(row.id) && !(this.table.pack && packDraws?.has(row.uuid ?? row));
     }
 
     /**
      * Get an Array of valid results for a given rolled total
      * @param {number} value    The rolled value
+     * @param {Set<string|TableResult>} [packDraws] Compendium results already consumed during this draw.
      * @returns {TableResult[]} An Array of results
      */
-    getResultsForRoll(value) {
+    getResultsForRoll(value, packDraws) {
         // return this.table.results.filter((r) => !r.drawn && Number.between(value, ...r.range));
         const dc = this.options.dc;
         const skills = this.options.skills;
@@ -713,11 +735,11 @@ export class BetterRollTable {
                 const flags = r.flags?.[CONSTANTS.MODULE_ID] ?? {};
                 const low = percentageBound(flags[CONSTANTS.FLAGS.GENERIC_RESULT_PERCENTAGE_LOW_VALUE], 0);
                 const high = percentageBound(flags[CONSTANTS.FLAGS.GENERIC_RESULT_PERCENTAGE_HIGH_VALUE], 100);
-                return this.isResultAvailable(r) && value >= low * 10 && value <= high * 10;
+                return this.isResultAvailable(r, packDraws) && value >= low * 10 && value <= high * 10;
             });
         } else {
             resultsUpdate = this.table.results.filter((r) => {
-                return this.isResultAvailable(r) && value >= r.range[0] && value <= r.range[1];
+                return this.isResultAvailable(r, packDraws) && value >= r.range[0] && value <= r.range[1];
             });
         }
 
@@ -772,7 +794,7 @@ export class BetterRollTable {
             `flags.${CONSTANTS.MODULE_ID}.${CONSTANTS.FLAGS.GENERIC_DISTINCT_RESULT_KEEP_ROLLING}`,
         );
 
-        const available = this.table.results.filter((r) => this.isResultAvailable(r));
+        const available = this.table.results.filter((r) => this.isResultAvailable(r, packDraws));
 
         if (isTableDistinct) {
             resultsUpdate = resultsUpdate.filter((r) => {
@@ -870,7 +892,7 @@ export class BetterRollTable {
      *
      * @returns {Promise<RollTableDraw>}  The Roll and results drawn by that Roll
      */
-    async betterRoll(rollsAmount = null, { poolRolls = false, additionalRolls = null, currencyByResult = null } = {}) {
+    async betterRoll(rollsAmount = null, { poolRolls = false, additionalRolls = null, currencyByResult = null, packDraws = new Set() } = {}) {
         this.previewDrawn = null;
         const amount = rollsAmount != null
             ? await BRTBetterHelpers.tryRoll(rollsAmount, 1, additionalRolls)
@@ -881,6 +903,7 @@ export class BetterRollTable {
         const rowCurrencies = [];
         const nestedCurrencies = [];
         const firstResults = {
+            packDraws,
             rowCurrencies,
             nestedCurrencies,
             currencyByResult,
@@ -937,10 +960,11 @@ export class BetterRollTable {
      * @param {string[]} [options.nestedCurrencies] Table-wide formula strings collected once per successful child draw.
      * @param {WeakMap} [options.currencyByResult] Currency awards belonging to individual results when inventory filters are active.
      * @param {Array} [options.parentAwards] Awards inherited from the current branch.
+     * @param {Set<string|TableResult>} [options.packDraws] Compendium results shared by all branches of this draw.
      * @returns {Promise<RollTableDraw>}  The Roll and results drawn by that Roll
      */
     async rollManyOnTable(amount, { roll = null, recursive = true, _depth = 0, additionalRolls = null,
-        rowCurrencies = null, nestedCurrencies = null, currencyByResult = null, parentAwards = [] } = {}, rolls = null) {
+        rowCurrencies = null, nestedCurrencies = null, currencyByResult = null, parentAwards = [], packDraws = new Set() } = {}, rolls = null) {
         const maxRecursions = 5;
         // Prevent infinite recursion
         if (_depth > maxRecursions) {
@@ -958,7 +982,7 @@ export class BetterRollTable {
             // let resultToDraw = amount;
             // if we draw without replacement we need to reset the table once all entries are drawn
             if (!this.table.replacement) {
-                const resultsLeft = this.table.results.reduce((n, r) => n + this.isResultAvailable(r), 0);
+                const resultsLeft = this.table.results.reduce((n, r) => n + this.isResultAvailable(r, packDraws), 0);
 
                 if (!this.table.results.size && !this.table.results.length) break;
                 if (resultsLeft === 0) {
@@ -975,7 +999,7 @@ export class BetterRollTable {
                 if (!this.table.formula) break;
             }
 
-            const draw = await this.drawMany(1, { roll, recursive: false, displayChat: false, _depth });
+            const draw = await this.drawMany(1, { roll, recursive: false, displayChat: false, _depth, packDraws });
 
             if (rolls) rolls.push(...(draw.roll.terms[0].rolls ?? []));
             // The primary roll contains the first draw, or every top-level draw when pooling.
@@ -1006,16 +1030,11 @@ export class BetterRollTable {
                 const innerTable = recursive && document?.documentName === "RollTable" ? document : null;
                 const count = Math.max(0, Math.floor(entryAmount));
                 if (innerTable) {
-                    const innerOptions = {
-                        ...this.options,
-                        roll: null,
-                        rollAsTableType: this.options.rollAsTableTypeAllTheTables ? this.rollAsTableType : undefined,
-                    };
-                    const child = new BetterRollTable(innerTable, innerOptions);
-                    await child.initialize();
+                    const child = await this.childRoller(innerTable);
                     const concealDice = innerTable.displayRoll === false
                         || innerTable.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.HIDDEN_TABLE);
                     const nested = await child.rollManyOnTable(count, {
+                        packDraws,
                         rowCurrencies,
                         nestedCurrencies,
                         currencyByResult,

@@ -9,7 +9,7 @@ export async function publishRollCard(card, table, type, additionalRolls = []) {
     const rollMode = hiddenMiss ? (game.user.isGM ? "gmroll" : "blindroll") : card.rollMode;
     const privateCard = card.atLeastOneRollIsHidden || rollMode === "gmroll";
     if (!game.user.isGM && privateCard && game.users.activeGM) {
-        return requestChatCardAsGM(table, card.betterResults, rollMode, card.roll, type, additionalRolls);
+        return requestChatCardAsGM(table, card.betterResults, rollMode, card.roll, type, additionalRolls, card.currencyData ?? {});
     }
     await card.findOrCreateItems();
     if (missed || card.itemsData?.length || (card.speaker && !card.atLeastOneRollIsHidden) || (!game.user.isGM && !privateCard)) {

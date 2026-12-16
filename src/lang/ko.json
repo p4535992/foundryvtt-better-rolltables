@@ -78,6 +78,7 @@
     },
     "TypeHarvest": "채집 표",
     "label": {
+      "skill": "기술",
       "harvestCheck": "채집 판정",
       "harvestCheckTotal": "수정치를 포함한 기술 판정의 합계를 입력하세요."
     },

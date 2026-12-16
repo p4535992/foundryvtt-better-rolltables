@@ -16,6 +16,24 @@ import {
 } from "../../lib/lib.js";
 import { RetrieveHelpers } from "../../lib/retrieve-helpers.js";
 
+function dynamicDcEntries(value) {
+    return parseAsArray(value)
+        .map(entry => String(entry).split("=").map(part => part.trim()))
+        .filter(([skill, formula]) => skill && formula);
+}
+
+function dynamicHarvestSkills(table) {
+    const configured = parseAsArray(table.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.HARVEST_SKILL_VALUE_KEY))
+        .map(skill => skill.trim()).filter(Boolean);
+    const choices = new Set(configured);
+    if (choices.size) return choices;
+    for (const row of table.results) {
+        const thresholds = row.flags?.[CONSTANTS.MODULE_ID]?.[CONSTANTS.FLAGS.HARVEST_RESULT_DYNAMIC_DC_VALUE];
+        for (const [skill] of dynamicDcEntries(thresholds)) choices.add(skill);
+    }
+    return choices;
+}
+
 /** Resolve harvest checks and distribute the resulting materials. */
 export class BRTHarvestHelpers {
     /**
@@ -68,22 +86,36 @@ export class BRTHarvestHelpers {
 
     /** Run the harvest draw using the active sheet's settings. */
     static async rollFromSheet(table, draw = (source, options) => this.generateChatHarvest(source, options)) {
-        const dcFlag = CONSTANTS.FLAGS.HARVEST_DC_VALUE_KEY;
+        const { HARVEST_DC_VALUE_KEY: dcFlag, HARVEST_RESULT_DYNAMIC_DC_VALUE: dynamicFlag } = CONSTANTS.FLAGS;
+        const dynamic = String(table.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.HARVEST_USE_DYNAMIC_DC)) === "true";
         const hasThreshold = (value) => Boolean(value) && Number(value) !== 0;
         const needsCheck = hasThreshold(table.getFlag(CONSTANTS.MODULE_ID, dcFlag)) || table.results.some((row) => {
             const flags = row.flags?.[CONSTANTS.MODULE_ID];
-            return hasThreshold(flags?.[dcFlag]) || Boolean(flags?.[CONSTANTS.FLAGS.HARVEST_RESULT_DYNAMIC_DC_VALUE]);
+            return dynamic ? Boolean(flags?.[dynamicFlag]) : hasThreshold(flags?.[dcFlag]);
         });
         if (!needsCheck) return draw(table);
         const title = game.i18n.localize(`${CONSTANTS.MODULE_ID}.label.harvestCheck`);
         const label = game.i18n.localize(`${CONSTANTS.MODULE_ID}.label.harvestCheckTotal`);
-        const dc = await Dialog.prompt({
-            title,
-            content: `<label>${label}<input type="number" name="check" required step="1" autofocus></label>`,
-            callback: (html) => html.find("[name=check]")[0].valueAsNumber,
-            rejectClose: false,
+        const skills = dynamic ? dynamicHarvestSkills(table) : new Set();
+        let skillField = "";
+        if (skills.size) {
+            const options = Array.from(skills, skill => {
+                const name = game.system.id === "dnd5e" && CONFIG.DND5E?.skills?.[skill]?.label;
+                const text = name ? game.i18n.localize(name) : skill;
+                const value = foundry.utils.escapeHTML(skill).replaceAll('"', "&quot;");
+                return `<option value="${value}">${foundry.utils.escapeHTML(text)}</option>`;
+            });
+            if (skills.size > 1) options.unshift('<option value="" selected disabled>—</option>');
+            const skillLabel = game.i18n.localize(`${CONSTANTS.MODULE_ID}.label.skill`);
+            skillField = `<label class="form-group">${skillLabel}<select name="skill" required>${options.join("")}</select></label>`;
+        }
+        const values = await foundry.applications.api.DialogV2.input({
+            window: { title }, modal: true, rejectClose: false,
+            content: `${skillField}<label class="form-group">${label}<input type="number" name="check" required step="1" autofocus></label>`,
         });
-        if (Number.isFinite(dc)) return draw(table, { dc });
+        if (values?.check == null || values.check === "" || (skills.size && !skills.has(values.skill))) return;
+        const dc = Number(values.check);
+        if (Number.isFinite(dc)) return draw(table, skills.size ? { dc, skill: values.skill } : { dc });
     }
 
     /** Draw the harvest table and display its rewards in chat. */
@@ -152,18 +184,8 @@ export class BRTHarvestHelpers {
      * @returns {Map<string,string>}
      */
     static prepareMapDynamicDcSync(dynamicDcValue) {
-        const dynamicDcValues = parseAsArray(dynamicDcValue);
-        const mapDynamicDc = new Map();
-        for (const entry of dynamicDcValues) {
-            if (!entry || !entry.includes("=")) {
-                continue;
-            }
-            const ss = entry.split("=");
-            const skillEntry = ss[0].trim();
-            const dcEntry = ss[1].trim();
-            mapDynamicDc.set(skillEntry, BRTBetterHelpers.tryRollSync(dcEntry));
-        }
-        return mapDynamicDc;
+        return new Map(dynamicDcEntries(dynamicDcValue)
+            .map(([skill, formula]) => [skill, BRTBetterHelpers.tryRollSync(formula)]));
     }
 
     /**

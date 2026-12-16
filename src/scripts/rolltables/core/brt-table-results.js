@@ -42,6 +42,11 @@ export class BetterResults {
                 if (Number.isFinite(total) && total > 0) this.currencyData[unit] = (this.currencyData[unit] ?? 0) + total;
             }
         }
+        return this.buildRows(true);
+    }
+
+    /** Prepare the visible rows. A delegated card already has its evaluated currency totals. */
+    async buildRows(rollTextCurrency = false) {
         for (const source of this.tableResults) {
             const data = source.toObject ? source.toObject(false) : foundry.utils.deepClone(source);
             const { result, linkChanges } = await BRTBetterHelpers.updateTableResult(data);
@@ -56,9 +61,11 @@ export class BetterResults {
                     if (explicit || this.rollAsTableType === CONSTANTS.TABLE_TYPE_LOOT) {
                         const value = explicit ? text.slice(CONSTANTS.PRE_RESULT_TEXT_CURRENCY.length).trim() : text;
                         if (explicit) result.text = value;
-                        const extra = await ItemPilesHelpers.retrieveCurrenciesSimpleFromString(value);
-                        for (const [key, quantity] of Object.entries(extra)) {
-                            this.currencyData[key] = (this.currencyData[key] ?? 0) + quantity;
+                        if (rollTextCurrency) {
+                            const extra = await ItemPilesHelpers.retrieveCurrenciesSimpleFromString(value);
+                            for (const [key, quantity] of Object.entries(extra)) {
+                                this.currencyData[key] = (this.currencyData[key] ?? 0) + quantity;
+                            }
                         }
                     }
                 }

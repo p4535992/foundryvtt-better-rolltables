@@ -26,6 +26,9 @@
 
 ### Fixed
 
+- Nested draws use each table's percentage ranges unless a macro explicitly overrides the roll mode. During one draw, a compendium table without replacement can award each row only once.
+- Private Loot and Harvest cards show the currency totals from the original draw, including nested tables and currency rolled on individual rows.
+- A dynamic Harvest check lets the player choose the skill used for the check. When the table has no skill list, the choices come from the thresholds on its rows.
 - **Restock tokens** uses the selected table’s item filters for inventory and chat. Replacement draws fill rejected slots up to the existing retry limit.
 - Drawing a nested RollTable includes its table-wide currency and the currency on its selected rows. Filtered restocks count currency from accepted branches and apply the root bonus once.
 - Commercial variants of one linked item keep separate stock counts and chat rows. Replenishing a variant targets its own inventory stack.

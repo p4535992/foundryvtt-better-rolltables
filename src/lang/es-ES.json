@@ -78,6 +78,7 @@
     },
     "TypeHarvest": "Tabla de recolección",
     "label": {
+      "skill": "Habilidad",
       "harvestCheck": "Prueba de recolección",
       "harvestCheckTotal": "Introduce el total de la prueba de habilidad, incluidos los modificadores."
     },

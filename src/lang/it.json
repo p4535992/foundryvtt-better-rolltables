@@ -1,6 +1,7 @@
 {
   "__MODULE_ID__": {
     "label": {
+      "skill": "Abilità",
       "harvestCheck": "Prova di raccolta",
       "harvestCheckTotal": "Inserisci il totale della prova di abilità, inclusi i modificatori."
     },

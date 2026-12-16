@@ -78,6 +78,7 @@
     },
     "TypeHarvest": "Table de récolte",
     "label": {
+      "skill": "Compétence",
       "harvestCheck": "Test de récolte",
       "harvestCheckTotal": "Saisissez le total de votre test de compétence, modificateurs compris."
     },

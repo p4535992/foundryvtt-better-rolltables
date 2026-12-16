@@ -3,6 +3,7 @@ import { moduleSocket } from "../socket/module-socket.js";
 import API from "./api.js";
 import { registerObserverDraw } from "./observer-draw.js";
 import { CONSTANTS } from "./constants/constants.js";
+import ItemPilesHelpers from "./lib/item-piles-helpers.js";
 
 const { MODULE_ID, FLAGS } = CONSTANTS;
 
@@ -19,7 +20,15 @@ const canRollAsOwner = requireTablePermission("OWNER");
 const delegatedCards = [CONSTANTS.TABLE_TYPE_BETTER, CONSTANTS.TABLE_TYPE_LOOT, CONSTANTS.TABLE_TYPE_HARVEST];
 
 /** Send row references and the evaluated roll. Foundry documents never cross the transport boundary. */
-export function requestChatCardAsGM(table, results, rollMode, roll, tableType, additionalRolls = []) {
+export function requestChatCardAsGM(
+  table,
+  results,
+  rollMode,
+  roll,
+  tableType,
+  additionalRolls = [],
+  currencyTotals = null,
+) {
   const rows = results.map((result) => ({
     uuid: result.uuid || table.results.get(result.id ?? result._id)?.uuid,
     quantity: result.quantity ?? 1,
@@ -35,13 +44,25 @@ export function requestChatCardAsGM(table, results, rollMode, roll, tableType, a
     false,
     tableType,
     JSON.parse(JSON.stringify(additionalRolls)),
+    currencyTotals,
   );
 }
 
-async function createChatCard(uuid, rows, rollMode, roll, stack, type, additionalRolls = []) {
+async function createChatCard(uuid, rows, rollMode, roll, stack, type, additionalRolls = [], currencyTotals = null) {
   const table = await fromUuid(uuid);
   const sender = game.users.get(this.socketdata.userId);
   if (!Array.isArray(rows) || !delegatedCards.includes(type)) throw new Error("Invalid Roll+ chat card.");
+  if (currencyTotals !== null) {
+    if (typeof currencyTotals !== "object" || Array.isArray(currencyTotals))
+      throw new Error("Invalid Roll+ currency totals.");
+    const entries = Object.entries(currencyTotals);
+    if (entries.length) {
+      const units = ItemPilesHelpers.currencyUnits();
+      if (entries.some(([unit, amount]) => !units.includes(unit) || !Number.isFinite(amount))) {
+        throw new Error("Invalid Roll+ currency totals.");
+      }
+    }
+  }
   const results = [];
   for (const row of rows) {
     const source = typeof row?.uuid === "string" && (await fromUuid(row.uuid));
@@ -83,6 +104,7 @@ async function createChatCard(uuid, rows, rollMode, roll, stack, type, additiona
     stack,
     type,
     additionalRolls.map((data) => Roll.fromData(data)),
+    currencyTotals,
   );
 }
 

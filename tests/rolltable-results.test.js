@@ -97,6 +97,7 @@ test("every declared locale has the restock, currency and relink messages with t
   const placeholders = (value) => [...value.matchAll(/\{\w+\}/g)].map(([name]) => name).sort();
   for (const { lang, path } of languages) {
     const locale = (await readJson(path)).__MODULE_ID__;
+    assert.ok(locale.label?.skill, `${lang}.label.skill`);
     for (const section of ["TokenRewards", "RowCurrencies", "ResultLinks"]) {
       for (const [key, reference] of Object.entries(english[section])) {
         const message = locale[section]?.[key];
@@ -976,6 +977,54 @@ test("nested encounter draws expand the quantity on each level and leave the par
   assert.equal((await packedParent.rollManyOnTable(1)).results.length, 3);
 });
 
+test("nested tables resolve their own percentage mode through multiple levels and honor explicit overrides", async (t) => {
+  const { game } = globalThis;
+  const normal = { ...table, results: [{ type: 0, id: "ordinary", range: [1, 1] }] };
+  const percent = {
+    ...normal,
+    documentName: "RollTable",
+    uuid: "RollTable.percent",
+    flags: flags({ [FLAGS.GENERIC_USE_PERCENTAGE]: true }),
+    results: [
+      {
+        type: 0,
+        id: "rare",
+        range: [2, 2],
+        flags: flags({
+          [FLAGS.GENERIC_RESULT_PERCENTAGE_LOW_VALUE]: 70,
+          [FLAGS.GENERIC_RESULT_PERCENTAGE_HIGH_VALUE]: 80,
+        }),
+      },
+    ],
+  };
+  const entry = { type: 1, documentCollection: "RollTable", documentId: "percent", range: [1, 1] };
+  const outer = { ...normal, results: [entry] };
+  const previous = game.collections;
+  game.collections = new Map([["RollTable", new Map([["percent", percent]])]]);
+  t.after(() => {
+    game.collections = previous;
+  });
+  t.mock.method(BetterRollTable.prototype, "drawMany", function () {
+    const total = this.options.usePercentage ? 750 : 1;
+    return { roll: { total }, results: this.getResultsForRoll(total) };
+  });
+  const parent = new BetterRollTable(outer, {});
+  await parent.initialize();
+  assert.deepEqual(
+    (await parent.betterRoll(1)).results.map((r) => r.id),
+    ["rare"],
+  );
+  const nested = await parent.childRoller(percent);
+  assert.equal((await nested.childRoller(normal)).options.usePercentage, false);
+  for (const usePercentage of [false, true]) {
+    const override = new BetterRollTable(outer, { usePercentage });
+    await override.initialize();
+    const child = await override.childRoller(percent);
+    assert.equal(child.options.usePercentage, usePercentage);
+    assert.equal((await child.childRoller(normal)).options.usePercentage, usePercentage);
+  }
+});
+
 test("harvest checks can fail a DC of 99, accept equality, and use the selected D&D skill", () => {
   const row = {
     range: [1, 1],
@@ -1062,6 +1111,35 @@ test("percentage draws keep hits and misses in the dice pool and never construct
     ["spell"],
   );
   assert.equal((await roller.drawMany(0)).roll.formula, "0");
+  assert.equal(sequence.length, 0);
+  const sourceRow = { ...row, uuid: "Compendium.world.loot.RollTable.gems.TableResult.gem", drawn: false };
+  const pack = new BetterRollTable(
+    {
+      ...table,
+      uuid: "Compendium.world.loot.RollTable.gems",
+      documentName: "RollTable",
+      flags: flags({ [FLAGS.GENERIC_USE_PERCENTAGE]: true }),
+      pack: "world.loot",
+      replacement: false,
+      results: [sourceRow],
+    },
+    { usePercentage: true, rollsAmount: 3, resetTable: false },
+  );
+  sequence.push(350, 350);
+  assert.equal((await pack.betterRoll()).results.length, 1);
+  assert.equal((await pack.betterRoll()).results.length, 1);
+  assert.equal(sequence.length, 0);
+  assert.equal(sourceRow.drawn, false);
+  const previousFromUuid = globalThis.fromUuid;
+  t.after(() => {
+    globalThis.fromUuid = previousFromUuid;
+  });
+  globalThis.fromUuid = async (uuid) => (uuid === pack.table.uuid ? pack.table : null);
+  const link = { type: 1, documentUuid: pack.table.uuid };
+  const parent = new BetterRollTable(table, {});
+  t.mock.method(parent, "drawMany", () => ({ roll: { total: 1 }, results: [link, link] }));
+  sequence.push(350);
+  assert.equal((await parent.rollManyOnTable(1)).results.length, 1);
   assert.equal(sequence.length, 0);
 });
 
@@ -1829,6 +1907,7 @@ test("Better, Loot and Harvest chat attach visible rolls and omit hidden rolls f
 });
 
 test("Harvest Roll+ keeps the table DC separate from the entered check, including zero and cancellation", async (t) => {
+  const { foundry } = globalThis;
   const { BRTHarvestHelpers } = await import(
     new URL("../src/scripts/rolltables/tables/harvest/harvest-helpers.js", import.meta.url).href
   );
@@ -1844,9 +1923,43 @@ test("Harvest Roll+ keeps the table DC separate from the entered check, includin
     draws.push(new BetterRollTable(table, options).getResultsForRoll(1));
   });
   const answers = [0, 98, 99, null];
-  globalThis.Dialog.prompt = async () => answers.shift();
+  const previousDialog = foundry.applications.api.DialogV2;
+  const previousEscape = foundry.utils.escapeHTML;
+  t.after(() => {
+    foundry.applications.api.DialogV2 = previousDialog;
+    foundry.utils.escapeHTML = previousEscape;
+  });
+  foundry.utils.escapeHTML = (s) => s.replaceAll("<", "&lt;");
+  let skill;
+  let content;
+  foundry.applications.api.DialogV2 = {
+    async input(dialog) {
+      content = dialog.content;
+      const check = answers.shift();
+      return check === null ? null : { check, skill };
+    },
+  };
   for (let i = 0; i < 4; i++) await BRTHarvestHelpers.rollFromSheet(data);
   assert.deepEqual(draws, [[], [], data.results]);
+  assert.doesNotMatch(content, /<select/);
+  data.flags = flags({ [FLAGS.HARVEST_USE_DYNAMIC_DC]: true });
+  data.getFlag = (ns, key) => data.flags[ns][key];
+  data.results[0].flags = flags({ [FLAGS.HARVEST_RESULT_DYNAMIC_DC_VALUE]: "nat=10, arc=20" });
+  for (skill of ["nat", "arc"]) {
+    answers.push(15);
+    await BRTHarvestHelpers.rollFromSheet(data);
+    assert.match(content, /value="nat"/);
+    assert.match(content, /value="arc"/);
+    assert.match(content, /value="" selected disabled/);
+  }
+  assert.deepEqual(draws.slice(-2), [data.results, []]);
+  data.flags[MODULE_ID][FLAGS.HARVEST_SKILL_VALUE_KEY] = " nat ";
+  answers.push(null);
+  await BRTHarvestHelpers.rollFromSheet(data);
+  assert.match(content, /value="nat"/);
+  assert.doesNotMatch(content, /value="arc"/);
+  assert.doesNotMatch(content, /value="" selected disabled/);
+  assert.equal(draws.length, 5);
 });
 
 test("percentage draws honor decimal bounds and drawn rows", () => {
@@ -2352,12 +2465,14 @@ test("the v14 adapter sends a player's private draw to the GM using native queri
   const { HarvestChatCard } = await import(
     new URL("../src/scripts/rolltables/tables/harvest/harvest-chat-card.js", import.meta.url).href
   );
+  let printedCurrency;
   for (const [type, Card] of [
     ["better", BetterChatCard],
     ["loot", LootChatCard],
     ["harvest", HarvestChatCard],
   ]) {
     t.mock.method(Card.prototype, "createChatCard", function (table, additionalRolls) {
+      printedCurrency = this.currencyData;
       messages.push({
         type,
         table,
@@ -2390,10 +2505,32 @@ test("the v14 adapter sends a player's private draw to the GM using native queri
       rollMode: "gmroll",
     });
   }
+  const { publishRollCard } = await import("../src/scripts/rolltables/tables/chat-card.js");
+  doc.getFlag = (_ns, key) => (key === FLAGS.LOOT_CURRENCY_STRING_KEY ? "2gp" : undefined);
+  row.description = "/currency 1d4sp";
+  row.toObject = () => ({ uuid: row.uuid, type: 0, name: "Reward", description: row.description });
+  const builder = new BetterResults(doc, [row.toObject()], false, "loot");
+  const prepared = await builder.buildResults([{ unit: "gp", formula: "2" }], ["1d4gp"]);
+  assert.deepEqual(builder.getCurrencyData(), { gp: 7, sp: 3 });
+  const dice = t.mock.method(TestRoll, "create");
+  for (const [type, card] of [
+    ["loot", new LootChatCard(prepared, builder.getCurrencyData(), "gmroll", new SentRoll())],
+    ["harvest", new HarvestChatCard(prepared, "gmroll", new SentRoll(), builder.getCurrencyData())],
+  ]) {
+    await publishRollCard(card, doc, type);
+    assert.deepEqual(printedCurrency, builder.getCurrencyData());
+  }
+  assert.equal(dice.mock.callCount(), 0);
+  for (const invalid of [{ gp: "1d4" }, { unknown: 7 }]) {
+    await assert.rejects(
+      requestChatCardAsGM(doc, [], "gmroll", null, "loot", [], invalid),
+      /Invalid Roll\+ currency totals/,
+    );
+  }
   await assert.rejects(moduleSocket.compat.executeAsGM("invokeBetterTableRollArr", doc.uuid, {}), /not authorized/);
   doc.testUserPermission = () => false;
   await assert.rejects(requestChatCardAsGM(doc, [{ uuid: row.uuid }], "gmroll", null, "better"), /not authorized/);
-  assert.equal(messages.length, 3);
+  assert.equal(messages.length, 5);
 });
 
 test("crafting rewards select the available matching Item rows and respect zero and formula quantities", async (t) => {
