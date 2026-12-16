@@ -1,10 +1,10 @@
 /** @import { Actor, RollTable, TableResult, Token, TokenDocument } from "../../types.js" */
 
+import { populateSceneTokens } from "../token-rewards.js";
 import { CONSTANTS } from "../../constants/constants.js";
 import { BetterResults } from "../../core/brt-table-results.js";
 import { LootChatCard } from "./loot-chat-card.js";
 import { BetterRollTable } from "../../core/brt-table.js";
-import Logger from "../../lib/logger.js";
 import ItemPilesHelpers from "../../lib/item-piles-helpers.js";
 import { isRealBoolean } from "../../lib/lib.js";
 
@@ -19,59 +19,7 @@ export class BRTLootHelpers {
      * @returns
      */
     static async addLootToSelectedToken(tableEntity, token = null, options = {}) {
-        let tokenstack;
-        if (null == token && canvas.tokens.controlled.length === 0) {
-            return Logger.error("Please select a token first", true);
-        } else {
-            tokenstack = token ? (token.constructor === Array ? token : [token]) : canvas.tokens.controlled;
-        }
-        Logger.info("Loot generation started.", true);
-
-        const brtTable = new BetterRollTable(tableEntity, options);
-        await brtTable.initialize();
-
-        for (const token of tokenstack) {
-            Logger.info(`Loot generation started on token '${token.name}'`, true);
-            /*
-            await ItemPilesHelpers.populateActorOrTokenViaTable(token, tableEntity, options);
-
-            const currencyString = tableEntity.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.LOOT_CURRENCY_STRING_KEY);
-            const currencyDataForItemPiles = ItemPilesHelpers.generateCurrenciesStringFromString(currencyString);
-            await ItemPilesHelpers.addCurrencies(token, currencyDataForItemPiles);
-            */
-            const resultsBrt = await brtTable.betterRoll();
-
-            const rollMode = brtTable.rollMode;
-            const roll = brtTable.mainRoll;
-            const results = resultsBrt?.results;
-
-            const br = new BetterResults(
-                tableEntity,
-                results,
-                options?.stackResultsWithBRTLogic,
-                options?.rollAsTableType,
-            );
-            const betterResults = await br.buildResults();
-            const currencyData = br.getCurrencyData();
-
-            const currencyDataForItemPiles = ItemPilesHelpers.generateCurrenciesStringFromString(currencyData);
-
-            await ItemPilesHelpers.addCurrencies(token, currencyDataForItemPiles);
-            await ItemPilesHelpers.populateActorOrTokenViaTableResults(token, results);
-
-            Logger.info(`Loot generation ended on token '${token.name}'`, true);
-
-            if (isRealBoolean(options.displayChat)) {
-                if (!options.displayChat) {
-                    continue;
-                }
-            }
-
-            const lootChatCard = new LootChatCard(betterResults, currencyData, rollMode, roll);
-            await lootChatCard.createChatCard(tableEntity);
-        }
-        Logger.info("Loot generation complete.", true);
-        return;
+        await populateSceneTokens(tableEntity, token, { rollAsTableType: CONSTANTS.TABLE_TYPE_LOOT, ...options });
     }
 
     /**
@@ -90,7 +38,7 @@ export class BRTLootHelpers {
         const results = resultsBrt?.results;
 
         const br = new BetterResults(tableEntity, results, options?.stackResultsWithBRTLogic, options?.rollAsTableType);
-        const betterResults = await br.buildResults();
+        const betterResults = await br.buildResults(resultsBrt?.rowCurrencies);
         const currencyData = br.getCurrencyData();
         /*
     const isTokenActor = brtTable.options?.isTokenActor;
@@ -130,7 +78,7 @@ export class BRTLootHelpers {
         const results = resultsBrt?.results;
 
         const br = new BetterResults(tableEntity, results, options?.stackResultsWithBRTLogic, options?.rollAsTableType);
-        const betterResults = await br.buildResults();
+        const betterResults = await br.buildResults(resultsBrt?.rowCurrencies);
         const currencyData = br.getCurrencyData();
 
         const lootChatCard = new LootChatCard(betterResults, currencyData, rollMode, roll);

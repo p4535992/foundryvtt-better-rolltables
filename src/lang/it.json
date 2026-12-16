@@ -1,5 +1,24 @@
 {
   "__MODULE_ID__": {
+    "TokenRewards": {
+      "Action": "Assegna ai token selezionati",
+      "Select": "Seleziona sulla scena i token a cui assegnare il risultato della tabella.",
+      "Failed": "{name} — {stage}",
+      "Draw": "Tiro o preparazione del contenuto falliti.",
+      "MissingValue": "Il token non ha il valore numerico richiesto dal selettore. Puoi usare direttamente una tabella di fascia.",
+      "Unlink": "Impossibile scollegare il token.",
+      "Items": "Assegnazione degli oggetti fallita. Controlla l’inventario del token.",
+      "Money": "Assegnazione delle valute fallita. Controlla il saldo del token.",
+      "MoneyAfterItems": "Oggetti già assegnati. Controlla il saldo del token prima di intervenire sulle valute.",
+      "Chat": "Tiro completato. Pubblicazione della carta fallita."
+    },
+    "RowCurrencies": {
+      "Title": "Configura le valute della riga",
+      "Edit": "Valute della riga · {name}",
+      "Hint": "Inserisci un importo o una formula come 2d6*10 per ogni valuta da assegnare quando esce questa riga.",
+      "Invalid": "Inserisci un numero o una formula di tiro valida.",
+      "NoUnits": "Item Piles non ha valute configurate per questo sistema."
+    },
     "ResultLinks": {
       "Column": "Collegamento al documento",
       "Linked": "Elemento collegato",

@@ -9,10 +9,11 @@ import { isRealBoolean } from "./lib/lib.js";
 import { HarvestChatCard } from "./tables/harvest/harvest-chat-card.js";
 import { StoryChatCard } from "./tables/story/story-chat-card.js";
 import { BetterChatCard } from "./tables/better/brt-chat-card.js";
-import { BetterRollTable } from "./core/brt-table.js";
+import { BetterRollTable, prepareRollPlus } from "./core/brt-table.js";
 import Logger from "./lib/logger.js";
 import { RetrieveHelpers } from "./lib/retrieve-helpers.js";
 import { tableRelinkOption } from "./tables/result-link-controls.js";
+import { populateSceneTokens } from "./tables/token-rewards.js";
 
 /** Provide the legacy macro facade and coordinate Roll+ draws. */
 export class BetterTables {
@@ -77,7 +78,7 @@ export class BetterTables {
         const results = resultBrt?.results;
 
         const br = new BetterResults(tableEntity, results, options?.stackResultsWithBRTLogic, options?.rollAsTableType);
-        const betterResults = await br.buildResults();
+        const betterResults = await br.buildResults(resultBrt?.rowCurrencies);
 
         return betterResults;
     }
@@ -104,22 +105,10 @@ export class BetterTables {
 
     /** Draw once and use the same processed results for the caller and the Roll+ chat card. */
     async executeRollPlus(tableEntity, options, { number = null, skipEmptyChat = false } = {}) {
-        const additionalRolls = [];
-        const chatRolls = tableEntity.displayRoll && options.displayChat !== false ? additionalRolls : null;
-        const brtTable = new BetterRollTable(tableEntity, options);
-        await brtTable.initialize(number == null && !options.customRole && !options.customRoll ? chatRolls : null);
-        const resultBrt = await brtTable.betterRoll(number, { poolRolls: number != null, additionalRolls: chatRolls });
-
-        const results = resultBrt?.results;
-
-        const br = new BetterResults(tableEntity, results, options?.stackResultsWithBRTLogic, options?.rollAsTableType);
-        const betterResults = await br.buildResults();
-
-        let rollMode = brtTable.rollMode;
-        let roll = brtTable.mainRoll;
-
-        const draw = { roll, results: betterResults, currenciesData: br.currencyData };
-        if ((isRealBoolean(options.displayChat) && !options.displayChat) || (!results.length && skipEmptyChat)) {
+        const { brtTable, draw, additionalRolls } = await prepareRollPlus(tableEntity, options, number);
+        const { roll, results: betterResults, currenciesData } = draw;
+        const rollMode = brtTable.rollMode;
+        if ((isRealBoolean(options.displayChat) && !options.displayChat) || (!betterResults.length && skipEmptyChat)) {
             return draw;
         }
 
@@ -129,14 +118,13 @@ export class BetterTables {
             const betterChatCard = new BetterChatCard(betterResults, rollMode, roll);
             await betterChatCard.createChatCard(tableEntity, additionalRolls);
         } else if (brtTypeToCheck === CONSTANTS.TABLE_TYPE_LOOT) {
-            const currencyData = br.getCurrencyData();
-            const lootChatCard = new LootChatCard(betterResults, currencyData, rollMode, roll);
+            const lootChatCard = new LootChatCard(betterResults, currenciesData, rollMode, roll);
             await lootChatCard.createChatCard(tableEntity, additionalRolls);
         } else if (brtTypeToCheck === CONSTANTS.TABLE_TYPE_STORY) {
             const storyChatCard = new StoryChatCard(betterResults, rollMode, roll);
             await storyChatCard.createChatCard(tableEntity, { additionalRolls });
         } else if (brtTypeToCheck === CONSTANTS.TABLE_TYPE_HARVEST) {
-            const harvestChatCard = new HarvestChatCard(betterResults, rollMode, roll);
+            const harvestChatCard = new HarvestChatCard(betterResults, rollMode, roll, currenciesData);
             await harvestChatCard.createChatCard(tableEntity, additionalRolls);
         } else {
             await brtTable.createChatCard(betterResults, rollMode, { additionalRolls });
@@ -161,7 +149,7 @@ export class BetterTables {
         let roll = options?.roll || brtTable.mainRoll || null;
 
         const br = new BetterResults(tableEntity, results, options?.stackResultsWithBRTLogic, options?.rollAsTableType);
-        const betterResults = await br.buildResults();
+        const betterResults = await br.buildResults(resultBrt?.rowCurrencies);
 
         if (isRealBoolean(options.displayChat)) {
             if (!options.displayChat) {
@@ -184,7 +172,7 @@ export class BetterTables {
             const storyChatCard = new StoryChatCard(betterResults, rollMode, roll);
             await storyChatCard.prepareCharCart(tableEntity);
         } else if (brtTypeToCheck === CONSTANTS.TABLE_TYPE_HARVEST) {
-            const harvestChatCard = new HarvestChatCard(betterResults, rollMode, roll);
+            const harvestChatCard = new HarvestChatCard(betterResults, rollMode, roll, br.getCurrencyData());
             await harvestChatCard.findOrCreateItems();
             await harvestChatCard.prepareCharCart(tableEntity);
         }
@@ -309,6 +297,12 @@ export class BetterTables {
     static enhanceRolltableContextMenu(directory, options) {
         if (directory.collection !== game.tables) return;
         options.push(tableRelinkOption());
+        options.push({
+            label: `${CONSTANTS.MODULE_ID}.TokenRewards.Action`,
+            icon: "fa-solid fa-box-open",
+            visible: entry => game.user.isGM && !!game.tables.get(entry.dataset.entryId)?.testUserPermission(game.user, "OBSERVER"),
+            onClick: (_event, entry) => populateSceneTokens(game.tables.get(entry.dataset.entryId), null, {}, true),
+        });
         const isEnabled = () => game.settings.get(CONSTANTS.MODULE_ID, CONSTANTS.ADD_ROLL_IN_ROLLTABLE_CONTEXTMENU);
         options.unshift({
             label: `${CONSTANTS.MODULE_ID}.label.betterRolltableRollPlus`,
@@ -398,7 +392,7 @@ export class BetterTables {
         let roll = options?.roll || brtTable.mainRoll || null;
 
         const br = new BetterResults(tableEntity, results, options?.stackResultsWithBRTLogic, options?.rollAsTableType);
-        const betterResults = await br.buildResults();
+        const betterResults = await br.buildResults(resultBrt?.rowCurrencies);
 
         if (isRealBoolean(options.displayChat)) {
             if (!options.displayChat) {
@@ -423,7 +417,7 @@ export class BetterTables {
             // await storyChatCard.findOrCreateItems();
             chatData = await storyChatCard.prepareCharCart(tableEntity);
         } else if (brtTypeToCheck === CONSTANTS.TABLE_TYPE_HARVEST) {
-            const harvestChatCard = new HarvestChatCard(betterResults, rollMode, roll);
+            const harvestChatCard = new HarvestChatCard(betterResults, rollMode, roll, br.getCurrencyData());
             await harvestChatCard.findOrCreateItems();
             chatData = await harvestChatCard.prepareCharCart(tableEntity);
         }

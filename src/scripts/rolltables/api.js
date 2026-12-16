@@ -73,7 +73,7 @@ const API = {
         const results = resultBrt?.results;
 
         const br = new BetterResults(table, results, options?.stackResultsWithBRTLogic);
-        const betterResults = await br.buildResults();
+        const betterResults = await br.buildResults(resultBrt?.rowCurrencies);
 
         const data = {};
         foundry.utils.setProperty(data, `itemsData`, betterResults);
@@ -654,7 +654,7 @@ const API = {
             const storyChatCard = new StoryChatCard(betterResults, rollMode, roll);
             await storyChatCard.createChatCard(tableEntity, { additionalRolls });
         } else if (brtTypeToCheck === CONSTANTS.TABLE_TYPE_HARVEST) {
-            const harvestChatCard = new HarvestChatCard(betterResults, rollMode, roll);
+            const harvestChatCard = new HarvestChatCard(betterResults, rollMode, roll, br.getCurrencyData());
             await harvestChatCard.createChatCard(tableEntity, additionalRolls);
         } else {
             const brtTable = new BetterRollTable(tableEntity, { rollMode });

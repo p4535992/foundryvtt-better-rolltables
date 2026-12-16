@@ -12,7 +12,8 @@ export class HarvestChatCard {
     /**
      * @param {object} betterResults
      */
-    constructor(betterResults, rollMode, roll) {
+    constructor(betterResults, rollMode, roll, currencyData = undefined) {
+        this.currencyData = currencyData;
         this.betterResults = betterResults;
         this.rollMode = getRollMode(rollMode);
         this.roll = roll;
@@ -395,7 +396,8 @@ export class HarvestChatCard {
             htmlDescription: htmlDescription,
             // gmTitleLabel: Logger.i18n(`${CONSTANTS.MODULE_ID}.label.tableTextGmTitleLabel`),
             itemsData: this.itemsData,
-            compendium: table,
+            currency: this.currencyData,
+            compendium: table.pack,
             id: table.id,
             users: game.users
                 .filter((user) => !user.isGM && user.character)
@@ -458,7 +460,8 @@ export class HarvestChatCard {
             htmlDescription: htmlDescription,
             gmTitleLabel: Logger.i18n(`${CONSTANTS.MODULE_ID}.label.tableTextGmTitleLabel`),
             itemsData: this.itemsDataGM,
-            compendium: table,
+            currency: this.currencyData,
+            compendium: table.pack,
             id: table.id,
             users: game.users
                 .filter((user) => user.isGM && user.character)

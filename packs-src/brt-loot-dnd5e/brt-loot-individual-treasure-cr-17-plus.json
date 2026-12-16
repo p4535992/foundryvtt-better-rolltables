@@ -1,0 +1,101 @@
+{
+  "_id": "06ccda58c25891ce",
+  "name": "brt-loot | Individual Treasure CR 17+",
+  "description": "Individual treasure for challenge ratings 17+.",
+  "img": "icons/svg/item-bag.svg",
+  "flags": {
+    "better-rolltables": {
+      "table-type": "loot"
+    }
+  },
+  "formula": "1d100",
+  "replacement": true,
+  "displayRoll": true,
+  "results": [
+    {
+      "_id": "a258d01066acb672",
+      "type": "text",
+      "name": "Electrum and Gold",
+      "description": "Electrum and Gold",
+      "img": "icons/svg/item-bag.svg",
+      "range": [
+        1,
+        15
+      ],
+      "weight": 15,
+      "drawn": false,
+      "flags": {
+        "better-rolltables": {
+          "brt-result-currencies": [
+            {
+              "unit": "ep",
+              "formula": "2d6*1000"
+            },
+            {
+              "unit": "gp",
+              "formula": "8d6*100"
+            }
+          ]
+        }
+      },
+      "_key": "!tables.results!06ccda58c25891ce.a258d01066acb672"
+    },
+    {
+      "_id": "78ebeecfefb788f2",
+      "type": "text",
+      "name": "Gold and Platinum",
+      "description": "Gold and Platinum",
+      "img": "icons/svg/item-bag.svg",
+      "range": [
+        16,
+        55
+      ],
+      "weight": 40,
+      "drawn": false,
+      "flags": {
+        "better-rolltables": {
+          "brt-result-currencies": [
+            {
+              "unit": "gp",
+              "formula": "1d6*1000"
+            },
+            {
+              "unit": "pp",
+              "formula": "1d6*100"
+            }
+          ]
+        }
+      },
+      "_key": "!tables.results!06ccda58c25891ce.78ebeecfefb788f2"
+    },
+    {
+      "_id": "cebad3c8cb335497",
+      "type": "text",
+      "name": "Gold and Platinum",
+      "description": "Gold and Platinum",
+      "img": "icons/svg/item-bag.svg",
+      "range": [
+        56,
+        100
+      ],
+      "weight": 45,
+      "drawn": false,
+      "flags": {
+        "better-rolltables": {
+          "brt-result-currencies": [
+            {
+              "unit": "gp",
+              "formula": "1d6*1000"
+            },
+            {
+              "unit": "pp",
+              "formula": "2d6*100"
+            }
+          ]
+        }
+      },
+      "_key": "!tables.results!06ccda58c25891ce.cebad3c8cb335497"
+    }
+  ],
+  "_key": "!tables!06ccda58c25891ce"
+}

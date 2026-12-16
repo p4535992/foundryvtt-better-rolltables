@@ -451,8 +451,8 @@ export class BRTBetterHelpers {
         const availableRange = available.reduce(
             (range, result) => {
                 const r = result.range;
-                if (!range[0] || r[0] < range[0]) range[0] = r[0];
-                if (!range[1] || r[1] > range[1]) range[1] = r[1];
+                if (range[0] == null || r[0] < range[0]) range[0] = r[0];
+                if (range[1] == null || r[1] > range[1]) range[1] = r[1];
                 return range;
             },
             [null, null],

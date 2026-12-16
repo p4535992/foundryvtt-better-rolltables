@@ -119,6 +119,163 @@ test("ordinary table results and custom card labels contain the /roll total with
   }
 });
 
+test("the treasure selector resolves every CR band and each d100 value selects exactly one currency row", async () => {
+  const load = async (name) =>
+    JSON.parse(
+      await readFile(new URL(`../packs-src/brt-loot-dnd5e/brt-loot-individual-treasure-${name}.json`, import.meta.url)),
+    );
+  const selector = await load("by-cr");
+  assert.equal(selector.flags[MODULE_ID][FLAGS.GENERIC_TOKEN_ROLL_PATH], "system.details.cr");
+  const roller = new BetterRollTable({ ...table, results: selector.results }, {});
+  assert.deepEqual(await BRTBetterHelpers.retrieveAvailableRange(roller.table), [0, 9999]);
+  for (const [file, first, last] of [
+    ["0-4", 0, 4],
+    ["5-10", 5, 10],
+    ["11-16", 11, 16],
+    ["17-plus", 17, 30],
+  ]) {
+    const tier = await load(`cr-${file}`);
+    for (const cr of [first, last]) {
+      assert.equal(
+        roller.getResultsForRoll(cr)[0].documentUuid,
+        `Compendium.${MODULE_ID}.brt-loot-dnd5e.RollTable.${tier._id}`,
+      );
+    }
+    for (let die = 1; die <= 100; die++) {
+      const rows = tier.results.filter((row) => row.range[0] <= die && die <= row.range[1]);
+      assert.equal(rows.length, 1);
+      assert.ok(rows[0].flags[MODULE_ID][FLAGS.GENERIC_RESULT_CURRENCIES].length);
+    }
+  }
+});
+
+test("currency on an inner-table link rolls once while currency on its child rolls once per child draw", async (t) => {
+  const item = {
+    type: 1,
+    documentCollection: "Item",
+    documentId: "blade",
+    flags: flags({
+      [FLAGS.GENERIC_RESULT_CUSTOM_QUANTITY]: 3,
+      [FLAGS.GENERIC_RESULT_CURRENCIES]: [{ unit: "sp", formula: "1d4" }],
+    }),
+  };
+  const inner = { ...table, documentName: "RollTable", results: [item] };
+  const outer = {
+    ...table,
+    results: [
+      {
+        type: 1,
+        documentCollection: "RollTable",
+        documentId: "inner",
+        flags: flags({
+          [FLAGS.GENERIC_RESULT_CUSTOM_QUANTITY]: 2,
+          [FLAGS.GENERIC_RESULT_CURRENCIES]: [{ unit: "gp", formula: "2" }],
+        }),
+      },
+    ],
+  };
+  const { game } = globalThis;
+  const previous = game.collections;
+  game.collections = new Map([
+    ["RollTable", new Map([["inner", inner]])],
+    ["Item", new Map([["blade", { name: "Blade", uuid: "Item.blade" }]])],
+  ]);
+  t.after(() => {
+    game.collections = previous;
+  });
+  t.mock.method(BetterRollTable.prototype, "initialize", async () => {});
+  t.mock.method(BetterRollTable.prototype, "drawMany", function () {
+    return { roll: { total: 1 }, results: this.table.results };
+  });
+  const draw = await new BetterRollTable(outer, {}).betterRoll(1);
+  assert.equal(draw.results.length, 6);
+  const builder = new BetterResults(outer, draw.results, false, "loot");
+  await builder.buildResults(draw.rowCurrencies);
+  assert.deepEqual(builder.getCurrencyData(), { gp: 2, sp: 6 });
+});
+
+test("selected tokens share a base actor but get independent inventory, money and cards only on verified synthetic actors", async (t) => {
+  const { populateSceneTokens } = await import("../src/scripts/rolltables/tables/token-rewards.js");
+  const { LootChatCard } = await import("../src/scripts/rolltables/tables/loot/loot-chat-card.js");
+  const base = { isToken: false, balance: 100, items: [], system: { details: { cr: 0.25 } } };
+  function makeToken(id) {
+    return {
+      id,
+      name: id,
+      uuid: `Scene.here.Token.${id}`,
+      actor: base,
+      actorLink: true,
+      updates: 0,
+      async update(changes) {
+        assert.deepEqual(changes, { actorLink: false });
+        this.updates++;
+        this.actorLink = false;
+        if (id !== "failed") this.actor = { ...base, items: [], token: this, isToken: true };
+      },
+    };
+  }
+  const docs = ["first", "failed", "second", "untouched"].map(makeToken);
+  await docs[2].update({ actorLink: false });
+  docs[2].actor.system = { details: { cr: 17 } };
+  const before = [globalThis.canvas, globalThis.ChatMessage, globalThis.ui];
+  t.after(() => {
+    [globalThis.canvas, globalThis.ChatMessage, globalThis.ui] = before;
+  });
+  globalThis.canvas = {
+    scene: { tokens: new Map(docs.map((doc) => [doc.id, doc])) },
+    tokens: { controlled: docs.slice(0, 3).map((document) => ({ document })) },
+  };
+  globalThis.ChatMessage = { getSpeaker: ({ token }) => ({ token: token.id }) };
+  const errors = [];
+  globalThis.ui = { notifications: { error: (message) => errors.push(message) } };
+  t.mock.method(console, "error", () => {});
+  const totalsRolled = [2, 4, 6];
+  const challengeRatings = [];
+  t.mock.method(BetterRollTable.prototype, "initialize", async () => {});
+  t.mock.method(BetterRollTable.prototype, "betterRoll", async function () {
+    challengeRatings.push(this.options.roll);
+    const amount = totalsRolled.shift();
+    return { results: [{ type: 0, text: "Blade" }], rowCurrencies: [{ unit: "gp", formula: String(amount) }] };
+  });
+  t.mock.method(ItemPiles, "_convertResultsToStackedItems", async () => ["Blade"]);
+  t.mock.method(ItemPiles, "addItems", async (actor, items) => {
+    assert.equal(actor.isToken, true);
+    actor.items.push(...items);
+  });
+  t.mock.method(ItemPiles, "addCurrencies", async (actor, money) => {
+    assert.equal(actor.isToken, true);
+    actor.balance += parseInt(money);
+  });
+  const cards = [];
+  t.mock.method(LootChatCard.prototype, "createChatCard", function () {
+    cards.push([this.speaker.token, this.currencyData.gp]);
+  });
+  const targetTable = {
+    ...table,
+    testUserPermission: () => true,
+    getFlag: (_id, flag) => (flag === FLAGS.GENERIC_TOKEN_ROLL_PATH ? "system.details.cr" : undefined),
+  };
+  await populateSceneTokens(targetTable);
+  assert.deepEqual(challengeRatings, ["0", "0", "17"]);
+  assert.deepEqual(cards, [
+    ["first", 2],
+    ["second", 6],
+  ]);
+  assert.deepEqual(
+    docs.map((doc) => doc.updates),
+    [1, 1, 1, 0],
+  );
+  assert.deepEqual(
+    docs.map((doc) => doc.actor.balance),
+    [102, 100, 106, 100],
+  );
+  assert.deepEqual(
+    docs.map((doc) => doc.actor.items),
+    [["Blade"], [], ["Blade"], []],
+  );
+  assert.equal(errors.length, 1);
+});
+
 test("compendium links resolve by current document ID, tolerate name-only legacy rows and never merge different packs", async () => {
   const entries = [
     { _id: "a", name: "Sword +1" },

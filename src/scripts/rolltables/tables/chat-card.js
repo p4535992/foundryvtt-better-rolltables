@@ -12,8 +12,9 @@ export async function publishRollCard(card, table, type, additionalRolls = []) {
         return requestChatCardAsGM(table, card.betterResults, rollMode, card.roll, type, additionalRolls);
     }
     await card.findOrCreateItems();
-    if (missed || card.itemsData?.length || (!game.user.isGM && !privateCard)) {
+    if (missed || card.itemsData?.length || (card.speaker && !card.atLeastOneRollIsHidden) || (!game.user.isGM && !privateCard)) {
         const message = await card.prepareCharCart(table, additionalRolls);
+        if (card.speaker) message.speaker = card.speaker;
         if (missed) {
             message.flavor = game.i18n.format(`${CONSTANTS.MODULE_ID}.DrawNoMatch`, { name: foundry.utils.escapeHTML(table.name) });
         }
@@ -22,6 +23,7 @@ export async function publishRollCard(card, table, type, additionalRolls = []) {
     }
     if (card.atLeastOneRollIsHidden) {
         const message = await card.prepareCharCartGM(table, additionalRolls);
+        if (card.speaker) message.speaker = card.speaker;
         // Foundry hides blind content from its player author as well as from other players.
         BRTUtils.addRollModeToChatData(message, game.user.isGM ? "gmroll" : "blindroll");
         await ChatMessage.create(message);

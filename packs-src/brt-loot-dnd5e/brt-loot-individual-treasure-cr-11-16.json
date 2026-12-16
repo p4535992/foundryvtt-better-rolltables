@@ -1,0 +1,129 @@
+{
+  "_id": "60864939151b0c35",
+  "name": "brt-loot | Individual Treasure CR 11-16",
+  "description": "Individual treasure for challenge ratings 11-16.",
+  "img": "icons/svg/item-bag.svg",
+  "flags": {
+    "better-rolltables": {
+      "table-type": "loot"
+    }
+  },
+  "formula": "1d100",
+  "replacement": true,
+  "displayRoll": true,
+  "results": [
+    {
+      "_id": "23bdc1bd756a7e18",
+      "type": "text",
+      "name": "Silver and Gold",
+      "description": "Silver and Gold",
+      "img": "icons/svg/item-bag.svg",
+      "range": [
+        1,
+        20
+      ],
+      "weight": 20,
+      "drawn": false,
+      "flags": {
+        "better-rolltables": {
+          "brt-result-currencies": [
+            {
+              "unit": "sp",
+              "formula": "4d6*100"
+            },
+            {
+              "unit": "gp",
+              "formula": "1d6*100"
+            }
+          ]
+        }
+      },
+      "_key": "!tables.results!60864939151b0c35.23bdc1bd756a7e18"
+    },
+    {
+      "_id": "77a477ae2bd0fbaa",
+      "type": "text",
+      "name": "Electrum and Gold",
+      "description": "Electrum and Gold",
+      "img": "icons/svg/item-bag.svg",
+      "range": [
+        21,
+        35
+      ],
+      "weight": 15,
+      "drawn": false,
+      "flags": {
+        "better-rolltables": {
+          "brt-result-currencies": [
+            {
+              "unit": "ep",
+              "formula": "1d6*100"
+            },
+            {
+              "unit": "gp",
+              "formula": "1d6*100"
+            }
+          ]
+        }
+      },
+      "_key": "!tables.results!60864939151b0c35.77a477ae2bd0fbaa"
+    },
+    {
+      "_id": "ff0937ada822e893",
+      "type": "text",
+      "name": "Gold and Platinum",
+      "description": "Gold and Platinum",
+      "img": "icons/svg/item-bag.svg",
+      "range": [
+        36,
+        75
+      ],
+      "weight": 40,
+      "drawn": false,
+      "flags": {
+        "better-rolltables": {
+          "brt-result-currencies": [
+            {
+              "unit": "gp",
+              "formula": "2d6*100"
+            },
+            {
+              "unit": "pp",
+              "formula": "1d6*10"
+            }
+          ]
+        }
+      },
+      "_key": "!tables.results!60864939151b0c35.ff0937ada822e893"
+    },
+    {
+      "_id": "4e03b1a76bfb458e",
+      "type": "text",
+      "name": "Gold and Platinum",
+      "description": "Gold and Platinum",
+      "img": "icons/svg/item-bag.svg",
+      "range": [
+        76,
+        100
+      ],
+      "weight": 25,
+      "drawn": false,
+      "flags": {
+        "better-rolltables": {
+          "brt-result-currencies": [
+            {
+              "unit": "gp",
+              "formula": "2d6*100"
+            },
+            {
+              "unit": "pp",
+              "formula": "2d6*10"
+            }
+          ]
+        }
+      },
+      "_key": "!tables.results!60864939151b0c35.4e03b1a76bfb458e"
+    }
+  ],
+  "_key": "!tables!60864939151b0c35"
+}

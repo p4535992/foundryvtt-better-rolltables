@@ -1,11 +1,11 @@
 /** @import { RollTable, TokenDocument, UUID } from "../../types.js" */
 
+import { populateSceneTokens } from "../token-rewards.js";
 import { CONSTANTS } from "../../constants/constants.js";
 import { BRTBetterHelpers } from "../better/brt-helper.js";
 import { BetterResults } from "../../core/brt-table-results.js";
 import { HarvestChatCard } from "./harvest-chat-card.js";
 import { BetterRollTable } from "../../core/brt-table.js";
-import Logger from "../../lib/logger.js";
 import ItemPilesHelpers from "../../lib/item-piles-helpers.js";
 import {
     isRealBoolean,
@@ -27,55 +27,7 @@ export class BRTHarvestHelpers {
      * @returns
      */
     static async addHarvestToSelectedToken(tableEntity, token = null, options = {}) {
-        let tokenstack;
-        if (null == token && canvas.tokens.controlled.length === 0) {
-            return Logger.error("Please select a token first");
-        } else {
-            tokenstack = token ? (token.constructor === Array ? token : [token]) : canvas.tokens.controlled;
-        }
-        Logger.info("Harvest generation started.");
-
-        const brtTable = new BetterRollTable(tableEntity, options);
-        await brtTable.initialize();
-
-        for (const token of tokenstack) {
-            Logger.info(`Harvest generation started on token '${token.name}'`, true);
-            /*
-            await ItemPilesHelpers.populateActorOrTokenViaTable(token, tableEntity, options);
-
-            const currencyString = tableEntity.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.LOOT_CURRENCY_STRING_KEY);
-            const currencyData = ItemPilesHelpers.generateCurrenciesStringFromString(currencyString);
-            await ItemPilesHelpers.addCurrencies(token, currencyData);
-            */
-
-            const resultsBrt = await brtTable.betterRoll();
-            const rollMode = brtTable.rollMode;
-            const roll = brtTable.mainRoll;
-
-            const results = resultsBrt?.results;
-            const br = new BetterResults(
-                tableEntity,
-                results,
-                options?.stackResultsWithBRTLogic,
-                options?.rollAsTableType,
-            );
-            const betterResults = await br.buildResults();
-
-            await ItemPilesHelpers.populateActorOrTokenViaTableResults(token, results);
-
-            Logger.info(`Harvest generation ended on token '${token.name}'`, true);
-
-            if (isRealBoolean(options.displayChat)) {
-                if (!options.displayChat) {
-                    continue;
-                }
-            }
-
-            const harvestChatCard = new HarvestChatCard(betterResults, rollMode, roll);
-            await harvestChatCard.createChatCard(tableEntity);
-        }
-        Logger.info("Harvest generation complete.");
-        return;
+        await populateSceneTokens(tableEntity, token, { rollAsTableType: CONSTANTS.TABLE_TYPE_HARVEST, ...options });
     }
 
     /**
@@ -95,11 +47,12 @@ export class BRTHarvestHelpers {
 
         const results = resultsBrt?.results;
         const br = new BetterResults(tableEntity, results, options?.stackResultsWithBRTLogic, options?.rollAsTableType);
-        const betterResults = await br.buildResults();
+        const betterResults = await br.buildResults(resultsBrt?.rowCurrencies);
 
         const actor = await BRTHarvestHelpers.createActor(tableEntity);
         // await RollTableToActorHelpers.addItemsToActorOld(actor, betterResults, stackSame, itemLimit);
         await ItemPilesHelpers.populateActorOrTokenViaTableResults(actor, results);
+        await ItemPilesHelpers.addCurrencies(actor, ItemPilesHelpers.generateCurrenciesStringFromString(br.getCurrencyData()));
 
         // if (game.settings.get(CONSTANTS.MODULE_ID, CONSTANTS.ALWAYS_SHOW_GENERATED_HARVEST_AS_MESSAGE)) {
         if (isRealBoolean(options.displayChat)) {
@@ -108,20 +61,20 @@ export class BRTHarvestHelpers {
             }
         }
 
-        const harvestChatCard = new HarvestChatCard(betterResults, rollMode, roll);
+        const harvestChatCard = new HarvestChatCard(betterResults, rollMode, roll, br.getCurrencyData());
         await harvestChatCard.createChatCard(tableEntity);
         // }
     }
 
     /** Run the harvest draw using the active sheet's settings. */
-    static async rollFromSheet(table) {
+    static async rollFromSheet(table, draw = (source, options) => this.generateChatHarvest(source, options)) {
         const dcFlag = CONSTANTS.FLAGS.HARVEST_DC_VALUE_KEY;
         const hasThreshold = (value) => Boolean(value) && Number(value) !== 0;
         const needsCheck = hasThreshold(table.getFlag(CONSTANTS.MODULE_ID, dcFlag)) || table.results.some((row) => {
             const flags = row.flags?.[CONSTANTS.MODULE_ID];
             return hasThreshold(flags?.[dcFlag]) || Boolean(flags?.[CONSTANTS.FLAGS.HARVEST_RESULT_DYNAMIC_DC_VALUE]);
         });
-        if (!needsCheck) return this.generateChatHarvest(table);
+        if (!needsCheck) return draw(table);
         const title = game.i18n.localize(`${CONSTANTS.MODULE_ID}.label.harvestCheck`);
         const label = game.i18n.localize(`${CONSTANTS.MODULE_ID}.label.harvestCheckTotal`);
         const dc = await Dialog.prompt({
@@ -130,7 +83,7 @@ export class BRTHarvestHelpers {
             callback: (html) => html.find("[name=check]")[0].valueAsNumber,
             rejectClose: false,
         });
-        if (Number.isFinite(dc)) return this.generateChatHarvest(table, { dc });
+        if (Number.isFinite(dc)) return draw(table, { dc });
     }
 
     /** Draw the harvest table and display its rewards in chat. */
@@ -144,9 +97,9 @@ export class BRTHarvestHelpers {
         const results = resultsBrt?.results;
 
         const br = new BetterResults(tableEntity, results, options?.stackResultsWithBRTLogic, options?.rollAsTableType);
-        const betterResults = await br.buildResults();
+        const betterResults = await br.buildResults(resultsBrt?.rowCurrencies);
 
-        const harvestChatCard = new HarvestChatCard(betterResults, rollMode, roll);
+        const harvestChatCard = new HarvestChatCard(betterResults, rollMode, roll, br.getCurrencyData());
 
         await harvestChatCard.createChatCard(tableEntity);
     }

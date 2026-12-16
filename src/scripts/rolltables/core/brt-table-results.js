@@ -19,12 +19,22 @@ export class BetterResults {
     }
 
     /**
-     *
+     * @param {Array<{unit:string, formula:string}>} [rowCurrencies] Formulas from the actual draws, including parent tables.
      * @returns {Promise<TableResult[]>}
      */
-    async buildResults() {
+    async buildResults(rowCurrencies) {
         const currencyString = this.table.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.LOOT_CURRENCY_STRING_KEY);
         this.currencyData = await ItemPilesHelpers.retrieveCurrenciesSimpleFromString(currencyString);
+        const formulas = rowCurrencies ?? this.tableResults.flatMap(row =>
+            row.flags?.[CONSTANTS.MODULE_ID]?.[CONSTANTS.FLAGS.GENERIC_RESULT_CURRENCIES] ?? []);
+        if (formulas.length) {
+            const units = ItemPilesHelpers.currencyUnits();
+            for (const { unit, formula } of formulas) {
+                if (!units.includes(unit) || !Roll.validate(formula)) continue;
+                const { total } = await Roll.create(formula).evaluate();
+                if (Number.isFinite(total) && total > 0) this.currencyData[unit] = (this.currencyData[unit] ?? 0) + total;
+            }
+        }
         for (const source of this.tableResults) {
             const data = source.toObject ? source.toObject(false) : foundry.utils.deepClone(source);
             const { result, linkChanges } = await BRTBetterHelpers.updateTableResult(data);

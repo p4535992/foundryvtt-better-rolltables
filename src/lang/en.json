@@ -1,5 +1,24 @@
 {
   "__MODULE_ID__": {
+    "TokenRewards": {
+      "Action": "Give to selected tokens",
+      "Select": "Select the tokens on the scene that should receive this table’s rewards.",
+      "Failed": "{name} — {stage}",
+      "Draw": "Could not roll or prepare the rewards.",
+      "MissingValue": "The token has no numeric value for the selector. You can use a tier table directly.",
+      "Unlink": "Could not unlink the token.",
+      "Items": "Could not deliver items. Check the token’s inventory.",
+      "Money": "Could not deliver currency. Check the token’s balance.",
+      "MoneyAfterItems": "Items were delivered. Check the token’s balance before adjusting its currency.",
+      "Chat": "Draw completed. Could not publish the chat card."
+    },
+    "RowCurrencies": {
+      "Title": "Configure row currencies",
+      "Edit": "Row currencies · {name}",
+      "Hint": "Enter an amount or a roll formula such as 2d6*10 for each currency to award when this row is drawn.",
+      "Invalid": "Enter a number or a valid roll formula.",
+      "NoUnits": "Item Piles has no currencies configured for this system."
+    },
     "ResultLinks": {
       "Column": "Document link",
       "Linked": "Linked element",

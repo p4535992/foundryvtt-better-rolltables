@@ -8,6 +8,14 @@ Better Roll Tables converts the drawn rows into Item Piles item data. A merchant
 
 ![The Surveyor’s Satchel, a Loot table whose results become Item Piles items](../img/foundry-14/loot-table.png)
 
+## Give rewards to scene tokens
+
+Select one or more tokens on the canvas. As GM, choose **Give to selected tokens** in the table sheet or the table’s sidebar context menu. BRT draws independently for each token, adds the items and currency through Item Piles, and posts the draw to GM chat under that token’s name. A token receiving inventory is unlinked from its base actor before delivery. Existing inventory stays on the token. Running the action again adds another draw.
+
+In edit mode on a BRT sheet, choose the coin icon beside a result to configure its currency. Enter a fixed amount or a dice formula for each Item Piles denomination. A linked item can award both the item and coins. The row formulas roll once when the row is selected, independently of its item quantity, and add to any table-wide currency.
+
+The D&D 5e Loot compendium includes **Individual Treasure By CR**. With selected tokens it reads each actor’s challenge rating and draws the corresponding d100 table (CR 0–4, 5–10, 11–16 or 17+). The four tier tables can also be used directly for any token. Their ranges and currency formulas follow the [D&D 5e defaults in DFreds Pocket Change](https://github.com/DFreds/dfreds-pocket-change/blob/main/src/ts/treasure-table.ts).
+
 ## Item filters
 
 A merchant populated from a table can keep only the items allowed by the table’s [item filters](item-filters.md). The filter runs before the conversion, so a rejected draw is drawn again and the merchant still receives the requested number of results.

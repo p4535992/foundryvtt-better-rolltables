@@ -4,6 +4,8 @@ import Logger from "../lib/logger.js";
 import { addCraftingControl } from "../crafting/tables.js";
 import { addItemFiltersControl } from "./item-filters-control.js";
 import { addPercentageControls } from "./percentage-controls.js";
+import { addRowCurrencyControls, editRowCurrencies } from "./result-currencies.js";
+import { populateSceneTokens } from "./token-rewards.js";
 import { addJournalPageResult, addResultNavigator, scrollPastResults, syncRollButton } from "./sheet-actions.js";
 
 /** Foundry 14 sheet actions shared by the four Better Roll Tables sheets. */
@@ -11,6 +13,16 @@ export class BetterRollTableSheet extends foundry.applications.sheets.RollTableS
     static DEFAULT_OPTIONS = {
         classes: [`${CONSTANTS.MODULE_ID}-sheet`],
         actions: {
+            /** Edit the currency formulas on one result. */
+            brtRowCurrencies(_event, button) {
+                return editRowCurrencies(this, button);
+            },
+            /** Add this table's rewards to the controlled scene tokens. */
+            async brtPopulateTokens() {
+                const tokens = [...(canvas.tokens?.controlled ?? [])];
+                if (tokens.length && this.isEditMode && this.isEditable) await this.submit({ operation: { render: false } });
+                return populateSceneTokens(this.document, tokens, { rollAsTableType: this.constructor.brtTableType }, true);
+            },
             /** Draw from the current sheet using its Roll+ rules. */
             brtRollPlus(event, button) {
                 return this._onBetterRollTablesRoll(event, button);
@@ -42,6 +54,10 @@ export class BetterRollTableSheet extends foundry.applications.sheets.RollTableS
                 icon: "fa-solid fa-dice",
                 label: `${CONSTANTS.MODULE_ID}.label.betterRolltableRollPlus`,
             });
+            if (game.user.isGM && globalThis.canvas?.scene) part.buttons.push({
+                type: "button", action: "brtPopulateTokens", icon: "fa-solid fa-box-open",
+                label: `${CONSTANTS.MODULE_ID}.TokenRewards.Action`,
+            });
         }
         return part;
     }
@@ -55,7 +71,10 @@ export class BetterRollTableSheet extends foundry.applications.sheets.RollTableS
         }
         // A table with results opens in view mode, where Foundry renders the single `sheet` part.
         addItemFiltersControl(parts.summary ?? parts.sheet, this);
-        if (parts.results) addPercentageControls(parts.results, this.document);
+        if (parts.results) {
+            addPercentageControls(parts.results, this.document);
+            addRowCurrencyControls(parts.results, this);
+        }
         const resultsPart = parts.results ?? parts.sheet;
         if (resultsPart) addResultNavigator(resultsPart.querySelector("table[data-results]"));
         return parts;

@@ -23,10 +23,12 @@ export const CONSTANTS = {
         GENERIC_USE_PERCENTAGE: "brt-use-percentage",
         GENERIC_SOURCE_VALUE_KEY: "brt-source-value",
         GENERIC_ITEM_FILTERS_KEY: "brt-item-filters",
+        GENERIC_TOKEN_ROLL_PATH: "brt-token-roll-path",
         GENERIC_AUTO_POPULATED: "brt-auto-populated",
         GENERIC_AUTO_POPULATED_AT: "brt-auto-populated-at",
 
         GENERIC_RESULT_UUID: "brt-result-uuid",
+        GENERIC_RESULT_CURRENCIES: "brt-result-currencies",
         GENERIC_RESULT_CUSTOM_NAME: "brt-result-custom-name",
         GENERIC_RESULT_ORIGINAL_NAME: "brt-result-original-name",
         GENERIC_RESULT_CUSTOM_ICON: "brt-result-custom-icon",

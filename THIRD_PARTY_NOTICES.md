@@ -16,6 +16,10 @@ The above copyright notice and this permission notice (including the next paragr
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
+## D&D 5e individual treasure tables
+
+The D&D 5e individual treasure tables in `brt-loot-dnd5e` adapt the default ranges and formulas from DFreds Pocket Change, copyright (c) 2021 Derek Fredrickson, under the MIT license reproduced above. [Source tables](https://github.com/DFreds/dfreds-pocket-change/blob/main/src/ts/treasure-table.ts) · [Upstream license](https://github.com/DFreds/dfreds-pocket-change/blob/main/LICENSE)
+
 ## Separately installed libWrapper module
 
 Item Piles, a dependency of Better Roll Tables, requires libWrapper. The separately installed libWrapper module uses the GNU Lesser General Public License, version 3. [libWrapper project](https://github.com/ruipin/fvtt-lib-wrapper) · [LGPLv3 license](https://github.com/ruipin/fvtt-lib-wrapper/blob/master/LICENSE)

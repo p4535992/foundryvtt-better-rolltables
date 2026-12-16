@@ -35,6 +35,18 @@ function percentageBound(value, fallback) {
     return Number.isFinite(value) ? value : fallback;
 }
 
+/** Draw once with Roll+ and retain the same rows, currency totals and dice for delivery and chat. */
+export async function prepareRollPlus(tableEntity, options, number = null) {
+    const additionalRolls = [];
+    const chatRolls = tableEntity.displayRoll && options.displayChat !== false ? additionalRolls : null;
+    const brtTable = new BetterRollTable(tableEntity, options);
+    await brtTable.initialize(number == null && !options.customRole && !options.customRoll ? chatRolls : null);
+    const rolled = await brtTable.betterRoll(number, { poolRolls: number != null, additionalRolls: chatRolls });
+    const builder = new BetterResults(tableEntity, rolled.results, options.stackResultsWithBRTLogic, options.rollAsTableType);
+    const results = await builder.buildResults(rolled.rowCurrencies);
+    return { brtTable, additionalRolls, draw: { roll: brtTable.mainRoll, results, currenciesData: builder.currencyData } };
+}
+
 /** Execute a draw with the table's configured BRT rules. */
 export class BetterRollTable {
     // extends RollTable {
@@ -496,8 +508,8 @@ export class BetterRollTable {
             let availableRange = available.reduce(
                 (range, result) => {
                     const r = result.range;
-                    if (!range[0] || r[0] < range[0]) range[0] = r[0];
-                    if (!range[1] || r[1] > range[1]) range[1] = r[1];
+                    if (range[0] == null || r[0] < range[0]) range[0] = r[0];
+                    if (range[1] == null || r[1] > range[1]) range[1] = r[1];
                     return range;
                 },
                 [null, null],
@@ -831,7 +843,9 @@ export class BetterRollTable {
 
         this.mainRoll = undefined;
         // TODO add this setting to the API ??? (DONE ?)
+        const rowCurrencies = [];
         const firstResults = {
+            rowCurrencies,
             additionalRolls,
             roll: this.options.roll,
             recursive: this.options.recursive,
@@ -854,6 +868,7 @@ export class BetterRollTable {
         return {
             roll: this.mainRoll,
             results: this.results,
+            rowCurrencies,
         };
     }
 
@@ -879,9 +894,10 @@ export class BetterRollTable {
      * @param {number} [options._depth]  The rolls amount value
      *
      * @param {Roll[]} [options.additionalRolls] Accumulator for quantity dice.
+     * @param {Array} [options.rowCurrencies] Currency formulas collected once per selected row, before item quantities expand.
      * @returns {Promise<RollTableDraw>}  The Roll and results drawn by that Roll
      */
-    async rollManyOnTable(amount, { roll = null, recursive = true, _depth = 0, additionalRolls = null } = {}, rolls = null) {
+    async rollManyOnTable(amount, { roll = null, recursive = true, _depth = 0, additionalRolls = null, rowCurrencies = null } = {}, rolls = null) {
         const maxRecursions = 5;
         // Prevent infinite recursion
         if (_depth > maxRecursions) {
@@ -929,6 +945,8 @@ export class BetterRollTable {
 
             for (const entry of draw.results) {
                 const flags = entry.flags?.[CONSTANTS.MODULE_ID] ?? {};
+                const currencies = flags[CONSTANTS.FLAGS.GENERIC_RESULT_CURRENCIES];
+                if (Array.isArray(currencies)) rowCurrencies?.push(...currencies);
                 const quantity = flags[CONSTANTS.FLAGS.GENERIC_RESULT_CUSTOM_QUANTITY];
                 const formula = quantity === "" || quantity == null ? flags[CONSTANTS.FLAGS.RESULTS_FORMULA_KEY_FORMULA] : quantity;
                 const visibleRolls = isHiddenResult(entry) ? null : additionalRolls;
@@ -951,6 +969,7 @@ export class BetterRollTable {
                     const concealDice = innerTable.displayRoll === false
                         || innerTable.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.HIDDEN_TABLE);
                     const nested = await child.rollManyOnTable(count, {
+                        rowCurrencies,
                         recursive: true,
                         _depth: _depth + 1,
                         additionalRolls: concealDice ? null : visibleRolls,

@@ -1,103 +1,76 @@
 {
   "name": "brt-loot | Individual Treasure By CR",
-  "permission": {
-    "default": 0,
-    "9rRGGI8f6sVuXlQQ": 3
-  },
   "flags": {
     "better-rolltables": {
       "table-type": "loot",
-      "table-currency-string": "",
-      "loot-actor-name": "",
-      "loot-amount-key": ""
+      "brt-token-roll-path": "system.details.cr"
     }
   },
-  "description": "A Table to roll currency by monster CR",
+  "description": "Give to selected tokens to draw individual treasure using each token's challenge rating. A regular draw uses the CR 0-4 tier.",
   "results": [
     {
       "_id": "jbvhfiOZ4hqlb9Qb",
-      "flags": {
-        "better-rolltables": {
-          "brt-result-custom-quantity": "1"
-        }
-      },
-      "type": 2,
-      "text": "brt-loot | Treasure CR 1",
+      "type": "document",
+      "name": "brt-loot | Individual Treasure CR 0-4",
+      "documentUuid": "Compendium.better-rolltables.brt-loot-dnd5e.RollTable.P5aDcN01NkdUMKHR",
       "img": "icons/svg/d20-black.svg",
-      "collection": "better-rolltables.brt-loot-dnd5e",
-      "resultId": "MC9eTr0r7GdW9KHs",
-      "weight": 1,
       "range": [
-        1,
-        1
+        0,
+        4
       ],
+      "weight": 1,
       "drawn": false,
       "_key": "!tables.results!cUqBVBL0fqttuVwn.jbvhfiOZ4hqlb9Qb"
     },
     {
       "_id": "ofawtpVqiG10yrOW",
-      "flags": {
-        "better-rolltables": {
-          "brt-result-custom-quantity": "1"
-        }
-      },
-      "type": 2,
-      "text": "brt-loot | Treasure CR 2",
+      "type": "document",
+      "name": "brt-loot | Individual Treasure CR 5-10",
+      "documentUuid": "Compendium.better-rolltables.brt-loot-dnd5e.RollTable.7c1de413c9f84ab9",
       "img": "icons/svg/d20-black.svg",
-      "collection": "better-rolltables.brt-loot-dnd5e",
-      "resultId": "owwU9FWTwIW3ifSx",
-      "weight": 1,
       "range": [
-        2,
-        2
+        5,
+        10
       ],
+      "weight": 1,
       "drawn": false,
       "_key": "!tables.results!cUqBVBL0fqttuVwn.ofawtpVqiG10yrOW"
     },
     {
       "_id": "nmOPFjgTgoJV35dG",
-      "flags": {
-        "better-rolltables": {
-          "brt-result-custom-quantity": "1"
-        }
-      },
-      "type": 2,
-      "text": "brt-loot | Treasure CR 3",
+      "type": "document",
+      "name": "brt-loot | Individual Treasure CR 11-16",
+      "documentUuid": "Compendium.better-rolltables.brt-loot-dnd5e.RollTable.60864939151b0c35",
       "img": "icons/svg/d20-black.svg",
-      "collection": "better-rolltables.brt-loot-dnd5e",
-      "resultId": "g71Z0aejCXRpMLfV",
-      "weight": 1,
       "range": [
-        3,
-        3
+        11,
+        16
       ],
+      "weight": 1,
       "drawn": false,
       "_key": "!tables.results!cUqBVBL0fqttuVwn.nmOPFjgTgoJV35dG"
     },
     {
       "_id": "6Kr8s7t7flHWR0Uh",
-      "flags": {
-        "better-rolltables": {
-          "brt-result-custom-quantity": "1"
-        }
-      },
-      "type": 2,
-      "text": "brt-loot | Treasure CR 4",
+      "type": "document",
+      "name": "brt-loot | Individual Treasure CR 17+",
+      "documentUuid": "Compendium.better-rolltables.brt-loot-dnd5e.RollTable.06ccda58c25891ce",
       "img": "icons/svg/d20-black.svg",
-      "collection": "better-rolltables.brt-loot-dnd5e",
-      "resultId": "WwNePUHlVwasnOvf",
-      "weight": 1,
       "range": [
-        4,
-        4
+        17,
+        9999
       ],
+      "weight": 1,
       "drawn": false,
       "_key": "!tables.results!cUqBVBL0fqttuVwn.6Kr8s7t7flHWR0Uh"
     }
   ],
-  "formula": "4",
+  "formula": "0",
   "replacement": true,
   "displayRoll": true,
   "_id": "cUqBVBL0fqttuVwn",
-  "_key": "!tables!cUqBVBL0fqttuVwn"
+  "_key": "!tables!cUqBVBL0fqttuVwn",
+  "ownership": {
+    "default": 0
+  }
 }

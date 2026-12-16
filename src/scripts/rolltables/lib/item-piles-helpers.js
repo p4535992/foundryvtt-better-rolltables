@@ -78,6 +78,14 @@ export default class ItemPilesHelpers {
     //     return game.itempiles.API.getActorCurrencies(target, options);
     // }
 
+    /** Return the normalized primary and secondary denominations of the active Item Piles system. */
+    static currencyUnits() {
+        const api = game.itempiles.API;
+        const configured = api.getCurrenciesAbbreviations?.() ?? [...(api.CURRENCIES ?? []), ...(api.SECONDARY_CURRENCIES ?? [])]
+            .map(currency => currency.abbreviation);
+        return [...new Set(configured.map(unit => unit?.replace("{#}", "").trim().toLowerCase()).filter(Boolean))];
+    }
+
     /**
      * Turns a string of currencies into an array containing the data and quantities for each currency
      *
@@ -88,10 +96,7 @@ export default class ItemPilesHelpers {
     static async retrieveCurrenciesSimpleFromString(currenciesS) {
         const input = ItemPilesHelpers.generateCurrenciesStringFromString(currenciesS);
         if (!input) return {};
-        const api = game.itempiles.API;
-        const configured = api.getCurrenciesAbbreviations?.() ?? [...(api.CURRENCIES ?? []), ...(api.SECONDARY_CURRENCIES ?? [])]
-            .map((currency) => currency.abbreviation?.replace("{#}", ""));
-        const abbreviations = configured.map((abbr) => abbr?.trim().toLowerCase()).filter(Boolean);
+        const abbreviations = ItemPilesHelpers.currencyUnits();
         if (!abbreviations.length) return {};
         const units = abbreviations.sort((a, b) => b.length - a.length).map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
         // Validate the entire input before rolling: ordinary text rows are not currency.
@@ -966,7 +971,7 @@ export default class ItemPilesHelpers {
                 : await game.modules.get(CONSTANTS.MODULE_ID).api.resultToItemData(rollData);
             if (!itemTmp) {
                 Logger.debug(
-                    `The result '${rollData.name + "|" + rollData.documentId}' is not a valid link anymore`,
+                    `No inventory item for result '${rollData.name ?? rollData.text ?? rollData.id}'`,
                     true,
                 );
                 continue;
@@ -1143,7 +1148,9 @@ export default class ItemPilesHelpers {
                 // Merge by hidden property
                 let isResultHidden2 = foundry.utils.getProperty(r, `flags.${CONSTANTS.MODULE_ID}.brt-hidden-table`) || false;
                 // MOD 4535992
-                if (r.documentId && newResult.documentId) {
+                  if (r.documentUuid || newResult.documentUuid) {
+                      return r.documentUuid === newResult.documentUuid && isResultHidden === isResultHidden2;
+                  } else if (r.documentId && newResult.type !== CONST.TABLE_RESULT_TYPES.TEXT && newResult.documentId) {
                     return r.documentCollection === newResult.documentCollection && r.documentId === newResult.documentId && isResultHidden === isResultHidden2;
                 } else {
                     return Boolean(r._id) && r._id === newResult._id && r.text === newResult.text && isResultHidden === isResultHidden2;
