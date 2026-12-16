@@ -703,8 +703,11 @@ test("Story uses the selected page of the original draw and shares token totals 
   const sample = JSON.parse(await readFile(new URL("../packs-src/brt-story/random-npc.json", import.meta.url)));
   assert.equal(sample.flags[MODULE_ID][FLAGS.TABLE_TYPE_KEY], "story");
   for (const name of ["human-male-npc-generator", "human-female-npc-generator"]) {
-    const journal = JSON.parse(await readFile(new URL(`../packs-src/brt-gen/${name}.json`, import.meta.url)));
-    assert.ok(sample.results.some((r) => r.documentId === journal._id));
+    const file = new URL(`../packs-src/brt-better-gen/brt-better-${name}.json`, import.meta.url);
+    const journal = JSON.parse(await readFile(file));
+    const result = sample.results.find((r) => r.documentId === journal._id);
+    assert.equal(result?.documentCollection, `${MODULE_ID}.brt-better-gen`);
+    assert.equal(result.text, journal.name);
     assert.match(journal.pages[0].text.content, /#story/i);
   }
 });

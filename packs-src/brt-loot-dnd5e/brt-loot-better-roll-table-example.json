@@ -1,5 +1,5 @@
 {
-  "name": "Better Roll Table Example",
+  "name": "brt-loot | Better Roll Table Example",
   "permission": {
     "default": 0,
     "9rRGGI8f6sVuXlQQ": 3
@@ -22,10 +22,10 @@
         }
       },
       "type": 2,
-      "text": "Potions Table",
+      "text": "brt-loot | Potions Table",
       "img": "icons/svg/d20-black.svg",
-      "collection": "better-rolltables.brt-loot",
-      "resultId": "L09taG8jX9mHYNmJ",
+      "collection": "better-rolltables.brt-loot-dnd5e",
+      "resultId": "OwTWG9O2FjqmgHZ3",
       "weight": 3,
       "range": [
         1,
@@ -42,10 +42,10 @@
         }
       },
       "type": 2,
-      "text": "Item Table",
+      "text": "brt-loot | Item Table",
       "img": "icons/svg/d20-black.svg",
-      "collection": "better-rolltables.brt-loot",
-      "resultId": "8LNr3THKzlaL1vQT",
+      "collection": "better-rolltables.brt-loot-dnd5e",
+      "resultId": "keA0Xp8pDcOTbbEX",
       "weight": 3,
       "range": [
         2,
@@ -62,9 +62,9 @@
         }
       },
       "type": 2,
-      "text": "Scrolls Table",
+      "text": "brt-loot | Scrolls Table",
       "img": "icons/svg/d20-black.svg",
-      "collection": "better-rolltables.brt-loot",
+      "collection": "better-rolltables.brt-loot-dnd5e",
       "resultId": "A2bYCUxE9EFxhgqr",
       "weight": 3,
       "range": [

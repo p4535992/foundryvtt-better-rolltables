@@ -22,9 +22,9 @@
   "styles": ["styles/module.css"],
   "packs": [
     {
-      "name": "brt-loot",
+      "name": "brt-loot-dnd5e",
       "label": "BRT - Loot Tables",
-      "path": "packs/brt-loot",
+      "path": "packs/brt-loot-dnd5e",
       "type": "RollTable",
       "ownership": {
         "PLAYER": "NONE",
@@ -49,9 +49,9 @@
       "flags": {}
     },
     {
-      "name": "brt-gen",
+      "name": "brt-better-gen",
       "label": "BRT - Story Generators",
-      "path": "packs/brt-gen",
+      "path": "packs/brt-better-gen",
       "type": "JournalEntry",
       "ownership": {
         "PLAYER": "NONE",
@@ -62,9 +62,9 @@
       "flags": {}
     },
     {
-      "name": "brt-harvest-harvester",
+      "name": "brt-harvest-monsters-dnd5e",
       "label": "BRT - Harvest Tables (Harvester Module Integration)",
-      "path": "packs/brt-harvest-harvester",
+      "path": "packs/brt-harvest-monsters-dnd5e",
       "type": "RollTable",
       "ownership": {
         "PLAYER": "NONE",
@@ -81,7 +81,7 @@
       "name": "BRT - Better RollTables",
       "sorting": "m",
       "color": "#7d160c",
-      "packs": ["brt-loot", "brt-story", "brt-gen", "brt-harvest-harvester"]
+      "packs": ["brt-loot-dnd5e", "brt-story", "brt-better-gen", "brt-harvest-monsters-dnd5e"]
     }
   ],
   "languages": [

@@ -1,6 +1,10 @@
 {
-  "_id": "MC9eTr0r7GdW9KHs",
-  "name": "Treasure CR 1",
+  "_id": "P5aDcN01NkdUMKHR",
+  "name": "brt-loot | Treasure CR 0",
+  "permission": {
+    "default": 0,
+    "9rRGGI8f6sVuXlQQ": 3
+  },
   "flags": {
     "better-rolltables": {
       "table-type": "loot",
@@ -9,13 +13,13 @@
       "loot-amount-key": ""
     }
   },
-  "description": "Treasure for CR 1 monsters",
+  "description": "Treasure for CR 0 monsters",
   "results": [
     {
       "_id": "E0KZFpkFp1Nvc6BB",
       "flags": {},
       "type": 0,
-      "text": "{10d6 [cp], 2d6 [sp]}",
+      "text": "{10d6[cp]+5}",
       "img": "icons/svg/d20-black.svg",
       "resultId": "",
       "weight": 1,
@@ -24,13 +28,13 @@
         40
       ],
       "drawn": false,
-      "_key": "!tables.results!MC9eTr0r7GdW9KHs.E0KZFpkFp1Nvc6BB"
+      "_key": "!tables.results!P5aDcN01NkdUMKHR.E0KZFpkFp1Nvc6BB"
     },
     {
       "_id": "TbXuKVheYrVlwGTH",
       "flags": {},
       "type": 0,
-      "text": "{3d12 [sp]}",
+      "text": "{2d6+1 [sp]}",
       "img": "icons/svg/d20-black.svg",
       "resultId": "",
       "weight": 1,
@@ -39,13 +43,13 @@
         70
       ],
       "drawn": false,
-      "_key": "!tables.results!MC9eTr0r7GdW9KHs.TbXuKVheYrVlwGTH"
+      "_key": "!tables.results!P5aDcN01NkdUMKHR.TbXuKVheYrVlwGTH"
     },
     {
       "_id": "XD1r8oCmzip2obHQ",
       "flags": {},
       "type": 0,
-      "text": "{2d4*10[sp]}",
+      "text": "{10d6+10 [cp], 4d4+3 [sp]}",
       "img": "icons/svg/d20-black.svg",
       "resultId": "",
       "weight": 1,
@@ -54,13 +58,13 @@
         95
       ],
       "drawn": false,
-      "_key": "!tables.results!MC9eTr0r7GdW9KHs.XD1r8oCmzip2obHQ"
+      "_key": "!tables.results!P5aDcN01NkdUMKHR.XD1r8oCmzip2obHQ"
     },
     {
       "_id": "4rTjTqeqy2FSNojm",
       "flags": {},
       "type": 0,
-      "text": "{2d8 [gp]}",
+      "text": "{1d6 [gp]}",
       "img": "icons/svg/d20-black.svg",
       "resultId": "",
       "weight": 1,
@@ -69,25 +73,11 @@
         100
       ],
       "drawn": false,
-      "_key": "!tables.results!MC9eTr0r7GdW9KHs.4rTjTqeqy2FSNojm"
+      "_key": "!tables.results!P5aDcN01NkdUMKHR.4rTjTqeqy2FSNojm"
     }
   ],
   "formula": "1d100",
   "replacement": true,
   "displayRoll": true,
-  "ownership": {
-    "default": 0
-  },
-  "img": "icons/svg/d20-grey.svg",
-  "folder": null,
-  "sort": 0,
-  "_stats": {
-    "systemId": "dnd5e",
-    "systemVersion": "2.3.1",
-    "coreVersion": "11.311",
-    "createdTime": null,
-    "modifiedTime": 1696024981670,
-    "lastModifiedBy": "packsbuilder0000"
-  },
-  "_key": "!tables!MC9eTr0r7GdW9KHs"
+  "_key": "!tables!P5aDcN01NkdUMKHR"
 }

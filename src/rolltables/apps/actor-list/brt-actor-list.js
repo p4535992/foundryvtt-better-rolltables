@@ -785,7 +785,7 @@ export default class BRTActorList extends FormApplication {
 
         for (const compendium of game.packs) {
             if (compendium.metadata.label?.trim().startsWith("BRT")) {
-                compendiumsToCheck.push(`${compendium.metadata.packageName}.${compendium.metadata.name}`); // e.g. brt-harvest-harvester
+                compendiumsToCheck.push(`${compendium.metadata.packageName}.${compendium.metadata.name}`);
             }
         }
         for (const folder of game.tables.folders) {

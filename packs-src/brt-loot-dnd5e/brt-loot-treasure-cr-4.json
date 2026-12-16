@@ -1,6 +1,6 @@
 {
-  "_id": "P5aDcN01NkdUMKHR",
-  "name": "Treasure CR 0",
+  "_id": "WwNePUHlVwasnOvf",
+  "name": "brt-loot | Treasure CR 4",
   "permission": {
     "default": 0,
     "9rRGGI8f6sVuXlQQ": 3
@@ -13,13 +13,13 @@
       "loot-amount-key": ""
     }
   },
-  "description": "Treasure for CR 0 monsters",
+  "description": "Treasure for CR 4 monsters",
   "results": [
     {
       "_id": "E0KZFpkFp1Nvc6BB",
       "flags": {},
       "type": 0,
-      "text": "{10d6[cp]+5}",
+      "text": "{(2d6+1)*10 [sp]}",
       "img": "icons/svg/d20-black.svg",
       "resultId": "",
       "weight": 1,
@@ -28,13 +28,13 @@
         40
       ],
       "drawn": false,
-      "_key": "!tables.results!P5aDcN01NkdUMKHR.E0KZFpkFp1Nvc6BB"
+      "_key": "!tables.results!WwNePUHlVwasnOvf.E0KZFpkFp1Nvc6BB"
     },
     {
       "_id": "TbXuKVheYrVlwGTH",
       "flags": {},
       "type": 0,
-      "text": "{2d6+1 [sp]}",
+      "text": "{3d10 [gp]}",
       "img": "icons/svg/d20-black.svg",
       "resultId": "",
       "weight": 1,
@@ -43,13 +43,13 @@
         70
       ],
       "drawn": false,
-      "_key": "!tables.results!P5aDcN01NkdUMKHR.TbXuKVheYrVlwGTH"
+      "_key": "!tables.results!WwNePUHlVwasnOvf.TbXuKVheYrVlwGTH"
     },
     {
       "_id": "XD1r8oCmzip2obHQ",
       "flags": {},
       "type": 0,
-      "text": "{10d6+10 [cp], 4d4+3 [sp]}",
+      "text": "{1d6*10[gp]}",
       "img": "icons/svg/d20-black.svg",
       "resultId": "",
       "weight": 1,
@@ -58,13 +58,13 @@
         95
       ],
       "drawn": false,
-      "_key": "!tables.results!P5aDcN01NkdUMKHR.XD1r8oCmzip2obHQ"
+      "_key": "!tables.results!WwNePUHlVwasnOvf.XD1r8oCmzip2obHQ"
     },
     {
       "_id": "4rTjTqeqy2FSNojm",
       "flags": {},
       "type": 0,
-      "text": "{1d6 [gp]}",
+      "text": "{1d12[pp]}",
       "img": "icons/svg/d20-black.svg",
       "resultId": "",
       "weight": 1,
@@ -73,11 +73,11 @@
         100
       ],
       "drawn": false,
-      "_key": "!tables.results!P5aDcN01NkdUMKHR.4rTjTqeqy2FSNojm"
+      "_key": "!tables.results!WwNePUHlVwasnOvf.4rTjTqeqy2FSNojm"
     }
   ],
   "formula": "1d100",
   "replacement": true,
   "displayRoll": true,
-  "_key": "!tables!P5aDcN01NkdUMKHR"
+  "_key": "!tables!WwNePUHlVwasnOvf"
 }

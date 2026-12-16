@@ -1,5 +1,5 @@
 {
-  "name": "Encounter Example",
+  "name": "brt-loot | Encounter Example",
   "flags": {
     "better-rolltables": {
       "table-type": "loot",
@@ -77,10 +77,10 @@
         }
       },
       "type": 2,
-      "text": "Potions Table",
+      "text": "brt-loot | Potions Table",
       "img": "icons/svg/d20-black.svg",
-      "collection": "better-rolltables.brt-loot",
-      "resultId": "L09taG8jX9mHYNmJ",
+      "collection": "better-rolltables.brt-loot-dnd5e",
+      "resultId": "OwTWG9O2FjqmgHZ3",
       "weight": 1,
       "range": [
         1,

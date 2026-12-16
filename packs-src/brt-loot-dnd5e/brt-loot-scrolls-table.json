@@ -1,5 +1,5 @@
 {
-  "name": "Scrolls Table",
+  "name": "brt-loot | Scrolls Table",
   "flags": {
     "better-rolltables": {
       "table-type": "loot"

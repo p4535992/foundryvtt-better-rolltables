@@ -1,5 +1,5 @@
 {
-  "name": "Individual Treasure By CR",
+  "name": "brt-loot | Individual Treasure By CR",
   "permission": {
     "default": 0,
     "9rRGGI8f6sVuXlQQ": 3
@@ -22,9 +22,9 @@
         }
       },
       "type": 2,
-      "text": "Treasure CR 1",
+      "text": "brt-loot | Treasure CR 1",
       "img": "icons/svg/d20-black.svg",
-      "collection": "better-rolltables.brt-loot",
+      "collection": "better-rolltables.brt-loot-dnd5e",
       "resultId": "MC9eTr0r7GdW9KHs",
       "weight": 1,
       "range": [
@@ -42,9 +42,9 @@
         }
       },
       "type": 2,
-      "text": "Treasure CR 2",
+      "text": "brt-loot | Treasure CR 2",
       "img": "icons/svg/d20-black.svg",
-      "collection": "better-rolltables.brt-loot",
+      "collection": "better-rolltables.brt-loot-dnd5e",
       "resultId": "owwU9FWTwIW3ifSx",
       "weight": 1,
       "range": [
@@ -62,9 +62,9 @@
         }
       },
       "type": 2,
-      "text": "Treasure CR 3",
+      "text": "brt-loot | Treasure CR 3",
       "img": "icons/svg/d20-black.svg",
-      "collection": "better-rolltables.brt-loot",
+      "collection": "better-rolltables.brt-loot-dnd5e",
       "resultId": "g71Z0aejCXRpMLfV",
       "weight": 1,
       "range": [
@@ -82,9 +82,9 @@
         }
       },
       "type": 2,
-      "text": "Treasure CR 4",
+      "text": "brt-loot | Treasure CR 4",
       "img": "icons/svg/d20-black.svg",
-      "collection": "better-rolltables.brt-loot",
+      "collection": "better-rolltables.brt-loot-dnd5e",
       "resultId": "WwNePUHlVwasnOvf",
       "weight": 1,
       "range": [
