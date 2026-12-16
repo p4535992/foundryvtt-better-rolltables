@@ -1,6 +1,14 @@
 {
   "__MODULE_ID__": {
     "TokenRewards": {
+      "RestockFromToken": "Reabastecer desde el token",
+      "Recent": "Usadas recientemente en esta sesión",
+      "Suggested": "Sugeridas por nombre",
+      "Configured": "Tablas configuradas",
+      "OtherWorldTables": "Otras tablas del mundo",
+      "NewStock": "Generar nueva mercancía",
+      "RestockAssortment": "Reponer el surtido",
+      "MerchantModes": "Ambas opciones hacen una nueva tirada. Generar añade toda la mercancía obtenida. Reponer añade solo lo que falta para alcanzar la cantidad de la nueva tirada. Se conservan las existencias.",
       "Action": "Reabastecer tokens",
       "Selection": "Tokens seleccionados: {count} · Vinculados al actor: {linked}",
       "Table": "Tabla de reabastecimiento",

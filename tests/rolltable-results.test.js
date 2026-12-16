@@ -295,6 +295,73 @@ test("selected tokens share a base actor but get independent inventory, money an
   assert.equal(errors.length, 1);
 });
 
+test("token table suggestions include the named parent and direct inventory children, with recent choices scoped to the recipient", async (t) => {
+  const { restockTableChoices, rememberRestockTable } =
+    await import("../src/scripts/rolltables/tables/token-restock-tables.js");
+  const { game, foundry } = globalThis;
+  const makeTable = (uuid, name, type, results = []) => ({
+    uuid,
+    name,
+    documentName: "RollTable",
+    flags: flags({ [FLAGS.TABLE_TYPE_KEY]: type }),
+    results,
+    testUserPermission: () => true,
+    getFlag: () => undefined,
+  });
+  const link = (documentUuid) => ({ type: "document", documentUuid });
+  const supplies = makeTable("RollTable.tools", "Attrezzi", "loot");
+  const parts = makeTable("Compendium.lab.drops.RollTable.parts", "Corteccia", "harvest");
+  const story = makeTable("RollTable.story", "Falegname", "story");
+  const parent = makeTable("RollTable.carpenter", "brt-better | Falegname", "none", [
+    link(supplies.uuid),
+    link(parts.uuid),
+    link(story.uuid),
+    link(supplies.uuid),
+    link("RollTable.carpenter"),
+    link("RollTable.gone"),
+  ]);
+  const wolf = makeTable("Compendium.lab.drops.RollTable.wolf", "brt-harvest | Lupo", "harvest");
+  const textOnly = makeTable("RollTable.text", "Falegname", "none", [{ type: "text", name: "Una storia" }]);
+  const privateTable = { ...story, uuid: "RollTable.private", flags: supplies.flags, testUserPermission: () => false };
+  const docs = new Map([parent, supplies, parts, story, wolf, textOnly, privateTable].map((doc) => [doc.uuid, doc]));
+  const before = [game.tables, game.packs, game.itempiles.API, foundry.utils.parseUuid, foundry.utils.fromUuid];
+  t.after(() => {
+    [game.tables, game.packs, game.itempiles.API, foundry.utils.parseUuid, foundry.utils.fromUuid] = before;
+  });
+  game.tables = new Map([parent, supplies, story, textOnly, privateTable].map((doc) => [doc.uuid, doc]));
+  game.packs = new Map([
+    [
+      "lab.drops",
+      {
+        visible: true,
+        documentName: "RollTable",
+        getUuid: (id) => `Compendium.lab.drops.RollTable.${id}`,
+        getIndex: async () =>
+          [parts, wolf].map((doc) => ({ _id: doc.uuid.split(".").pop(), name: doc.name, flags: doc.flags })),
+      },
+    ],
+  ]);
+  game.itempiles.API = { getActorFlagData: () => ({}) };
+  foundry.utils.parseUuid = (uuid) => ({ type: uuid.split(".").at(-2) });
+  foundry.utils.fromUuid = async (uuid) => docs.get(uuid);
+  const carpenter = { name: "Ada la Falegname", actor: { name: "Paesana" } };
+  const tables = await restockTableChoices(carpenter, null, true);
+  assert.deepEqual(
+    tables.groups[0].docs.map(({ table, child }) => [table.uuid, !!child]),
+    [
+      [parent.uuid, false],
+      [supplies.uuid, true],
+      [parts.uuid, true],
+    ],
+  );
+  assert.ok([story, privateTable, textOnly].every((doc) => !tables.tables.has(doc.uuid)));
+  rememberRestockTable(carpenter, true, parts.uuid, tables.category);
+  const next = await restockTableChoices({ name: "Bruno il Falegname", actor: { name: "Paesano" } }, null, true);
+  assert.equal(next.groups[0].docs[0].table, parts);
+  const monster = await restockTableChoices({ name: "Luppo", actor: { name: "Luppo" } }, null, false);
+  assert.equal(monster.groups[0].docs[0].table, wolf);
+});
+
 test("top-up counts all stock from the same UUID, honours commercial names and never reduces excess stock", async (t) => {
   const { planTokenStock } = await import("../src/scripts/rolltables/tables/token-stock.js");
   t.mock.method(ItemPiles, "hasItemQuantity", (item) => item.qty != null);

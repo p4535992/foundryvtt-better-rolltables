@@ -1,6 +1,14 @@
 {
   "__MODULE_ID__": {
     "TokenRewards": {
+      "RestockFromToken": "Vom Token aus auffüllen",
+      "Recent": "In dieser Sitzung zuletzt verwendet",
+      "Suggested": "Namensvorschläge",
+      "Configured": "Konfigurierte Tabellen",
+      "OtherWorldTables": "Weitere Tabellen der Spielwelt",
+      "NewStock": "Neue Waren erzeugen",
+      "RestockAssortment": "Sortiment auffüllen",
+      "MerchantModes": "Beide Optionen würfeln neu. Beim Erzeugen werden alle erwürfelten Waren hinzugefügt. Beim Auffüllen wird nur die zur neuen Würfelmenge fehlende Stückzahl ergänzt. Der vorhandene Bestand bleibt erhalten.",
       "Action": "Token auffüllen",
       "Selection": "Ausgewählte Token: {count} · Mit einem Akteur verknüpft: {linked}",
       "Table": "Tabelle zum Auffüllen",

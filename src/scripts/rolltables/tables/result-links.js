@@ -5,13 +5,13 @@ const { MODULE_ID, FLAGS } = CONSTANTS;
 const flagPath = (flag) => `flags.${MODULE_ID}.${flag}`;
 const busy = new WeakSet();
 
-// Older table names carry a BRT display prefix. Other consumers of the search class keep their own naming rules.
-function normalizeTableName(name) {
+/** Normalize document names for BRT search, including names with a legacy compendium prefix. */
+export function normalizeTableName(name) {
     return NameSearch.normalize(name?.replace(/^\s*(?:brt-(?:better|harvest|loot)|Better Harvester)\s*\|\s*/iu, ""));
 }
 
 /** Read the stored target without invoking Foundry's deprecated field getters. */
-function reference(result) {
+export function resultReference(result) {
     if (["text", 0, "0"].includes(result.type)) return null;
     const flags = result.flags?.[MODULE_ID] ?? {};
     const source = result._source ?? result;
@@ -61,7 +61,7 @@ async function isLinked(ref) {
 
 /** A null status leaves a plain text or never-configured result unmarked. */
 export async function resultLinkStatus(result) {
-    const ref = reference(result);
+    const ref = resultReference(result);
     if (!ref) return null;
     try {
         return await isLinked(ref);
@@ -157,7 +157,7 @@ async function resultUpdate(table, id, ref, option) {
     const uuid = ref.page ? doc.parent.uuid : doc.uuid;
     if (uuid === table.uuid || await isLinked(ref)) return null;
     const row = table.results.get(id);
-    if (!row || JSON.stringify(reference(row)) !== JSON.stringify(ref) || !canRelink(table)) return null;
+    if (!row || JSON.stringify(resultReference(row)) !== JSON.stringify(ref) || !canRelink(table)) return null;
     const update = {
         _id: id, name: doc.name, documentUuid: uuid,
         [flagPath(FLAGS.GENERIC_RESULT_UUID)]: uuid,
@@ -170,7 +170,7 @@ async function resultUpdate(table, id, ref, option) {
 /** Search just the clicked row. A picker must explicitly return one of the offered UUIDs to save. */
 export async function relinkResult(table, id, choose) {
     const row = table.results.get(id);
-    const ref = row && reference(row);
+    const ref = row && resultReference(row);
     if (!canRelink(table) || !ref || await isLinked(ref)) return "Changed";
     const options = await resultCandidates(ref, new Map(), table, true);
     if (!options.length) return "NoCandidates";
@@ -204,7 +204,7 @@ export async function relinkTables(tables) {
             const pending = [];
             for (const row of table.results.values()) {
                 try {
-                    const ref = reference(row);
+                    const ref = resultReference(row);
                     if (!ref || await isLinked(ref)) continue;
                     const options = await resultCandidates(ref, indexes, table);
                     if (options.length === 1) pending.push({ id: row.id, ref, option: options[0] });

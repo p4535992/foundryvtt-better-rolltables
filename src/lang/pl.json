@@ -1,6 +1,14 @@
 {
   "__MODULE_ID__": {
     "TokenRewards": {
+      "RestockFromToken": "Uzupełnij z poziomu tokenu",
+      "Recent": "Ostatnio używane w tej sesji",
+      "Suggested": "Sugestie według nazwy",
+      "Configured": "Skonfigurowane tabele",
+      "OtherWorldTables": "Inne tabele świata",
+      "NewStock": "Wygeneruj nowy towar",
+      "RestockAssortment": "Uzupełnij asortyment",
+      "MerchantModes": "Obie opcje wykonują nowy rzut. Generowanie dodaje cały wylosowany towar. Uzupełnianie dodaje tylko to, czego brakuje do nowo wylosowanej ilości. Dotychczasowy zapas zostaje w ekwipunku.",
       "Action": "Uzupełnij ekwipunek tokenów",
       "Selection": "Wybrane tokeny: {count} · Połączone z aktorem: {linked}",
       "Table": "Tabela zaopatrzenia",

@@ -131,6 +131,7 @@ export async function populateSceneTokens(table, targets = null, options = {}, p
                         ui.notifications.warn(game.i18n.format(key("ConversionFailed"), { name: reference.name }));
                     }
                 }
+                restock?.onRestocked?.(sceneToken(reference));
                 if (options.displayChat === false) continue;
                 stage = "Chat";
                 const card = harvest

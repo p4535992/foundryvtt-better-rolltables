@@ -1,5 +1,6 @@
 import { CONSTANTS } from "../constants/constants.js";
 import { populateSceneTokens } from "./token-rewards.js";
+import { rememberRestockTable, restockTableChoices, restockTableLabel } from "./token-restock-tables.js";
 
 const key = name => `${CONSTANTS.MODULE_ID}.TokenRewards.${name}`;
 const label = name => game.i18n.localize(key(name));
@@ -85,20 +86,9 @@ export async function promptTokenRestock(table, targets, options = {}, pile = nu
     if (!tokens.length) return ui.notifications.warn(label("Select"));
     const groups = groupSelection(tokens);
     const pileTypes = availablePileTypes();
-    const tables = new Map();
-    if (!table) {
-        const configured = game.itempiles.API.getActorFlagData(pile)?.tablesForPopulate ?? [];
-        const entries = (Array.isArray(configured) ? configured : [configured]).filter(entry => entry?.uuid);
-        const resolved = await Promise.allSettled(entries.map(async entry => fromUuid(entry.uuid, { strict: false })));
-        for (const result of resolved) {
-            const doc = result.status === "fulfilled" ? result.value : null;
-            if (doc?.documentName === "RollTable" && doc.testUserPermission(game.user, "OBSERVER")) tables.set(doc.uuid, doc);
-        }
-        for (const doc of game.tables.values()) {
-            if (doc.testUserPermission(game.user, "OBSERVER")) tables.set(doc.uuid, doc);
-        }
-        if (!tables.size) return ui.notifications.warn(label("NoTables"));
-    }
+    const merchant = tokens.every(token => game.itempiles.API.isItemPileMerchant?.(token));
+    const choices = table ? null : await restockTableChoices(tokens.length === 1 ? tokens[0] : null, pile, merchant);
+    if (choices && !choices.groups.length) return ui.notifications.warn(label("NoTables"));
     const content = document.createElement("div");
     const selection = document.createElement("fieldset");
     const summary = document.createElement("legend");
@@ -120,8 +110,26 @@ export async function promptTokenRestock(table, targets, options = {}, pile = nu
         selection.append(hint);
     }
     content.append(selection);
-    if (!table) selectField(content, "tableUuid", "Table", Array.from(tables, ([uuid, doc]) => [uuid, doc.name]));
-    selectField(content, "stockMode", "StockMode", [["add", label("Add")], ["topUp", label("TopUp")]]);
+    if (choices) {
+        const select = selectField(content, "tableUuid", "Table", []);
+        for (const group of choices.groups) {
+            const optgroup = document.createElement("optgroup");
+            optgroup.label = group.label;
+            for (const { table: doc, child } of group.docs) {
+                optgroup.append(new Option((child ? "↳ " : "") + restockTableLabel(doc), doc.uuid));
+            }
+            select.append(optgroup);
+        }
+    }
+    selectField(content, "stockMode", "StockMode", [
+        ["add", label(merchant ? "NewStock" : "Add")], ["topUp", label(merchant ? "RestockAssortment" : "TopUp")],
+    ]);
+    if (merchant) {
+        const hint = document.createElement("p");
+        hint.className = "hint";
+        hint.textContent = label("MerchantModes");
+        content.append(hint);
+    }
     checkbox(content, "includeCurrency", "IncludeCurrency", false);
     const choice = await foundry.applications.api.DialogV2.input({
         window: { title: table ? `${label("Action")} · ${table.name}` : label("Action") },
@@ -157,8 +165,14 @@ export async function promptTokenRestock(table, targets, options = {}, pile = nu
             conversions.set(token.uuid, pileType);
         }
     }
-    return populateSceneTokens(table ?? tables.get(choice.tableUuid), groups.flatMap(group => group.tokens), options, true, {
+    if (choices && !choices.tables.has(choice.tableUuid)) return;
+    const selectedTable = table ?? await foundry.utils.fromUuid(choice.tableUuid, { strict: false });
+    if (choices && (selectedTable?.documentName !== "RollTable" || !selectedTable.testUserPermission(game.user, "OBSERVER"))) {
+        return ui.notifications.warn(label("DropFailed"));
+    }
+    return populateSceneTokens(selectedTable, groups.flatMap(group => group.tokens), options, true, {
         topUp: choice.stockMode === "topUp", includeCurrency: choice.includeCurrency === true, worldActors, conversions,
+        onRestocked: token => rememberRestockTable(token, game.itempiles.API.isItemPileMerchant?.(token), selectedTable.uuid, choices?.category),
     });
 }
 
@@ -174,6 +188,31 @@ async function promptDroppedTable(data, token) {
 
 /** Register the canvas drop and the restock action in Item Piles windows. */
 export function registerItemPilesRestock() {
+    Hooks.on("renderTokenHUD", (hud, html) => {
+        const column = html.querySelector(".col.right");
+        if (!game.user.isGM || !hud.document?.actor || !column || column.querySelector(".brt-restock-token")) return;
+        const button = html.ownerDocument.createElement("button");
+        button.type = "button";
+        button.className = "control-icon brt-restock-token";
+        button.setAttribute("aria-label", label("RestockFromToken"));
+        button.setAttribute("data-tooltip", "");
+        const icon = html.ownerDocument.createElement("i");
+        icon.className = "fa-solid fa-box-open";
+        icon.setAttribute("aria-hidden", "true");
+        button.append(icon);
+        button.addEventListener("click", async () => {
+            button.disabled = true;
+            try {
+                await promptTokenRestock(null, [hud.document]);
+            } catch (error) {
+                console.error(`${CONSTANTS.MODULE_ID} | Could not open token restock`, error);
+                ui.notifications.error(label("DropFailed"));
+            } finally {
+                button.disabled = false;
+            }
+        });
+        column.append(button);
+    });
     Hooks.on("dropCanvasData", (board, data) => {
         if (!game.user.isGM || data?.type !== "RollTable" || !data.uuid ||
             !Number.isFinite(data.x) || !Number.isFinite(data.y)) return;

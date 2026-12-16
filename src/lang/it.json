@@ -5,6 +5,14 @@
       "harvestCheckTotal": "Inserisci il totale della prova di abilità, inclusi i modificatori."
     },
     "TokenRewards": {
+      "RestockFromToken": "Rifornisci dal token",
+      "Recent": "Usate di recente in questa sessione",
+      "Suggested": "Suggerite per nome",
+      "Configured": "Tabelle configurate",
+      "OtherWorldTables": "Altre tabelle del mondo",
+      "NewStock": "Genera nuova merce",
+      "RestockAssortment": "Ripristina assortimento",
+      "MerchantModes": "Entrambe le opzioni tirano di nuovo. Genera aggiunge tutta la merce estratta. Ripristina aggiunge solo quanto manca per raggiungere la nuova quantità estratta. La merce già presente resta in inventario.",
       "Action": "Rifornisci token",
       "Selection": "Token selezionati: {count} · Collegati all’attore: {linked}",
       "Table": "Tabella di rifornimento",

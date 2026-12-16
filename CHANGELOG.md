@@ -4,6 +4,7 @@
 
 ### Added
 
+- GMs can right-click a scene token and choose **Restock from token**. BRT suggests readable world and compendium tables by token or actor name and lists a matching table's direct child tables. GMs can draw the parent with its normal nested rolls or pick one child. Recent choices last for the GM's session. Existing Item Piles merchants offer **Generate new stock** and **Replenish assortment**, both based on a fresh roll.
 - GMs can drag a world or compendium RollTable onto a scene token to open **Restock tokens** for that token. The same confirmation is available for selected tokens from a BRT sheet, the table directory and Item Piles windows. Confirm to draw and deliver items, optionally credit rolled currencies, or top up existing stock to the rolled quantity.
 - Restocking groups selected tokens by their linked actor. GMs can unlink them for independent draws or roll once for the shared inventory. Each independent token has an optional Item Piles conversion and type selector. Conversion starts off. For a shared actor, the first listed token determines the conversion for the group.
 - Table results can award currency formulas per row. The D&D 5e Loot compendium includes **Individual Treasure By CR** and four challenge-rating tiers.

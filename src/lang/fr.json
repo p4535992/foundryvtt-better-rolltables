@@ -1,6 +1,14 @@
 {
   "__MODULE_ID__": {
     "TokenRewards": {
+      "RestockFromToken": "Réapprovisionner depuis le pion",
+      "Recent": "Utilisées récemment dans cette session",
+      "Suggested": "Suggestions par nom",
+      "Configured": "Tables configurées",
+      "OtherWorldTables": "Autres tables du monde",
+      "NewStock": "Générer de nouvelles marchandises",
+      "RestockAssortment": "Réassortir le stock",
+      "MerchantModes": "Les deux modes effectuent un nouveau tirage. Générer ajoute toutes les marchandises tirées. Réassortir ajoute seulement ce qui manque pour atteindre la quantité tirée. Le stock existant est conservé.",
       "Action": "Réapprovisionner les pions",
       "Selection": "Pions sélectionnés : {count} · Liés à un acteur : {linked}",
       "Table": "Table de réapprovisionnement",

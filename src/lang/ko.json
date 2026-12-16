@@ -1,6 +1,14 @@
 {
   "__MODULE_ID__": {
     "TokenRewards": {
+      "RestockFromToken": "토큰에서 보충",
+      "Recent": "이번 세션에서 최근 사용",
+      "Suggested": "이름으로 추천한 표",
+      "Configured": "설정된 표",
+      "OtherWorldTables": "월드의 다른 표",
+      "NewStock": "새 상품 생성",
+      "RestockAssortment": "상품 재입고",
+      "MerchantModes": "두 방식 모두 새로 굴립니다. 새 상품 생성은 나온 상품을 모두 추가하고, 재입고는 새로 나온 수량에서 부족한 만큼만 추가합니다. 기존 재고는 유지됩니다.",
       "Action": "토큰 보충",
       "Selection": "선택한 토큰: {count}개 · 액터에 연결됨: {linked}개",
       "Table": "보충에 사용할 표",

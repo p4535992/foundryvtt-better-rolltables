@@ -12,6 +12,10 @@ Better Roll Tables converts the drawn rows into Item Piles item data. A merchant
 
 As GM, drag a RollTable from the sidebar or a compendium onto a token on the scene. **Restock tokens** opens for the token under the pointer, even if other tokens are selected. Review the token name and options, then confirm to roll and update its inventory. Closing the dialog cancels the drop.
 
+To start from one token, right-click it and choose **Restock from token** (the open-box icon). The chooser searches the token and actor names against readable world and compendium tables using the same name search as **Relink results**. It also offers tables already configured in Item Piles or the actor’s BRT table list. Each option shows the table type and its collection. The GM’s three recent choices for that recipient or matching parent are held in memory during the session.
+
+For example, create a Better table named **Carpenter** and link two Loot tables, **Timber** and **Tools**, as results. The token **Ada the Carpenter** can use **Carpenter** to draw with the parent’s weights and quantities, or **↳ Tools** to draw directly from that child. A **Wolf** table can link Harvest tables in the same way. Suggestions include Better, Loot and Harvest tables, plus standard tables that link to items or tables or award currency. Story tables are omitted from this picker.
+
 To restock several tokens, select them on the canvas and choose **Restock tokens** in the BRT table sheet or the table’s sidebar context menu. The same action in an Item Piles merchant, pile or vault window offers its configured tables and the world’s tables. Ordinary monsters and NPCs can receive inventory directly and keep their current token type.
 
 Selected tokens linked to the same actor appear in one row with their names, count and an **Unlink from actor before rolling** checkbox. Leave it checked to detach each selected token in that group and roll independently for each inventory. Clear it to roll once for the actor’s shared inventory using the first listed token. Each already-unlinked token has its own row and receives its own draw. Cancelling closes the form before any token or inventory changes.
@@ -19,6 +23,8 @@ Selected tokens linked to the same actor appear in one row with their names, cou
 Each token has its own **Convert to Item Pile** checkbox (off by default) and type dropdown. The dropdown uses the types from the Item Piles configuration, including types registered by active extensions. With **Unlink** checked, a token can become a merchant while another becomes a container or stays an ordinary monster. With **Unlink** cleared, the first listed token’s conversion choice applies to all selected tokens in that group and their shared world actor. Conversion runs after inventory delivery.
 
 Choose **Add the rolled quantity** to add the draw to existing stock, or **Top up to the rolled quantity** to add only the shortfall. For a draw of three potions, a token with two receives one in top-up mode. A token with four keeps all four. BRT recognizes items by their source UUID even when they have a commercial name. Enable the currency checkbox to credit rolled coins, including draws from currency-only tables. The GM chat card identifies the token used for the draw and shows the quantities added.
+
+For an existing Item Piles merchant, these same modes are labeled **Generate new stock** and **Replenish assortment**. Both use a fresh draw. An item absent from the new draw keeps its current quantity. If several tokens are selected, the merchant labels appear when all the targets are merchants.
 
 In edit mode on a BRT sheet, choose the coin icon beside a result to configure its currency. Enter a fixed amount or a dice formula for each Item Piles denomination. A linked item can award both the item and coins. The row formulas roll once when the row is selected, independently of its item quantity, and add to any table-wide currency.
 

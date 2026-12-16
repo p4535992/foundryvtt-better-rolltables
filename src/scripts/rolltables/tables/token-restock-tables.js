@@ -1,0 +1,151 @@
+import { CONSTANTS } from "../constants/constants.js";
+import NameSearch from "../libs/name-search/name-search.js";
+import { normalizeTableName, resultReference } from "./result-links.js";
+import { BRTBetterHelpers } from "./better/brt-helper.js";
+
+const { MODULE_ID, FLAGS } = CONSTANTS;
+const recentChoices = new Map();
+const typeLabels = { none: "TypeDefault", better: "BetterTable", loot: "TypeLoot", harvest: "TypeHarvest", story: "TypeStory" };
+
+function tableType(table) {
+    return table.flags?.[MODULE_ID]?.[FLAGS.TABLE_TYPE_KEY] || "none";
+}
+
+function linkedType(row) {
+    if (["text", 0, "0"].includes(row.type)) return undefined;
+    const ref = resultReference(row);
+    if (ref?.uuid) {
+        try {
+            const type = foundry.utils.parseUuid(ref.uuid)?.type;
+            if (type) return type;
+        } catch { /* Older rows can still identify the target collection. */ }
+    }
+    const source = row._source ?? row;
+    const collection = source.documentCollection ?? source.collection;
+    return game.packs.get(collection)?.documentName ?? collection;
+}
+
+function eligible(table) {
+    if (table?.documentName !== "RollTable" || !table.testUserPermission(game.user, "OBSERVER")) return false;
+    const type = tableType(table);
+    if (type !== "none") return ["better", "loot", "harvest"].includes(type);
+    if (table.getFlag(MODULE_ID, FLAGS.LOOT_CURRENCY_STRING_KEY)) return true;
+    return table.results.some(row => {
+        const source = row._source ?? row;
+        return ["Item", "RollTable"].includes(linkedType(row)) || row.flags?.[MODULE_ID]?.[FLAGS.GENERIC_RESULT_CURRENCIES]?.length
+            || /\/currency\b/i.test(source.description ?? source.text ?? source.name ?? "");
+    });
+}
+
+/** Labels use the table's saved BRT type and its collection to distinguish namesakes. */
+export function restockTableLabel(table) {
+    const type = game.i18n.localize(`${MODULE_ID}.${typeLabels[tableType(table)] ?? "TypeDefault"}`);
+    const source = table.compendium?.metadata.label ?? game.i18n.localize(`${MODULE_ID}.ResultLinks.World`);
+    return `${table.name} · ${type} · ${source}`;
+}
+
+function rankedMatches(entries, names) {
+    const search = new NameSearch(entries, { normalize: normalizeTableName, getTags: NameSearch.getTaggerTags });
+    const matches = new Set();
+    const add = list => list.forEach(entry => matches.add(entry));
+    const words = new Set(names.flatMap(name => normalizeTableName(name).split(" ").filter(word => word.length >= 4)));
+    for (const name of names) {
+        add(search.search(name));
+        for (const word of normalizeTableName(name).split(" ")) {
+            if (words.has(word)) add(search.search(word));
+        }
+    }
+    // A named NPC may have a profession embedded in a longer name, e.g. "Ada la Falegname".
+    for (const word of [...words].sort((a, b) => b.length - a.length)) {
+        add(search.search(word, { suggestions: true }).filter(entry => normalizeTableName(entry.name).split(" ").includes(word)));
+    }
+    for (const name of names) add(search.search(name, { suggestions: true }));
+    return [...matches];
+}
+
+// Group numbered instances of the same creature while keeping distinct NPC professions separate.
+function recipientKey(token, merchant) {
+    const name = normalizeTableName(token.name).replace(/\s+#?\d+$/, "");
+    return JSON.stringify([Boolean(merchant), normalizeTableName(token.baseActor?.name ?? token.actor?.name), name]);
+}
+
+/** Build the token's table chooser without drawing a result or writing document flags. */
+export async function restockTableChoices(token, pile, merchant) {
+    const world = [...game.tables.values()].filter(eligible);
+    const tables = new Map(world.map(doc => [doc.uuid, doc]));
+    const resolved = new Map();
+    function resolve(uuid) {
+        if (!resolved.has(uuid)) resolved.set(uuid, (async () => {
+            const doc = tables.get(uuid) ?? await foundry.utils.fromUuid(uuid, { strict: false });
+            if (!eligible(doc)) return null;
+            tables.set(doc.uuid, doc);
+            return doc;
+        })().catch(() => null));
+        return resolved.get(uuid);
+    }
+
+    const names = [...new Set([token?.name, token?.actor?.name, token?.baseActor?.name].filter(Boolean))];
+    let parents = [];
+    if (names.length) {
+        const packs = [...game.packs.values()].filter(pack => pack.visible && pack.documentName === "RollTable");
+        const indexes = await Promise.allSettled(packs.map(async pack => {
+            const index = await pack.getIndex({ fields: [`flags.${MODULE_ID}.${FLAGS.TABLE_TYPE_KEY}`, "flags.tagger.tags"] });
+            return [...index.values()].filter(row => tableType(row) !== "story")
+                .map(row => ({ uuid: pack.getUuid(row._id), name: row.name, flags: row.flags }));
+        }));
+        const entries = [...world, ...indexes.flatMap(result => result.status === "fulfilled" ? result.value : [])];
+        const matches = rankedMatches(entries, names).slice(0, 12);
+        parents = (await Promise.all(matches.map(entry => resolve(entry.uuid)))).filter(Boolean);
+    }
+
+    const configured = [];
+    for (const source of new Set([pile, token].filter(Boolean))) {
+        const list = game.itempiles.API.getActorFlagData(source)?.tablesForPopulate ?? [];
+        configured.push(...(Array.isArray(list) ? list : [list]));
+    }
+    configured.push(...(token?.actor?.getFlag?.(MODULE_ID, FLAGS.ACTOR_LIST.ROLL_TABLES_LIST) ?? []));
+    const configuredTables = (await Promise.all(configured.filter(entry => entry?.uuid).map(entry => resolve(entry.uuid)))).filter(Boolean);
+    const category = parents.length ? JSON.stringify([Boolean(merchant), parents[0].uuid]) : null;
+    const recentIds = new Set([...(token ? recentChoices.get(recipientKey(token, merchant)) ?? [] : []), ...(recentChoices.get(category) ?? [])]);
+    const recent = (await Promise.all([...recentIds].map(resolve))).filter(Boolean).slice(0, 3);
+
+    const groups = [];
+    const listed = new Set();
+    function addGroup(label, docs) {
+        if (!docs.length) return;
+        groups.push({ label, docs });
+        for (const { table } of docs) listed.add(table.uuid);
+    }
+    const key = name => game.i18n.localize(`${MODULE_ID}.TokenRewards.${name}`);
+    addGroup(key("Recent"), recent.map(table => ({ table })));
+    const roots = new Map([...configuredTables, ...parents].map(doc => [doc.uuid, doc]));
+    const rootGroups = await Promise.all([...roots.values()].map(async table => {
+        const children = new Map();
+        const rows = [...table.results.values()].filter(row => linkedType(row) === "RollTable");
+        const links = await Promise.allSettled(rows.map(async row => {
+            const uuid = resultReference(row)?.uuid;
+            if (uuid) return resolve(uuid);
+            return (await BRTBetterHelpers.resolveResultLink(row)).document;
+        }));
+        for (const link of links) {
+            const child = link.status === "fulfilled" ? link.value : null;
+            if (eligible(child) && child.uuid !== table.uuid) {
+                children.set(child.uuid, child);
+                tables.set(child.uuid, child);
+            }
+        }
+        const label = key(configuredTables.includes(table) ? "Configured" : "Suggested");
+        return { label: label + " · " + table.name, docs: [{ table }, ...[...children.values()].map(child => ({ table: child, child: true }))] };
+    }));
+    for (const group of rootGroups) addGroup(group.label, group.docs);
+    addGroup(key("OtherWorldTables"), world.filter(table => !listed.has(table.uuid)).map(table => ({ table })));
+    return { groups, tables, category };
+}
+
+/** Keep only the last three successful choices for this kind of recipient in this GM session. */
+export function rememberRestockTable(token, merchant, uuid, category) {
+    for (const key of [recipientKey(token, merchant), category].filter(Boolean)) {
+        const previous = recentChoices.get(key) ?? [];
+        recentChoices.set(key, [uuid, ...previous.filter(id => id !== uuid)].slice(0, 3));
+    }
+}

@@ -37,7 +37,7 @@ For the complete and most up-to-date guide, including installation, configuratio
 - [Harvest tables with skill checks, a table DC and dynamic DC](wiki/features/harvest-tables.md)
 - [Story tables from journal pages, definitions and GM-only passages](wiki/features/story-tables.md)
 - [Item filters that hide results before the Item Piles population](wiki/features/item-filters.md)
-- [Restock scene tokens by dragging a table onto a token or by selecting several tokens](wiki/features/item-piles-population.md#give-rewards-to-scene-tokens)
+- [Restock from a token’s right-click menu, drag a table onto a token, or restock a selection](wiki/features/item-piles-population.md#give-rewards-to-scene-tokens)
 - [Populate Item Piles merchants, loot piles and vaults from a table](wiki/features/item-piles-population.md)
 - [Roll+ workflow, Jump to result and Reset Results](wiki/features/roll-plus.md)
 - [Roll+ from the Rollable Tables directory context menu](wiki/features/rolltable-context-menu.md)
