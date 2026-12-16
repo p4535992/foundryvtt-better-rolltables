@@ -3,13 +3,13 @@
  * @module
  */
 
-import { moduleApi } from "../scripts/api.js";
-import { MODULE_ID } from "../scripts/constants.js";
-import { logger } from "../scripts/logger.js";
-import { registerHooks } from "../scripts/hooks/index.js";
-import { onInit } from "../scripts/hooks/init.js";
-import { onReady } from "../scripts/hooks/ready.js";
-import { onSetup } from "../scripts/hooks/setup.js";
+import { moduleApi } from "../api.js";
+import { MODULE_ID } from "../constants.js";
+import { logger } from "../logger.js";
+import { registerHooks } from "../hooks/index.js";
+import { onInit } from "../hooks/init.js";
+import { onReady } from "../hooks/ready.js";
+import { onSetup } from "../hooks/setup.js";
 import { registerBeaverCrafting } from "./crafting/beavers.js";
 import { registerMastercrafted } from "./crafting/mastercrafted.js";
 import API from "./api.js";

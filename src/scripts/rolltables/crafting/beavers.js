@@ -1,4 +1,4 @@
-import { registerWrapper } from "../../scripts/wrappers.js";
+import { registerWrapper } from "../../wrappers.js";
 import { craftingIntegrationEnabled, craftingNotice, craftingRewards, craftingStep } from "./tables.js";
 
 const STATE = "betterRolltablesRewards";

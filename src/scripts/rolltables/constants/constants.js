@@ -1,6 +1,6 @@
 import SETTINGS from "./settings.js";
 
-import { MODULE_ID, MODULE_PATH } from "../../scripts/constants.js";
+import { MODULE_ID, MODULE_PATH } from "../../constants.js";
 
 export const CONSTANTS = {
     MODULE_ID,

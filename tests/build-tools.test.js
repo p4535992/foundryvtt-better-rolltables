@@ -10,7 +10,13 @@ import path from "node:path";
 import { EventEmitter } from "node:events";
 import { check, resolveConfig } from "prettier";
 import { cleanModuleDirectory, prepareModuleDirectory } from "../build/clean.js";
-import { createResourcesPlugin, runBuild, syncStaticResources, watchStaticResources } from "../build/build.js";
+import {
+  createResourcesPlugin,
+  NAME_SEARCH_DIRECTORY,
+  runBuild,
+  syncStaticResources,
+  watchStaticResources,
+} from "../build/build.js";
 import { PROJECT_ROOT, getModuleDirectory, readManifest } from "../build/config.js";
 import { validateProjectIdentity } from "../build/identity.js";
 import { checkSource } from "../build/check-source.js";
@@ -70,6 +76,7 @@ async function fixture(t) {
     'export const MODULE_ID = "old-module";\nexport const MODULE_TITLE = "Old Module";\nexport const MODULE_VERSION = "0.1.0";\nexport const MODULE_PATH = `modules/${MODULE_ID}`;\n',
   );
   await write(path.join(root, "src/scripts/main.js"), 'export const prefix = "old-module";\n');
+  await write(path.join(root, "src", NAME_SEARCH_DIRECTORY, "name-search.js"), "export class NameSearch {}\n");
   await write(path.join(root, "src/styles/module.scss"), ".#{$module-id} { color: red; }\n");
   await write(
     path.join(root, "src/lang/en.json"),
@@ -147,12 +154,14 @@ test("cleanup refuses a linked output directory", async (t) => {
   assert.equal(await exists(actual), true);
 });
 
-test("static copying excludes source code and synchronizes additions and deletions", async (t) => {
+test("static copying includes the portable search folder and synchronizes additions and deletions", async (t) => {
   const root = await fixture(t);
   const sourceRoot = path.join(root, "src");
   const targetRoot = await prepareModuleDirectory({ projectRoot: root });
   await syncStaticResources({ sourceRoot, targetRoot, expectedId: "old-module" });
-  assert.equal(await exists(path.join(targetRoot, "scripts")), false);
+  assert.equal(await exists(path.join(targetRoot, NAME_SEARCH_DIRECTORY, "name-search.js")), true);
+  assert.equal(await exists(path.join(targetRoot, "scripts/main.js")), false);
+  assert.equal(await exists(path.join(targetRoot, "scripts/constants.js")), false);
   assert.equal(await exists(path.join(targetRoot, "styles")), false);
   assert.deepEqual(
     await fs.readFile(path.join(targetRoot, "assets/image.png")),
@@ -420,6 +429,19 @@ test("a copied template builds and serves matching translations after editing on
     },
   );
   assert.deepEqual(served, builtLanguage);
+  await middleware(
+    { url: `/modules/copied-module/${NAME_SEARCH_DIRECTORY}/name-search.js` },
+    {
+      setHeader(name, value) {
+        if (name === "Content-Type") assert.match(value, /javascript/);
+      },
+      end(bytes) {
+        served = bytes;
+      },
+    },
+    () => assert.fail("Search import fell through the module middleware."),
+  );
+  assert.equal(served.toString(), "export class NameSearch {}\n");
   assert.deepEqual(errors, []);
 });
 

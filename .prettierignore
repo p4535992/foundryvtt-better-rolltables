@@ -20,9 +20,9 @@ src/scripts/lib/libwrapper-shim.js
 # Preserve imported gameplay, compendium data, existing translations and wiki.
 packs-src/
 wiki/
-src/rolltables/**
-!src/rolltables/lifecycle.js
-!src/rolltables/socket.js
+src/scripts/rolltables/**
+!src/scripts/rolltables/lifecycle.js
+!src/scripts/rolltables/socket.js
 src/lang/
 src/styles/brt*
 src/styles/rich-edit.scss

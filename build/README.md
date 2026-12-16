@@ -71,4 +71,4 @@ const draw = await tables.betterTableRollV2("RollTable.example", { displayChat: 
 console.log(draw?.results);
 ```
 
-TypeScript consumers can use `import type { BetterRollTablesApi }` from the same path. The document types under `src/rolltables/types.js` describe the fields exchanged with BRT. The declarations can be generated without a licensed Foundry installation.
+TypeScript consumers can use `import type { BetterRollTablesApi }` from the same path. The document types under `src/scripts/rolltables/types.js` describe the fields exchanged with BRT. The declarations can be generated without a licensed Foundry installation.

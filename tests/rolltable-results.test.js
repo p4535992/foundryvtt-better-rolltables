@@ -64,21 +64,25 @@ Object.assign(globalThis, {
 });
 const {
   CONSTANTS: { FLAGS, MODULE_ID },
-} = await import(new URL("../src/rolltables/constants/constants.js", import.meta.url).href);
-const { BetterResults } = await import(new URL("../src/rolltables/core/brt-table-results.js", import.meta.url).href);
-const { BetterRollTable } = await import(new URL("../src/rolltables/core/brt-table.js", import.meta.url).href);
+} = await import(new URL("../src/scripts/rolltables/constants/constants.js", import.meta.url).href);
+const { BetterResults } = await import(
+  new URL("../src/scripts/rolltables/core/brt-table-results.js", import.meta.url).href
+);
+const { BetterRollTable } = await import(new URL("../src/scripts/rolltables/core/brt-table.js", import.meta.url).href);
 const { default: ItemPiles } = await import(
-  new URL("../src/rolltables/lib/item-piles-helpers.js", import.meta.url).href
+  new URL("../src/scripts/rolltables/lib/item-piles-helpers.js", import.meta.url).href
 );
 const { BRTBetterHelpers } = await import(
-  new URL("../src/rolltables/tables/better/brt-helper.js", import.meta.url).href
+  new URL("../src/scripts/rolltables/tables/better/brt-helper.js", import.meta.url).href
 );
 const { describeItemFilters, filterItemsData, itemFilterMatches, itemFilterMatchesResult } = await import(
-  new URL("../src/rolltables/lib/lib.js", import.meta.url).href
+  new URL("../src/scripts/rolltables/lib/lib.js", import.meta.url).href
 );
-const { StoryBuilder } = await import(new URL("../src/rolltables/tables/story/story-builder.js", import.meta.url).href);
+const { StoryBuilder } = await import(
+  new URL("../src/scripts/rolltables/tables/story/story-builder.js", import.meta.url).href
+);
 const { addJournalPageResult, rollFromSheet, scrollPastResults, syncRollButton } = await import(
-  new URL("../src/rolltables/tables/sheet-actions.js", import.meta.url).href
+  new URL("../src/scripts/rolltables/tables/sheet-actions.js", import.meta.url).href
 );
 const flags = (values) => ({ [MODULE_ID]: values });
 const table = { getFlag: () => undefined, replacement: true, formula: "1d4", results: [] };
@@ -372,7 +376,7 @@ test("the wheel scrolls the sheet only at a results boundary, respecting nested 
 
 test("editing a table keeps its resized height while initial and explicit render sizes remain configurable", async (t) => {
   const { BetterRollTableSheet: Sheet } = await import(
-    new URL("../src/rolltables/tables/rolltable-sheet.js", import.meta.url).href
+    new URL("../src/scripts/rolltables/tables/rolltable-sheet.js", import.meta.url).href
   );
   const parent = globalThis.foundry.applications.sheets.RollTableSheet.prototype;
   parent._configureRenderOptions = (options) => ({ height: "auto", ...options.position });
@@ -389,7 +393,7 @@ test("editing a table keeps its resized height while initial and explicit render
 
 test("the Foundry 14 footer dispatches Roll+ from the actual button and renders existing journal page links", async (t) => {
   const { BetterRollTableSheet: Sheet } = await import(
-    new URL("../src/rolltables/tables/rolltable-sheet.js", import.meta.url).href
+    new URL("../src/scripts/rolltables/tables/rolltable-sheet.js", import.meta.url).href
   );
   const parent = globalThis.foundry.applications.sheets.RollTableSheet.prototype;
   parent._preparePartContext = (_id, context) => context;
@@ -434,7 +438,8 @@ test("the Foundry 14 footer dispatches Roll+ from the actual button and renders 
 });
 
 test("relink repairs unique world and pack matches and preserves text, ambiguous, locked and valid results", async (t) => {
-  const { relinkResult, relinkTables, resultLinkStatus } = await import("../src/rolltables/tables/result-links.js");
+  const { relinkResult, relinkTables, resultLinkStatus } =
+    await import("../src/scripts/rolltables/tables/result-links.js");
   const { game, CONST, foundry } = globalThis;
   const docs = new Map();
   for (const [uuid, name] of [
@@ -615,8 +620,8 @@ test("relink repairs unique world and pack matches and preserves text, ambiguous
 });
 
 test("the v14 directory Roll+ action rechecks the world setting and Observer permission at click time", async (t) => {
-  const { BetterTables } = await import(new URL("../src/rolltables/better-tables.js", import.meta.url).href);
-  const { default: api } = await import(new URL("../src/rolltables/api.js", import.meta.url).href);
+  const { BetterTables } = await import(new URL("../src/scripts/rolltables/better-tables.js", import.meta.url).href);
+  const { default: api } = await import(new URL("../src/scripts/rolltables/api.js", import.meta.url).href);
   const game = globalThis.game;
   let enabled = false;
   let permitted = true;
@@ -653,7 +658,9 @@ test("the v14 directory Roll+ action rechecks the world setting and Observer per
 });
 
 test("simultaneous observer draws consume the last shared row once and retry cleanly after a failed save", async (t) => {
-  const { registerObserverDraw } = await import(new URL("../src/rolltables/observer-draw.js", import.meta.url).href);
+  const { registerObserverDraw } = await import(
+    new URL("../src/scripts/rolltables/observer-draw.js", import.meta.url).href
+  );
   const { moduleSocket } = await import(new URL("../src/scripts/socket/module-socket.js", import.meta.url).href);
   let receive, authorize;
   t.mock.method(moduleSocket, "register", (_action, fn, options) => {
@@ -722,7 +729,7 @@ test("simultaneous observer draws consume the last shared row once and retry cle
 });
 
 test("a solo Observer previews remaining rows once per draw without consuming any shared result", async (t) => {
-  const { drawObserverRow } = await import(new URL("../src/rolltables/observer-draw.js", import.meta.url).href);
+  const { drawObserverRow } = await import(new URL("../src/scripts/rolltables/observer-draw.js", import.meta.url).href);
   const game = globalThis.game;
   const old = { users: game.users, user: game.user };
   const oldUI = globalThis.ui;
@@ -758,7 +765,9 @@ test("a solo Observer previews remaining rows once per draw without consuming an
 });
 
 test("a missed percentage draw reports the roll and respects hidden tables and roll mode", async (t) => {
-  const { publishRollCard } = await import(new URL("../src/rolltables/tables/chat-card.js", import.meta.url).href);
+  const { publishRollCard } = await import(
+    new URL("../src/scripts/rolltables/tables/chat-card.js", import.meta.url).href
+  );
   const game = globalThis.game;
   const old = { users: game.users, user: game.user, userId: game.userId };
   const oldChat = globalThis.ChatMessage;
@@ -803,7 +812,9 @@ test("a missed percentage draw reports the roll and respects hidden tables and r
 });
 
 test("hidden offline cards are blind to their player author and addressed to the world’s GM accounts", async (t) => {
-  const { publishRollCard } = await import(new URL("../src/rolltables/tables/chat-card.js", import.meta.url).href);
+  const { publishRollCard } = await import(
+    new URL("../src/scripts/rolltables/tables/chat-card.js", import.meta.url).href
+  );
   const game = globalThis.game;
   const old = { users: game.users, user: game.user };
   const oldChat = globalThis.ChatMessage;
@@ -895,7 +906,7 @@ test("Story uses the selected page of the original draw and shares token totals 
 
 test("Story chat attaches the original table dice to visible stories and withholds hidden dice", async (t) => {
   const { StoryChatCard } = await import(
-    new URL("../src/rolltables/tables/story/story-chat-card.js", import.meta.url).href
+    new URL("../src/scripts/rolltables/tables/story/story-chat-card.js", import.meta.url).href
   );
   t.mock.method(StoryBuilder.prototype, "drawStory", async () => {});
   t.mock.method(StoryBuilder.prototype, "getGeneratedStory", () => "<p>Public story</p>");
@@ -922,13 +933,13 @@ test("Story chat attaches the original table dice to visible stories and withhol
 
 test("Better, Loot and Harvest chat attach visible rolls and omit hidden rolls from public messages", async () => {
   const { BetterChatCard } = await import(
-    new URL("../src/rolltables/tables/better/brt-chat-card.js", import.meta.url).href
+    new URL("../src/scripts/rolltables/tables/better/brt-chat-card.js", import.meta.url).href
   );
   const { LootChatCard } = await import(
-    new URL("../src/rolltables/tables/loot/loot-chat-card.js", import.meta.url).href
+    new URL("../src/scripts/rolltables/tables/loot/loot-chat-card.js", import.meta.url).href
   );
   const { HarvestChatCard } = await import(
-    new URL("../src/rolltables/tables/harvest/harvest-chat-card.js", import.meta.url).href
+    new URL("../src/scripts/rolltables/tables/harvest/harvest-chat-card.js", import.meta.url).href
   );
   for (const Card of [BetterChatCard, LootChatCard, HarvestChatCard]) {
     const card = Object.assign(Object.create(Card.prototype), {
@@ -953,9 +964,9 @@ test("Better, Loot and Harvest chat attach visible rolls and omit hidden rolls f
 
 test("Harvest Roll+ keeps the table DC separate from the entered check, including zero and cancellation", async (t) => {
   const { BRTHarvestHelpers } = await import(
-    new URL("../src/rolltables/tables/harvest/harvest-helpers.js", import.meta.url).href
+    new URL("../src/scripts/rolltables/tables/harvest/harvest-helpers.js", import.meta.url).href
   );
-  const { BRTUtils } = await import(new URL("../src/rolltables/core/utils.js", import.meta.url).href);
+  const { BRTUtils } = await import(new URL("../src/scripts/rolltables/core/utils.js", import.meta.url).href);
   const data = {
     ...table,
     results: [{ range: [1, 1] }],
@@ -990,7 +1001,7 @@ test("percentage draws honor decimal bounds and drawn rows", () => {
 
 test("compendium rows create distinct clickable and draggable chat targets without changing either source item", async () => {
   const { BetterChatCard } = await import(
-    new URL("../src/rolltables/tables/better/brt-chat-card.js", import.meta.url).href
+    new URL("../src/scripts/rolltables/tables/better/brt-chat-card.js", import.meta.url).href
   );
   const entries = ["a", "b"].map((id) =>
     Object.freeze({
@@ -1049,10 +1060,10 @@ test("rolled document copies retain the TableResult API and identity without cha
 
 test("an edited +1 result yields the +2 compendium document in Roll+, chat and actor item data", async (t) => {
   const { BetterChatCard } = await import(
-    new URL("../src/rolltables/tables/better/brt-chat-card.js", import.meta.url).href
+    new URL("../src/scripts/rolltables/tables/better/brt-chat-card.js", import.meta.url).href
   );
   const { RollTableToActorHelpers } = await import(
-    new URL("../src/rolltables/apps/rolltable-to-actor/rolltable-to-actor-helpers.js", import.meta.url).href
+    new URL("../src/scripts/rolltables/apps/rolltable-to-actor/rolltable-to-actor-helpers.js", import.meta.url).href
   );
   const pack = "world.enchanted-weapons";
   class Weapon {
@@ -1149,16 +1160,16 @@ test("an edited +1 result yields the +2 compendium document in Roll+, chat and a
 
 test("BRT sheet submissions persist the linked weapon and preserve explicit display names", async (t) => {
   const { BetterRollTableBetterConfig } = await import(
-    new URL("../src/rolltables/tables/better/brt-rolltable-config.js", import.meta.url).href
+    new URL("../src/scripts/rolltables/tables/better/brt-rolltable-config.js", import.meta.url).href
   );
   const { BetterRollTableLootConfig } = await import(
-    new URL("../src/rolltables/tables/loot/loot-rolltable-config.js", import.meta.url).href
+    new URL("../src/scripts/rolltables/tables/loot/loot-rolltable-config.js", import.meta.url).href
   );
   const { BetterRollTableHarvestConfig } = await import(
-    new URL("../src/rolltables/tables/harvest/harvest-rolltable-config.js", import.meta.url).href
+    new URL("../src/scripts/rolltables/tables/harvest/harvest-rolltable-config.js", import.meta.url).href
   );
   const { BetterRollTableStoryConfig } = await import(
-    new URL("../src/rolltables/tables/story/story-rolltable-config.js", import.meta.url).href
+    new URL("../src/scripts/rolltables/tables/story/story-rolltable-config.js", import.meta.url).href
   );
   const parent = globalThis.foundry.applications.sheets.RollTableSheet.prototype;
   parent._updateObject = (_event, data) => data;
@@ -1260,8 +1271,8 @@ test("BRT sheet submissions persist the linked weapon and preserve explicit disp
 
 test("crafting integrations require independent world settings and active modules", async (t) => {
   const { game } = globalThis;
-  const { craftingIntegrationEnabled } = await import("../src/rolltables/crafting/tables.js");
-  const { registerSettings } = await import("../src/rolltables/settings.js");
+  const { craftingIntegrationEnabled } = await import("../src/scripts/rolltables/crafting/tables.js");
+  const { registerSettings } = await import("../src/scripts/rolltables/settings.js");
   const modules = new Map();
   const settings = new Map();
   const values = new Map();
@@ -1304,9 +1315,9 @@ test("crafting integrations require independent world settings and active module
 });
 
 test("the Roll+ world setting is opt-in without tile integrations and external draws preserve caller contracts", async (t) => {
-  const { registerSettings } = await import(new URL("../src/rolltables/settings.js", import.meta.url).href);
+  const { registerSettings } = await import(new URL("../src/scripts/rolltables/settings.js", import.meta.url).href);
   const { registerDefaultRollPlus, NATIVE_TABLE_DRAW } = await import(
-    new URL("../src/rolltables/default-roll-plus.js", import.meta.url).href
+    new URL("../src/scripts/rolltables/default-roll-plus.js", import.meta.url).href
   );
   const settings = new Map();
   const { game } = globalThis;
@@ -1401,11 +1412,11 @@ test("external draws stop at exhaustion and leave resetting to the caller", asyn
 test("the v14 adapter sends a player's private draw to the GM using native queries and document references", async (t) => {
   const { game, CONFIG } = globalThis;
   const { registerGameplayQueries, requestChatCardAsGM } = await import(
-    new URL("../src/rolltables/socket.js", import.meta.url).href
+    new URL("../src/scripts/rolltables/socket.js", import.meta.url).href
   );
   const { moduleSocket } = await import(new URL("../src/scripts/socket/module-socket.js", import.meta.url).href);
   const { BetterChatCard } = await import(
-    new URL("../src/rolltables/tables/better/brt-chat-card.js", import.meta.url).href
+    new URL("../src/scripts/rolltables/tables/better/brt-chat-card.js", import.meta.url).href
   );
   const saved = { user: game.user, users: game.users, queries: CONFIG.queries, fromUuid: globalThis.fromUuid };
   const sender = { id: "player", active: true, isGM: false, can: (key) => key === "QUERY_USER" };
@@ -1470,10 +1481,10 @@ test("the v14 adapter sends a player's private draw to the GM using native queri
   moduleSocket.activate();
   const messages = [];
   const { LootChatCard } = await import(
-    new URL("../src/rolltables/tables/loot/loot-chat-card.js", import.meta.url).href
+    new URL("../src/scripts/rolltables/tables/loot/loot-chat-card.js", import.meta.url).href
   );
   const { HarvestChatCard } = await import(
-    new URL("../src/rolltables/tables/harvest/harvest-chat-card.js", import.meta.url).href
+    new URL("../src/scripts/rolltables/tables/harvest/harvest-chat-card.js", import.meta.url).href
   );
   for (const [type, Card] of [
     ["better", BetterChatCard],
@@ -1521,7 +1532,7 @@ test("the v14 adapter sends a player's private draw to the GM using native queri
 
 test("crafting rewards select the available matching Item rows and respect zero and formula quantities", async (t) => {
   const { craftingRewards, craftingStep } = await import(
-    new URL("../src/rolltables/crafting/tables.js", import.meta.url).href
+    new URL("../src/scripts/rolltables/crafting/tables.js", import.meta.url).href
   );
   for (const [value, expected] of [
     [undefined, 0],
@@ -1732,7 +1743,7 @@ test("mixed positive and negated conditions merge with AND and report contradict
 
 test("item filters saved on a table flag are normalized and drive the result filtering", async () => {
   const { itemFiltersFromTable, itemFiltersHint } = await import(
-    new URL("../src/rolltables/tables/item-filters-control.js", import.meta.url).href
+    new URL("../src/scripts/rolltables/tables/item-filters-control.js", import.meta.url).href
   );
   const stored = [
     { path: " system.rarity ", operator: "in", value: " common, rare " },
@@ -1851,7 +1862,7 @@ test("item filters select the drawn results before the conversion and draw again
 test("the property picker lists the result flags and the item paths without rolling the table", async (t) => {
   const game = globalThis.game;
   const { itemFilterProperties } = await import(
-    new URL("../src/rolltables/tables/item-filters-control.js", import.meta.url).href
+    new URL("../src/scripts/rolltables/tables/item-filters-control.js", import.meta.url).href
   );
   const results = [
     {

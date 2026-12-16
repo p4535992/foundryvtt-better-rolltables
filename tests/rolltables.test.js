@@ -64,7 +64,9 @@ test("Foundry 14 registers the sheets, macro aliases and native gameplay queries
     for (const name of Object.keys(globals)) delete globalThis[name];
   });
 
-  const { registerRolltablesHooks } = await import(new URL("../src/rolltables/lifecycle.js", import.meta.url).href);
+  const { registerRolltablesHooks } = await import(
+    new URL("../src/scripts/rolltables/lifecycle.js", import.meta.url).href
+  );
   registerRolltablesHooks();
   await hooks.get("init")();
   assert.equal(hooks.has("socketlib.ready"), false);

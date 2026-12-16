@@ -67,7 +67,7 @@ Object.defineProperty(globalThis, "Hooks", {
 Object.defineProperty(globalThis, "CONFIG", { value: { queries: {} }, configurable: true });
 Object.defineProperty(globalThis, "foundry", { value: { utils: {} }, configurable: true });
 
-const { default: ItemPilesHelpers } = await import("../src/rolltables/lib/item-piles-helpers.js");
+const { default: ItemPilesHelpers } = await import("../src/scripts/rolltables/lib/item-piles-helpers.js");
 
 function createGame() {
   const values = new Map([

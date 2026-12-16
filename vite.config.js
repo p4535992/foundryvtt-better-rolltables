@@ -8,7 +8,7 @@
 import path from "node:path";
 import { defineConfig } from "vite";
 import { PROJECT_ROOT, getModuleDirectory, readFoundryConfig, readManifest } from "./build/config.js";
-import { createResourcesPlugin } from "./build/build.js";
+import { createResourcesPlugin, NAME_SEARCH_DIRECTORY } from "./build/build.js";
 
 /**
  * Create the Vite configuration for build, watch or local development.
@@ -29,6 +29,7 @@ export function createModuleConfig({
   if (!/^https?:\/\//.test(foundryUrl)) throw new Error("foundryUrl must be an http or https URL.");
   const outDir = getModuleDirectory(outRoot, projectRoot);
   const compact = mode !== "development";
+  const searchEntry = path.resolve(projectRoot, "src", NAME_SEARCH_DIRECTORY, "name-search.js");
 
   return {
     root: projectRoot,
@@ -46,12 +47,14 @@ export function createModuleConfig({
       lib: {
         entry: path.join(projectRoot, "src", "module.js"),
         formats: ["es"],
-        fileName: () => "module.js",
         cssFileName: "module",
       },
       rolldownOptions: {
+        // The resource plugin ships the portable folder verbatim. BRT uses that same copy.
+        external: (id) => path.isAbsolute(id) && path.normalize(id) === searchEntry,
+        makeAbsoluteExternalsRelative: true,
         output: {
-          entryFileNames: "module.js",
+          entryFileNames: "[name].js",
           chunkFileNames: "scripts/chunks/[name]-[hash].js",
           assetFileNames(asset) {
             const names = asset.names ?? [asset.name ?? ""];

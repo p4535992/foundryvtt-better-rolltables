@@ -1,4 +1,4 @@
-import { MODULE_ID } from "../../../scripts/constants.js";
+import { MODULE_ID } from "../../../constants.js";
 import { publishRollCard } from "../chat-card.js";
 import { CONSTANTS } from "../../constants/constants.js";
 import Logger from "../../lib/logger.js";
@@ -6,16 +6,14 @@ import ItemPilesHelpers from "../../lib/item-piles-helpers.js";
 import { getRollMode } from "../../lib/lib.js";
 
 /**
- * create a chat card based on the content of the object LootData
+ * create a chat card based on the content of the object HarvestData
  */
-export class LootChatCard {
+export class HarvestChatCard {
     /**
      * @param {object} betterResults
-     * @param {object} currencyData
      */
-    constructor(betterResults, currencyData, rollMode, roll) {
+    constructor(betterResults, rollMode, roll) {
         this.betterResults = betterResults;
-        this.currencyData = currencyData;
         this.rollMode = getRollMode(rollMode);
         this.roll = roll;
         this.itemsData = [];
@@ -344,16 +342,16 @@ export class LootChatCard {
 
     /** Render the chat card template with the prepared results. */
     async renderMessage(data) {
-        return renderTemplate(`modules/${CONSTANTS.MODULE_ID}/templates/card/loot-chat-card.hbs`, data);
+        return renderTemplate(`modules/${CONSTANTS.MODULE_ID}/templates/card/harvest-chat-card.hbs`, data);
     }
 
     /** Find or create the world folder used for generated items. */
     async getBRTFolder() {
         if (!this.historyFolder) {
-            let historyFolder = game.folders.getName("Better RollTable | Loot Items");
+            let historyFolder = game.folders.getName("Better RollTable | Harvest Items");
             if (!historyFolder) {
                 historyFolder = await Folder.create({
-                    name: "Better RollTable | Loot Items",
+                    name: "Better RollTable | Harvest Items",
                     parent: null,
                     type: "Item",
                 });
@@ -397,8 +395,7 @@ export class LootChatCard {
             htmlDescription: htmlDescription,
             // gmTitleLabel: Logger.i18n(`${CONSTANTS.MODULE_ID}.label.tableTextGmTitleLabel`),
             itemsData: this.itemsData,
-            currency: this.currencyData,
-            compendium: table.pack,
+            compendium: table,
             id: table.id,
             users: game.users
                 .filter((user) => !user.isGM && user.character)
@@ -420,7 +417,7 @@ export class LootChatCard {
             flags: {
                 core: { RollTable: table.id },
                 [MODULE_ID]: {
-                    [`${CONSTANTS.FLAGS.LOOT}`]: chatCardData,
+                    [`${CONSTANTS.FLAGS.HARVEST}`]: chatCardData,
                 },
             },
         };
@@ -461,8 +458,7 @@ export class LootChatCard {
             htmlDescription: htmlDescription,
             gmTitleLabel: Logger.i18n(`${CONSTANTS.MODULE_ID}.label.tableTextGmTitleLabel`),
             itemsData: this.itemsDataGM,
-            currency: this.currencyData,
-            compendium: table.pack,
+            compendium: table,
             id: table.id,
             users: game.users
                 .filter((user) => user.isGM && user.character)
@@ -484,7 +480,7 @@ export class LootChatCard {
             flags: {
                 core: { RollTable: table.id },
                 [MODULE_ID]: {
-                    [`${CONSTANTS.FLAGS.LOOT}`]: chatCardData,
+                    [`${CONSTANTS.FLAGS.HARVEST}`]: chatCardData,
                 },
             },
         };
@@ -493,6 +489,6 @@ export class LootChatCard {
 
     /** Publish the drawn results using the table's chat visibility. */
     async createChatCard(table, additionalRolls = []) {
-        return publishRollCard(this, table, CONSTANTS.TABLE_TYPE_LOOT, additionalRolls);
+        return publishRollCard(this, table, CONSTANTS.TABLE_TYPE_HARVEST, additionalRolls);
     }
 }

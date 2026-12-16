@@ -2,7 +2,29 @@
 
 Access the module through `game.modules.get("better-rolltables").api`. A macro can await `api.whenReady` before calling its gameplay methods. Existing macros can also use `game.betterTables` or `game.modules.get("better-rolltables").public.API`.
 
-For GM actions, the module exposes Foundry’s native user queries through `api.socket`. See the [JavaScript API](../../src/rolltables/api.js) and the [build guide](../../build/README.md#javascript-api-declarations-and-reference) for the current signatures and generated TypeScript declarations.
+For GM actions, the module exposes Foundry’s native user queries through `api.socket`. See the [JavaScript API](../../src/scripts/rolltables/api.js) and the [build guide](../../build/README.md#javascript-api-declarations-and-reference) for the current signatures and generated TypeScript declarations.
+
+### Import the name search from another module
+
+Copy the entire `src/scripts/rolltables/libs/name-search/` folder beside the importing script in your own module. It contains the `NameSearch` class, the ES module sources for Fuse.js 6.6.2 and fuzzysort 4.0.2, and their licenses. The same folder is shipped under `scripts/rolltables/libs/` in a BRT installation.
+
+```js
+import NameSearch from "./name-search/name-search.js";
+
+const index = new NameSearch([
+  { title: "Moonstone", tags: ["gem"] },
+  { title: "Healing Potion", tags: ["consumable"] },
+], {
+  getName: entry => entry.title,
+  getTags: entry => entry.tags,
+});
+
+index.search("Moonstone");                     // Exact name
+index.search("Moonsxone", { suggestions: true }); // Typo
+index.search("gem", { suggestions: true });       // Tag
+```
+
+The class returns the original entries and also accepts strings or objects with a `name` field directly. Tags are optional and only contribute suggestions. Rebuild the index when the source data changes.
 
 ### Roll a table (OLD METHOD)
 

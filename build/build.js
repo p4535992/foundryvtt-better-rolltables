@@ -13,8 +13,10 @@ import { PROJECT_ROOT, getModuleDirectory, isMain, readManifest, reportError } f
 import { renderLanguageSource, validateProjectIdentity } from "./identity.js";
 import { cleanModuleDirectory, prepareModuleDirectory } from "./clean.js";
 
+/** Portable ES module and its two adjacent search engines. */
+export const NAME_SEARCH_DIRECTORY = "scripts/rolltables/libs/name-search";
 /** Asset directories synchronized alongside the runtime bundle. */
-export const STATIC_DIRECTORIES = ["lang", "templates", "assets"];
+export const STATIC_DIRECTORIES = ["lang", "templates", "assets", NAME_SEARCH_DIRECTORY];
 const BUILD_MODES = new Set(["development", "stage", "production"]);
 
 /**
@@ -87,9 +89,10 @@ export async function readStaticResource(file, { sourceRoot = path.join(PROJECT_
  * @returns {boolean}
  */
 export function isStaticResource(file, sourceRoot = path.join(PROJECT_ROOT, "src")) {
-  const relative = path.relative(sourceRoot, file);
-  if (!relative || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) return false;
-  return relative === "module.json" || STATIC_DIRECTORIES.includes(relative.split(path.sep)[0]);
+  const relative = path.relative(sourceRoot, file).split(path.sep).join("/");
+  return (
+    relative === "module.json" || STATIC_DIRECTORIES.some((dir) => relative === dir || relative.startsWith(dir + "/"))
+  );
 }
 
 /**
@@ -156,6 +159,7 @@ export function watchStaticResources({
 }
 
 const CONTENT_TYPES = {
+  ".js": "text/javascript; charset=utf-8",
   ".json": "application/json",
   ".hbs": "text/plain; charset=utf-8",
   ".html": "text/html; charset=utf-8",

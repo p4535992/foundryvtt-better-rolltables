@@ -1,4 +1,4 @@
-import { moduleSocket } from "../scripts/socket/module-socket.js";
+import { moduleSocket } from "../socket/module-socket.js";
 import { CONSTANTS } from "./constants/constants.js";
 import { BetterRollTable } from "./core/brt-table.js";
 

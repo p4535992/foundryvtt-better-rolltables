@@ -1,9 +1,14 @@
 import { CONSTANTS } from "../constants/constants.js";
-import { normalizeResultName, ResultNameSearch } from "../libs/result-name-search.js";
+import NameSearch from "../libs/name-search/name-search.js";
 
 const { MODULE_ID, FLAGS } = CONSTANTS;
 const flagPath = (flag) => `flags.${MODULE_ID}.${flag}`;
 const busy = new WeakSet();
+
+// Older table names carry a BRT display prefix. Other consumers of the search class keep their own naming rules.
+function normalizeTableName(name) {
+    return NameSearch.normalize(name?.replace(/^\s*brt-(?:better|loot)\s*\|\s*/iu, ""));
+}
 
 /** Read the stored target without invoking Foundry's deprecated field getters. */
 function reference(result) {
@@ -91,7 +96,7 @@ async function indexType(type) {
             if (doc.name) entries.push(candidate(doc, pack.getUuid(doc._id)));
         }
     }
-    return new ResultNameSearch(entries);
+    return new NameSearch(entries, { normalize: normalizeTableName });
 }
 
 async function documentCandidates(ref, indexes, suggestions) {
@@ -103,7 +108,7 @@ async function documentCandidates(ref, indexes, suggestions) {
     const backup = stored && stored.visible !== false && (!type || stored.documentName === type)
         ? stored : (ref.page ? (await fromUuid(ref.page))?.parent : null);
     const validBackup = backup && backup.visible !== false && (!type || backup.documentName === type);
-    if (validBackup && (!ref.name || normalizeResultName(ref.name) === normalizeResultName(backup.name))) {
+    if (validBackup && (!ref.name || normalizeTableName(ref.name) === normalizeTableName(backup.name))) {
         return [candidate(backup)];
     }
     // An embedded document belongs to a particular parent. Never substitute a top-level namesake.
@@ -128,7 +133,7 @@ async function resultCandidates(ref, indexes, table, manual = false) {
         const journal = await fromUuid(option.uuid);
         if (journal?.documentName !== "JournalEntry" || journal.visible === false) continue;
         const entries = oldPage?.parent?.uuid === journal.uuid && oldPage.visible !== false ? [candidate(oldPage)]
-            : new ResultNameSearch(Array.from(journal.pages.values()).filter(page => page.visible !== false))
+            : new NameSearch(Array.from(journal.pages.values()).filter(page => page.visible !== false), { normalize: normalizeTableName })
                 .search(ref.pageName, { suggestions: manual });
         for (const page of entries) pages.push({ ...candidate(page), parentUuid: journal.uuid, parentName: journal.name });
     }

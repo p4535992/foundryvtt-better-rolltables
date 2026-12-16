@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
+import { pathToFileURL } from "node:url";
 import { runBuild } from "../build/build.js";
 import { PROJECT_ROOT } from "../build/config.js";
 import { renderLanguageSource, validateProjectIdentity } from "../build/identity.js";
@@ -155,6 +156,19 @@ test("the actual runtime builds for a new identity after changing only the three
 
   await runBuild({ projectRoot });
   const output = path.join(projectRoot, "dist", newId);
+  const searchPath = "scripts/rolltables/libs/name-search";
+  const portable = await readTree(path.join(output, searchPath));
+  assert.deepEqual(portable, await readTree(path.join(sourceRoot, searchPath)));
+  const { default: NameSearch } = await import(pathToFileURL(path.join(output, searchPath, "name-search.js")).href);
+  const moonstone = { title: "Moonstone", tags: [] };
+  const brooch = { title: "Silver brooch", tags: ["Moonstone"] };
+  const search = new NameSearch([brooch, moonstone], {
+    getName: (record) => record.title,
+    getTags: (record) => record.tags,
+  });
+  assert.deepEqual(search.search("Moonstone"), [moonstone]);
+  assert.deepEqual(search.search("Moonsxone", { suggestions: true }), [moonstone, brooch]);
+  assert.deepEqual(new NameSearch(["BRT-Loot | Moonstone"]).search("Moonstone"), []);
   assert.ok((await fs.stat(path.join(output, "templates/module-settings.hbs"))).isFile());
   assert.equal(
     JSON.parse(await fs.readFile(path.join(output, "module.json"), "utf8")).version,

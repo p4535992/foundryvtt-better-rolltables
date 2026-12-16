@@ -1,4 +1,4 @@
-import { MODULE_ID } from "../../../scripts/constants.js";
+import { MODULE_ID } from "../../../constants.js";
 import { CONSTANTS } from "../../constants/constants.js";
 import { publishRollCard } from "../chat-card.js";
 import Logger from "../../lib/logger.js";

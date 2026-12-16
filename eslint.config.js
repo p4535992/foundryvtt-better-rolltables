@@ -26,6 +26,7 @@ export default [
       "coverage/**",
       ".test-tmp/**",
       "src/scripts/lib/libwrapper-shim.js",
+      "src/scripts/rolltables/libs/name-search/{fuse,fuzzysort}.js",
     ],
   },
   js.configs.recommended,
@@ -55,7 +56,7 @@ export default [
     languageOptions: { globals: { ...globals.browser, ...foundryGlobals } },
   },
   {
-    files: ["src/rolltables/**/*.js"],
+    files: ["src/scripts/rolltables/**/*.js"],
     languageOptions: {
       globals: {
         ...globals.jquery,

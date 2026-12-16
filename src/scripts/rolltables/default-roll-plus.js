@@ -1,4 +1,4 @@
-import { registerWrapper } from "../scripts/wrappers.js";
+import { registerWrapper } from "../wrappers.js";
 
 // A BRT operation that already handles the results can still request the underlying Foundry draw.
 export const NATIVE_TABLE_DRAW = Symbol("nativeTableDraw");

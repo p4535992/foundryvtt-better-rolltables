@@ -1,6 +1,7 @@
 {
   "entryPoints": ["src", "build", "vite.config.js", "eslint.config.js"],
   "entryPointStrategy": "expand",
+  "exclude": ["**/libs/name-search/fuse.js", "**/libs/name-search/fuzzysort.js"],
   "tsconfig": "jsconfig.typedoc.json",
   "out": ".generated/reference",
   "name": "Better Roll Tables developer reference",
