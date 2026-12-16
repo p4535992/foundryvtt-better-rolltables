@@ -168,6 +168,10 @@ test("the actual runtime builds for a new identity after changing only the three
   });
   assert.deepEqual(search.search("Moonstone"), [moonstone]);
   assert.deepEqual(search.search("Moonsxone", { suggestions: true }), [moonstone, brooch]);
+  const placeable = { name: "Portal", document: { flags: { tagger: { tags: [" A ", null] } } } };
+  const taggerSearch = new NameSearch([placeable, "A"], { getTags: NameSearch.getTaggerTags });
+  assert.deepEqual(taggerSearch.search("A"), ["A"]);
+  assert.deepEqual(taggerSearch.search("A", { suggestions: true }), ["A", placeable]);
   assert.deepEqual(new NameSearch(["BRT-Loot | Moonstone"]).search("Moonstone"), []);
   assert.ok((await fs.stat(path.join(output, "templates/module-settings.hbs"))).isFile());
   assert.equal(

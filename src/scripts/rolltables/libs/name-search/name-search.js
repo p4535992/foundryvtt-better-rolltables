@@ -73,6 +73,25 @@ export class NameSearch {
     }
 
     /**
+     * Optional getTags callback for Foundry documents, compendium index entries and placeables.
+     * Reads Tagger's stored data, including an Actor's prototype token.
+     * @param {object} record
+     * @returns {string[]}
+     */
+    static getTaggerTags(record) {
+        const doc = record?.document ?? record;
+        const tags = new Set();
+        for (const value of [doc?.flags?.tagger?.tags, doc?.prototypeToken?.flags?.tagger?.tags]) {
+            const list = typeof value === "string" ? value.split(",") : value;
+            if (!Array.isArray(list)) continue;
+            for (const tag of list) {
+                if (typeof tag === "string" && tag.trim()) tags.add(tag.trim());
+            }
+        }
+        return [...tags];
+    }
+
+    /**
      * Return exact normalized names by default. Suggestions also search words, approximate names and optional tags.
      * @param {string} name
      * @param {{suggestions?: boolean}} [options]
@@ -81,7 +100,11 @@ export class NameSearch {
     search(name, { suggestions = false } = {}) {
         const key = this.#normalize(name);
         if (!key) return [];
-        if (!suggestions || key.length < 2) return [...(this.#exact.get(key) ?? [])];
+        if (!suggestions) return [...(this.#exact.get(key) ?? [])];
+        if (key.length < 2) {
+            const tagged = this.#entries.filter(entry => entry.key !== key && entry.tags.includes(key));
+            return [...(this.#exact.get(key) ?? []), ...tagged.map(entry => entry.record)];
+        }
 
         const query = { key, ...terms(key) };
         // Token Variant Art also uses location-independent Fuse matches for names and tags.

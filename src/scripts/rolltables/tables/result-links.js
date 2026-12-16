@@ -81,22 +81,29 @@ function candidate(doc, uuid = doc.uuid) {
 }
 
 /** Build the requested type's search index once per command, even for a folder. */
-async function indexType(type) {
+async function indexType(type, suggestions) {
     const entries = [];
+    function add(doc, uuid) {
+        const entry = candidate(doc, uuid);
+        if (suggestions) entry.tags = NameSearch.getTaggerTags(doc);
+        entries.push(entry);
+    }
     const types = type ? [type] : CONST.COMPENDIUM_DOCUMENT_TYPES;
     for (const documentType of types) {
         for (const doc of game.collections.get(documentType)?.values() ?? []) {
-            if (doc.visible && doc.name) entries.push(candidate(doc));
+            if (doc.visible && doc.name) add(doc);
         }
     }
     for (const pack of game.packs.values()) {
         if (!types.includes(pack.documentName) || !pack.visible) continue;
-        const index = await pack.getIndex();
+        const fields = pack.documentName === "Actor"
+            ? ["flags.tagger.tags", "prototypeToken.flags.tagger.tags"] : ["flags.tagger.tags"];
+        const index = suggestions ? await pack.getIndex({ fields }) : await pack.getIndex();
         for (const doc of index.values()) {
-            if (doc.name) entries.push(candidate(doc, pack.getUuid(doc._id)));
+            if (doc.name) add(doc, pack.getUuid(doc._id));
         }
     }
-    return new NameSearch(entries, { normalize: normalizeTableName });
+    return new NameSearch(entries, { normalize: normalizeTableName, getTags: suggestions ? entry => entry.tags : undefined });
 }
 
 async function documentCandidates(ref, indexes, suggestions) {
@@ -114,7 +121,7 @@ async function documentCandidates(ref, indexes, suggestions) {
     // An embedded document belongs to a particular parent. Never substitute a top-level namesake.
     if (parsed?.embedded?.length || !parsed?.id || (type && !CONST.COMPENDIUM_DOCUMENT_TYPES.includes(type))) return [];
     if (!ref.name) return [];
-    if (!indexes.has(type)) indexes.set(type, indexType(type));
+    if (!indexes.has(type)) indexes.set(type, indexType(type, suggestions));
     const options = (await indexes.get(type)).search(ref.name, { suggestions });
     if (suggestions && validBackup && !options.some(entry => entry.uuid === backup.uuid)) {
         return [...options, candidate(backup)];
@@ -133,7 +140,9 @@ async function resultCandidates(ref, indexes, table, manual = false) {
         const journal = await fromUuid(option.uuid);
         if (journal?.documentName !== "JournalEntry" || journal.visible === false) continue;
         const entries = oldPage?.parent?.uuid === journal.uuid && oldPage.visible !== false ? [candidate(oldPage)]
-            : new NameSearch(Array.from(journal.pages.values()).filter(page => page.visible !== false), { normalize: normalizeTableName })
+            : new NameSearch(Array.from(journal.pages.values()).filter(page => page.visible !== false), {
+                normalize: normalizeTableName, getTags: manual ? NameSearch.getTaggerTags : undefined,
+            })
                 .search(ref.pageName, { suggestions: manual });
         for (const page of entries) pages.push({ ...candidate(page), parentUuid: journal.uuid, parentName: journal.name });
     }

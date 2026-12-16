@@ -5,6 +5,7 @@
 
 import fs from "node:fs/promises";
 import path from "node:path";
+import ts from "typescript";
 import { PROJECT_ROOT, isMain, reportError } from "./config.js";
 import { renderLanguageSource, validateProjectIdentity } from "./identity.js";
 
@@ -72,6 +73,37 @@ function validateTranslations(value, file, prefix = "") {
 }
 
 /**
+ * Check literal imports, re-exports and dynamic imports against the browser's module paths.
+ * @param {string[]} files
+ * @param {string} sourceRoot
+ * @param {string} moduleId
+ */
+async function validateSourceImports(files, sourceRoot, moduleId) {
+  const moduleRoot = new URL(`https://foundry.invalid/modules/${moduleId}/`);
+  const paths = new Set(files.map((file) => path.relative(sourceRoot, file).split(path.sep).join("/")));
+  for (const relative of paths) {
+    if (!/\.[cm]?js$/u.test(relative)) continue;
+    const source = await fs.readFile(path.join(sourceRoot, relative), "utf8");
+    const importer = new URL(relative, moduleRoot);
+    for (const { fileName: specifier } of ts.preProcessFile(source, true, true).importedFiles) {
+      const target = new URL(specifier, importer);
+      const local =
+        /^\.\.?\//u.test(specifier) &&
+        target.href.startsWith(moduleRoot.href) &&
+        paths.has(decodeURIComponent(target.pathname.slice(moduleRoot.pathname.length)));
+      const core =
+        target.origin === moduleRoot.origin &&
+        target.pathname.startsWith("/scripts/") &&
+        /^(?:\/scripts\/|\.\.?\/)/u.test(specifier);
+      requireCondition(
+        local || core,
+        `${relative}: import "${specifier}" must resolve inside src or to a Foundry core script.`,
+      );
+    }
+  }
+}
+
+/**
  * Validate manifest, translations and authored identity together.
  * @param {{projectRoot?: string}} [options]
  * @returns {Promise<{moduleId: string, jsonFileCount: number}>}
@@ -80,6 +112,7 @@ export async function checkSource({ projectRoot = PROJECT_ROOT } = {}) {
   const { manifest, packageJson: pkg } = await validateProjectIdentity({ projectRoot });
   const sourceRoot = path.join(projectRoot, "src");
   const sourceFiles = await collectFiles(sourceRoot);
+  await validateSourceImports(sourceFiles, sourceRoot, manifest.id);
   const rootFiles = [
     "package.json",
     "jsconfig.json",

@@ -617,6 +617,73 @@ test("relink repairs unique world and pack matches and preserves text, ambiguous
   assert.equal(typo.name, "Moonstone");
   assert.equal(typo.flags[MODULE_ID][FLAGS.GENERIC_RESULT_ORIGINAL_NAME], "Moonstone");
   assert.equal(typo.flags[MODULE_ID][FLAGS.GENERIC_RESULT_CUSTOM_NAME], "Dagger +2");
+
+  const requests = [];
+  docs.get("Item.one").flags = { tagger: { tags: ["Moonstone", "Skeleton key"] } };
+  docs.get("Actor.new").prototypeToken = { flags: { tagger: { tags: "Guardian, Forest warden" } } };
+  page.flags = { tagger: { tags: ["Sanctuary"] } };
+  const packActor = {
+    uuid: "Compendium.pack.bestiary.Actor.wolf",
+    name: "Dire Wolf",
+    documentName: "Actor",
+    visible: true,
+  };
+  docs.set(packActor.uuid, packActor);
+  for (const [doc, tagFields] of [
+    [docs.get(packUuid), { flags: { tagger: { tags: ["Lunar shard"] } } }],
+    [packActor, { prototypeToken: { flags: { tagger: { tags: ["Winterfang"] } } } }],
+  ]) {
+    game.packs.set(doc.uuid.split(".").slice(1, 3).join("."), {
+      documentName: doc.documentName,
+      visible: true,
+      getUuid: () => doc.uuid,
+      getIndex: async ({ fields = [] } = {}) => {
+        requests.push(fields);
+        const tagPath = doc.documentName === "Actor" ? "prototypeToken.flags.tagger.tags" : "flags.tagger.tags";
+        return [{ name: doc.name, ...(fields.includes(tagPath) ? tagFields : {}) }];
+      },
+    });
+  }
+  for (const [name, type] of [
+    ["Skeleton key", "Item"],
+    ["Lunar shard", "Item"],
+    ["Forest warden", "Actor"],
+    ["Winterfang", "Actor"],
+  ]) {
+    add(name, name, type + ".removed");
+  }
+  add("taggedPage", "Sanctuary", journal.uuid).flags = flags({
+    [FLAGS.GENERIC_RESULT_JOURNAL_PAGE_UUID]: "JournalEntry.j.JournalEntryPage.removed",
+  });
+  assert.equal((await relinkTables([table])).repaired, 0);
+  assert.ok(requests.length && requests.every((fields) => fields.length === 0));
+  for (const [id, uuid] of [
+    ["Skeleton key", "Item.one"],
+    ["Lunar shard", packUuid],
+    ["Forest warden", "Actor.new"],
+    ["Winterfang", packActor.uuid],
+    ["taggedPage", page.uuid],
+  ]) {
+    assert.equal(
+      await relinkResult(table, id, (options) => {
+        assert.ok(
+          options.some((entry) => entry.uuid === uuid),
+          id,
+        );
+        return uuid;
+      }),
+      "Repaired",
+    );
+  }
+  add("rank", "Moonstone", "Item.old");
+  assert.equal(
+    await relinkResult(table, "rank", (options) => {
+      assert.equal(options[0].uuid, packUuid);
+      assert.ok(options.some((entry) => entry.uuid === "Item.one"));
+      return null;
+    }),
+    "Cancelled",
+  );
 });
 
 test("the v14 directory Roll+ action rechecks the world setting and Observer permission at click time", async (t) => {

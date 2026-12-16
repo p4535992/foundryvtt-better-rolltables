@@ -20,6 +20,8 @@ The table and folder commands use the original document name to look for a uniqu
 
 For a result that stays red, click the broken chain in column **L**. The picker compares names in world documents and visible compendiums, using the original document type when available. It handles spelling mistakes, word prefixes and words in a different order. For example, **Potion Healing** lists **Healing Potion** before **Greater Healing Potion**. A search for **Dagger +1** can suggest **Dagger +2**. Select a candidate and choose **Link document** to accept it for that row.
 
+The picker also searches Tagger tags saved on a document, including the prototype token of an Actor. For example, a broken Actor result named **Winterfang** can suggest **Dire Wolf** if its prototype token has the tag **Winterfang**. Name matches appear first. A tag match requires confirmation on that row.
+
 ## Related
 
 - [Roll+ workflow](roll-plus.md)

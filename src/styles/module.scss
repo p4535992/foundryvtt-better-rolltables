@@ -1,3 +1,8 @@
+@use "./brt.scss" with (
+    $module-id: $module-id
+);
+@use "./brt-actor-list.css";
+
 .#{$module-id} {
     .module-settings {
         display: grid;

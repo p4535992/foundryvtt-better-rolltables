@@ -26,6 +26,8 @@ index.search("gem", { suggestions: true });       // Tag
 
 The class returns the original entries and also accepts strings or objects with a `name` field directly. Tags are optional and only contribute suggestions. Rebuild the index when the source data changes.
 
+To search Tagger flags on Foundry documents or compendium index entries, pass `{ getTags: NameSearch.getTaggerTags }` to the constructor. This also reads Actor prototype token tags. For a compendium, request `flags.tagger.tags` from its index and include `prototypeToken.flags.tagger.tags` for Actors.
+
 ### Roll a table (OLD METHOD)
 
 `game.modules.get("better-rolltables").api.rollOld(tableEntity)` ⇒ `Promise<{flavor: *, sound: string, user: *, content: *}>`

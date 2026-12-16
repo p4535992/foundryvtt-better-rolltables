@@ -43,9 +43,13 @@ export function createModuleConfig({
       sourcemap: mode === "development",
       target: "es2024",
       minify: false,
+      cssCodeSplit: true,
       watch: watchMode ? {} : null,
       lib: {
-        entry: path.join(projectRoot, "src", "module.js"),
+        entry: {
+          module: path.join(projectRoot, "src", "module.js"),
+          styles: path.join(projectRoot, "src", "styles", "module.scss"),
+        },
         formats: ["es"],
         cssFileName: "module",
       },

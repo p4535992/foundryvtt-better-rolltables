@@ -67,10 +67,7 @@ async function fixture(t) {
     languages: [{ lang: "en", name: "English", path: "lang/en.json" }],
   };
   await write(path.join(root, "src/module.json"), JSON.stringify(manifest));
-  await write(
-    path.join(root, "src/module.js"),
-    'import "./styles/module.scss";\nexport { MODULE_ID } from "./scripts/constants.js";\n',
-  );
+  await write(path.join(root, "src/module.js"), 'export { MODULE_ID } from "./scripts/constants.js";\n');
   await write(
     path.join(root, "src/scripts/constants.js"),
     'export const MODULE_ID = "old-module";\nexport const MODULE_TITLE = "Old Module";\nexport const MODULE_VERSION = "0.1.0";\nexport const MODULE_PATH = `modules/${MODULE_ID}`;\n',
@@ -152,6 +149,23 @@ test("cleanup refuses a linked output directory", async (t) => {
   await fs.symlink(actual, getModuleDirectory("dist", root), process.platform === "win32" ? "junction" : "dir");
   await assert.rejects(cleanModuleDirectory({ projectRoot: root }), /symbolic link/);
   assert.equal(await exists(actual), true);
+});
+
+test("runtime imports resolve inside src or to scripts served by Foundry", async (t) => {
+  const projectRoot = await fixture(t);
+  const file = path.join(projectRoot, "src/scripts/main.js");
+  await write(file, 'export { MODULE_ID } from "./constants.js";\nimport "/scripts/foundry.mjs";\n');
+  await checkSource({ projectRoot });
+  for (const statement of [
+    'import Fuse from "fuse.js";',
+    'export * from "fuzzysort";',
+    'import("fuzzysort");',
+    'import "./missing.js";',
+    'import "../../package.json";',
+  ]) {
+    await write(file, statement);
+    await assert.rejects(checkSource({ projectRoot }), /must resolve inside src or to a Foundry core script/);
+  }
 });
 
 test("static copying includes the portable search folder and synchronizes additions and deletions", async (t) => {

@@ -253,7 +253,9 @@ export function createResourcesPlugin({
           if (relative === "module.js") {
             response.setHeader("Content-Type", "text/javascript; charset=utf-8");
             response.end(
-              `import ${JSON.stringify(`${moduleBase}@vite/client`)};\nimport ${JSON.stringify(`${moduleBase}src/module.js`)};\n`,
+              ["@vite/client", "src/styles/module.scss", "src/module.js"]
+                .map((entry) => `import ${JSON.stringify(moduleBase + entry)};\n`)
+                .join(""),
             );
             return;
           }
