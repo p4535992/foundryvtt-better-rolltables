@@ -12,6 +12,7 @@ import { BetterChatCard } from "./tables/better/brt-chat-card.js";
 import { BetterRollTable } from "./core/brt-table.js";
 import Logger from "./lib/logger.js";
 import { RetrieveHelpers } from "./lib/retrieve-helpers.js";
+import { tableRelinkOption } from "./tables/result-link-controls.js";
 
 /** Provide the legacy macro facade and coordinate Roll+ draws. */
 export class BetterTables {
@@ -307,6 +308,7 @@ export class BetterTables {
     /** Add Roll+ to the Foundry 14 world table directory. Settings and permissions can change while it is open. */
     static enhanceRolltableContextMenu(directory, options) {
         if (directory.collection !== game.tables) return;
+        options.push(tableRelinkOption());
         const isEnabled = () => game.settings.get(CONSTANTS.MODULE_ID, CONSTANTS.ADD_ROLL_IN_ROLLTABLE_CONTEXTMENU);
         options.unshift({
             label: `${CONSTANTS.MODULE_ID}.label.betterRolltableRollPlus`,

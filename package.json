@@ -63,5 +63,9 @@
   },
   "lint-staged": {
     "*": "prettier --write --ignore-unknown"
+  },
+  "dependencies": {
+    "fuse.js": "6.6.2",
+    "fuzzysort": "4.0.2"
   }
 }

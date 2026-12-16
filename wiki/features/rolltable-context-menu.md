@@ -10,6 +10,16 @@ The directory context menu can draw a table without opening its sheet. The entry
 
 The entry is visible only when the setting is on and the user has at least **Observer** permission on the table. Players can use it on tables they can observe; a table without replacement still needs a connected GM or table owner to record the draw.
 
+## Repair broken document links
+
+The **L** column shows a green chain when a result links to an existing document and a red broken chain when its target is missing. Plain text results have an empty cell. An orange broken chain beside a table in the Rollable Tables sidebar means at least one of its document links needs attention.
+
+Choose **Relink results** in the sheet or right-click the table in the sidebar. To repair several tables, right-click their folder and choose **Relink results in this folder’s tables**. This processes the editable tables directly inside that folder. Each subfolder has its own command.
+
+The table and folder commands use the original document name to look for a unique exact match after normalizing case, accents, and spacing. Item Piles keeps the custom merchant label configured on the result.
+
+For a result that stays red, click the broken chain in column **L**. The picker compares names in world documents and visible compendiums, using the original document type when available. It handles spelling mistakes, word prefixes and words in a different order. For example, **Potion Healing** lists **Healing Potion** before **Greater Healing Potion**. A search for **Dagger +1** can suggest **Dagger +2**. Select a candidate and choose **Link document** to accept it for that row.
+
 ## Related
 
 - [Roll+ workflow](roll-plus.md)

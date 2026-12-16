@@ -109,6 +109,7 @@ export async function addJournalPageResult(sheet, data) {
         range: [upperBound, upperBound],
         flags: { [CONSTANTS.MODULE_ID]: {
             [CONSTANTS.FLAGS.GENERIC_RESULT_JOURNAL_PAGE_UUID]: page.uuid,
+            [CONSTANTS.FLAGS.GENERIC_RESULT_ORIGINAL_NAME]: journal.name,
             [CONSTANTS.FLAGS.GENERIC_RESULT_CUSTOM_NAME]: page.name,
         } },
     }]);

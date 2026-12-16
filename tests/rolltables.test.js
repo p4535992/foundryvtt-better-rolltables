@@ -42,6 +42,7 @@ test("Foundry 14 registers the sheets, macro aliases and native gameplay queries
     Handlebars: { registerHelper: (name, callback) => helpers.set(name, callback) },
     RollTables: { registerSheet: (namespace, sheet) => sheets.push([namespace, sheet.name]) },
     CONFIG: { queries },
+    CONST: { COMPENDIUM_DOCUMENT_TYPES: ["Actor", "Item", "RollTable", "Scene"] },
     foundry: {
       applications: {
         api: {
@@ -100,4 +101,7 @@ test("Foundry 14 registers the sheets, macro aliases and native gameplay queries
   assert.ok(helpers.has("format-currencies"));
   assert.ok(hooks.has("renderChatMessage"));
   assert.ok(hooks.has("getRollTableContextOptions"));
+  assert.ok(hooks.has("getFolderContextOptions"));
+  assert.ok(hooks.has("renderRollTableSheet"));
+  assert.ok(hooks.has("renderRollTableDirectory"));
 });

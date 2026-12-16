@@ -152,8 +152,12 @@ export class BRTBetterHelpers {
             if (uuid) doc = await fromUuid(uuid);
         }
         const previous = doc;
-        const target = result.text?.trim();
         const originalName = flags?.[CONSTANTS.FLAGS.GENERIC_RESULT_ORIGINAL_NAME];
+        const linkedName = result.text?.trim();
+        const alias = flags?.[CONSTANTS.FLAGS.GENERIC_RESULT_CUSTOM_NAME];
+        // A missing UUID should be recovered by the source name even when the merchant label names another item.
+        const documentName = linkedName === alias ? originalName : linkedName;
+        const target = doc ? documentName : originalName || documentName;
         // Preserve IDs when the source document was renamed, and journal links that display a selected page name.
         const source = doc?.pack ?? doc?.documentName;
         const mayRetarget = !doc || ((!source || source === collectionId) && (!originalName || originalName === doc.name)
@@ -173,7 +177,6 @@ export class BRTBetterHelpers {
                 [CONSTANTS.FLAGS.GENERIC_RESULT_UUID]: doc.uuid,
                 [CONSTANTS.FLAGS.GENERIC_RESULT_ORIGINAL_NAME]: doc.name,
             };
-            const alias = flags?.[CONSTANTS.FLAGS.GENERIC_RESULT_CUSTOM_NAME];
             if (!alias || alias === previous.name) {
                 updated[CONSTANTS.FLAGS.GENERIC_RESULT_CUSTOM_NAME] = doc.name;
             }

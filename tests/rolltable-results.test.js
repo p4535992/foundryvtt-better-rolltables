@@ -433,6 +433,187 @@ test("the Foundry 14 footer dispatches Roll+ from the actual button and renders 
   assert.equal((await sheet._prepareResult(result)).documentLink, "parent link");
 });
 
+test("relink repairs unique world and pack matches and preserves text, ambiguous, locked and valid results", async (t) => {
+  const { relinkResult, relinkTables, resultLinkStatus } = await import("../src/rolltables/tables/result-links.js");
+  const { game, CONST, foundry } = globalThis;
+  const docs = new Map();
+  for (const [uuid, name] of [
+    ["Actor.new", "Cave Bear"],
+    ["Compendium.pack.gear.Item.new", "Moonstone"],
+    ["Item.one", "Key"],
+    ["Item.two", "Key"],
+    ["Item.healing", "Healing Potion"],
+    ["Item.greater", "Greater Healing Potion"],
+    ["Item.dagger", "Dagger +2"],
+    ["Scene.one", "Cave Bear"],
+  ]) {
+    docs.set(uuid, { uuid, name, documentName: uuid.split(".").at(-2), visible: true });
+  }
+  const original = {
+    sync: globalThis.fromUuidSync,
+    async: globalThis.fromUuid,
+    packs: game.packs,
+    collections: game.collections,
+  };
+  t.after(() => {
+    globalThis.fromUuidSync = original.sync;
+    globalThis.fromUuid = original.async;
+    game.packs = original.packs;
+    game.collections = original.collections;
+    delete CONST.COMPENDIUM_DOCUMENT_TYPES;
+    delete foundry.utils.parseUuid;
+  });
+  CONST.COMPENDIUM_DOCUMENT_TYPES = ["Item", "Actor", "Scene"];
+  foundry.utils.parseUuid = (uuid) => {
+    if (!uuid) return null;
+    const parts = uuid.split(".");
+    return { type: parts.length === 4 ? null : parts.at(-2), id: parts.at(-1), embedded: [] };
+  };
+  globalThis.fromUuidSync = (uuid) => docs.get(uuid);
+  globalThis.fromUuid = async (uuid) => docs.get(uuid);
+  game.collections = new Map(
+    CONST.COMPENDIUM_DOCUMENT_TYPES.map((type) => [
+      type,
+      [...docs.values()].filter((doc) => doc.documentName === type && !doc.uuid.startsWith("Compendium.")),
+    ]),
+  );
+  const packUuid = "Compendium.pack.gear.Item.new";
+  const journal = { uuid: "JournalEntry.j", documentName: "JournalEntry", name: "Chapel journal" };
+  const page = {
+    uuid: "JournalEntry.j.JournalEntryPage.p",
+    documentName: "JournalEntryPage",
+    name: "Chapel",
+    parent: journal,
+  };
+  journal.pages = new Map([["p", page]]);
+  docs.set(journal.uuid, journal);
+  docs.set(page.uuid, page);
+  game.packs = new Map([
+    [
+      "pack.gear",
+      { visible: true, documentName: "Item", getIndex: async () => [docs.get(packUuid)], getUuid: () => packUuid },
+    ],
+  ]);
+  const rows = new Map();
+  const add = (id, name, documentUuid, type = "document") => {
+    const row = { id, name, documentUuid, type };
+    rows.set(id, row);
+    return row;
+  };
+  add("ok", "Former name", "Actor.new");
+  add("world", "Cave Bear", "Actor.old");
+  add("pack", "Moonstone", "Compendium.old.pack.Item.old");
+  add("ambiguous", "Key", "Item.old");
+  add("legacy", "Moonstone", "Compendium.old.pack.old");
+  add("unknown", "Unobtainium", "Item.gone");
+  add("page", "Chapel", journal.uuid).flags = flags({
+    [FLAGS.GENERIC_RESULT_JOURNAL_PAGE_UUID]: "JournalEntry.j.JournalEntryPage.old",
+  });
+  assert.equal(await resultLinkStatus(add("text", "Cave Bear", "Actor.old", "text")), null);
+  const saved = [];
+  const table = {
+    isOwner: true,
+    results: rows,
+    async updateEmbeddedDocuments(type, updates) {
+      assert.equal(type, "TableResult");
+      return updates.map((update) => {
+        saved.push(update._id);
+        const row = rows.get(update._id);
+        for (const [key, value] of Object.entries(update)) setProperty(row, key, value);
+        return row;
+      });
+    },
+  };
+  const locked = { ...table, pack: "pack.gear", compendium: { locked: true } };
+  const report = await relinkTables([locked, table]);
+  assert.deepEqual(saved, ["world", "pack", "legacy", "page"]);
+  assert.equal(rows.get("world").documentUuid, "Actor.new");
+  assert.equal(rows.get("pack").documentUuid, packUuid);
+  assert.equal(rows.get("legacy").flags[MODULE_ID][FLAGS.GENERIC_RESULT_UUID], packUuid);
+  assert.equal(rows.get("page").flags[MODULE_ID][FLAGS.GENERIC_RESULT_JOURNAL_PAGE_UUID], page.uuid);
+  assert.equal(report.repaired, 4);
+  assert.equal(report.missing, 2);
+  assert.equal(report.skipped, 1);
+  assert.equal((await relinkTables([table])).repaired, 0);
+
+  const neverPrompt = () => assert.fail("This result should not open a picker");
+  assert.equal(await relinkResult(locked, "ambiguous", neverPrompt), "Changed");
+  assert.equal(await relinkResult(table, "ok", neverPrompt), "Changed");
+  assert.equal(await relinkResult(table, "text", neverPrompt), "Changed");
+  assert.equal(await relinkResult(table, "unknown", neverPrompt), "NoCandidates");
+  assert.equal(await relinkResult(table, "ambiguous", () => null), "Cancelled");
+  assert.equal(await relinkResult(table, "ambiguous", () => "Scene.one"), "Changed");
+  const ambiguous = rows.get("ambiguous");
+  const changed = await relinkResult(table, ambiguous.id, () => {
+    ambiguous.name = "Renamed during review";
+    return "Item.one";
+  });
+  assert.equal(changed, "Changed");
+  assert.equal(ambiguous.documentUuid, "Item.old");
+  ambiguous.name = "Key";
+  saved.length = 0;
+  const chosen = await relinkResult(table, ambiguous.id, (options, name) => {
+    assert.deepEqual(
+      options.map((entry) => entry.uuid),
+      ["Item.one", "Item.two"],
+    );
+    assert.equal(name, "Key");
+    return "Item.two";
+  });
+  assert.equal(chosen, "Repaired");
+  assert.deepEqual(saved, ["ambiguous"]);
+  assert.equal(ambiguous.documentUuid, "Item.two");
+  assert.equal(rows.get("unknown").documentUuid, "Item.gone");
+
+  const typo = add("typo", "Dagger +2", "Item.deletedGem");
+  typo.flags = flags({
+    [FLAGS.GENERIC_RESULT_ORIGINAL_NAME]: "Moonsxone",
+    [FLAGS.GENERIC_RESULT_CUSTOM_NAME]: "Dagger +2",
+  });
+  add("reordered", "Potion Healing", "Item.deletedPotion");
+  add("bonus", "Dagger +1", "Item.deletedBlade").flags = flags({ [FLAGS.GENERIC_RESULT_UUID]: "Item.dagger" });
+  add("aliasOnly", "Dagger +2", "Item.unknown").flags = flags({ [FLAGS.GENERIC_RESULT_CUSTOM_NAME]: "Dagger +2" });
+  assert.equal((await relinkTables([table])).repaired, 0);
+  assert.equal(await relinkResult(table, "aliasOnly", neverPrompt), "NoCandidates");
+  assert.equal(
+    await relinkResult(table, "reordered", (options) => {
+      assert.deepEqual(
+        options.map((entry) => entry.name),
+        ["Healing Potion", "Greater Healing Potion"],
+      );
+      return null;
+    }),
+    "Cancelled",
+  );
+  assert.equal(
+    await relinkResult(table, "bonus", (options) => {
+      assert.deepEqual(
+        options.map((entry) => entry.name),
+        ["Dagger +2"],
+      );
+      return null;
+    }),
+    "Cancelled",
+  );
+  assert.equal(rows.get("bonus").documentUuid, "Item.deletedBlade");
+  assert.equal(await relinkResult(table, "bonus", () => "Item.dagger"), "Repaired");
+  assert.equal(rows.get("bonus").name, "Dagger +2");
+  assert.equal(
+    await relinkResult(table, "typo", (options, query) => {
+      assert.equal(query, "Moonsxone");
+      assert.deepEqual(
+        options.map((entry) => entry.uuid),
+        [packUuid],
+      );
+      return packUuid;
+    }),
+    "Repaired",
+  );
+  assert.equal(typo.name, "Moonstone");
+  assert.equal(typo.flags[MODULE_ID][FLAGS.GENERIC_RESULT_ORIGINAL_NAME], "Moonstone");
+  assert.equal(typo.flags[MODULE_ID][FLAGS.GENERIC_RESULT_CUSTOM_NAME], "Dagger +2");
+});
+
 test("the v14 directory Roll+ action rechecks the world setting and Observer permission at click time", async (t) => {
   const { BetterTables } = await import(new URL("../src/rolltables/better-tables.js", import.meta.url).href);
   const { default: api } = await import(new URL("../src/rolltables/api.js", import.meta.url).href);
@@ -934,6 +1115,13 @@ test("an edited +1 result yields the +2 compendium document in Roll+, chat and a
     flags: flags({ ...links[MODULE_ID], [FLAGS.GENERIC_RESULT_CUSTOM_NAME]: two.name }),
   };
   assert.equal(await BRTBetterHelpers.retrieveDocumentFromResult(aliasOnly), one);
+  const missingWithAlias = {
+    ...source,
+    documentId: "deleted",
+    text: two.name,
+    flags: flags({ [FLAGS.GENERIC_RESULT_ORIGINAL_NAME]: one.name, [FLAGS.GENERIC_RESULT_CUSTOM_NAME]: two.name }),
+  };
+  assert.equal(await BRTBetterHelpers.retrieveDocumentFromResult(missingWithAlias), one);
   const customAlias = {
     ...source,
     flags: flags({ ...links[MODULE_ID], [FLAGS.GENERIC_RESULT_CUSTOM_NAME]: "Dawnblade" }),
@@ -1434,9 +1622,7 @@ test("item filters read array indexes and a comma separated includes list", () =
     "Potion",
     "Wand",
   ]);
-  assert.deepEqual(names([{ path: "system.properties", operator: "includes", value: "mgc", negate: true }]), [
-    "Rock",
-  ]);
+  assert.deepEqual(names([{ path: "system.properties", operator: "includes", value: "mgc", negate: true }]), ["Rock"]);
   // Every entry is trimmed, so a spaced list is not a literal value.
   assert.equal(names([{ path: "system.properties", operator: "includes", value: " healing , mgc " }]).length, 2);
   const text = { system: { description: "Deals fire damage" } };

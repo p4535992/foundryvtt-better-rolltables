@@ -1,5 +1,23 @@
 {
   "__MODULE_ID__": {
+    "ResultLinks": {
+      "Column": "Document link",
+      "Linked": "Linked element",
+      "Unlinked": "Unlinked element",
+      "Warning": "This table contains broken document links",
+      "Action": "Relink results",
+      "Folder": "Relink results in this folder’s tables",
+      "ReviewHint": "Click a red chain in column L to review one result.",
+      "Review": "Unlinked element. Click to see candidates.",
+      "Choose": "Choose a document to link",
+      "Link": "Link document",
+      "World": "World",
+      "NoCandidates": "No matching document was found for this result.",
+      "Repaired": "Document link restored.",
+      "Changed": "The result or document is no longer available for this repair.",
+      "Error": "Could not complete the search or repair for this result.",
+      "Report": "Repaired links: {repaired}. Still missing: {missing}. Tables skipped: {skipped}. Tables with errors: {failed}."
+    },
     "JumpToResult": "Jump to result ({count})",
     "Crafting": {
       "Step": "Crafting check for item rewards",

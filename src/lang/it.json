@@ -1,5 +1,23 @@
 {
   "__MODULE_ID__": {
+    "ResultLinks": {
+      "Column": "Collegamento al documento",
+      "Linked": "Elemento collegato",
+      "Unlinked": "Elemento non collegato",
+      "Warning": "La tabella contiene collegamenti interrotti",
+      "Action": "Ripara collegamenti",
+      "Folder": "Ripara collegamenti nelle tabelle di questa cartella",
+      "ReviewHint": "Clicca la catena rossa nella colonna L per esaminare una riga.",
+      "Review": "Elemento non collegato. Clicca per vedere i candidati.",
+      "Choose": "Scegli il documento da collegare",
+      "Link": "Collega",
+      "World": "Mondo",
+      "NoCandidates": "Nessun documento corrisponde a questa riga.",
+      "Repaired": "Collegamento ripristinato.",
+      "Changed": "La riga o il documento non sono più disponibili per questa riparazione.",
+      "Error": "Impossibile completare la ricerca o il collegamento per questa riga.",
+      "Report": "Collegamenti riparati: {repaired}. Ancora interrotti: {missing}. Tabelle saltate: {skipped}. Tabelle con errori: {failed}."
+    },
     "JumpToResult": "Vai al risultato ({count})",
     "api": {
       "msg": {

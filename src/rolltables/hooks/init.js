@@ -2,6 +2,7 @@ import API from "../api.js";
 import { registerDefaultRollPlus } from "../default-roll-plus.js";
 import { CONSTANTS } from "../constants/constants.js";
 import { BetterTables } from "../better-tables.js";
+import { registerResultLinkControls } from "../tables/result-link-controls.js";
 import { BRTUtils } from "../core/utils.js";
 import { addIssueTrackerLink, registerSettings } from "../settings.js";
 import { BetterRollTableBetterConfig } from "../tables/better/brt-rolltable-config.js";
@@ -168,6 +169,7 @@ class BetterRolltableHooks {
     /** Register sheet classes, settings and macros during Foundry initialization. */
     static foundryInit() {
         registerSettings();
+        registerResultLinkControls();
 
         Hooks.on("getCompendiumDirectoryEntryContext", BetterTables.enhanceCompendiumContextMenu);
         Hooks.on("getRollTableContextOptions", BetterTables.enhanceRolltableContextMenu);

@@ -1,3 +1,46 @@
+.roll-table-sheet table[data-results] .brt-link-cell {
+    flex: 0 0 1.8rem;
+    align-content: center;
+    text-align: center;
+}
+
+.roll-table-sheet .brt-relink-results {
+    align-self: flex-start;
+    flex: none;
+    width: auto;
+}
+
+.brt-relink-candidates {
+    max-height: 55vh;
+    overflow: auto;
+    overflow-wrap: anywhere;
+
+    label {
+        display: flex;
+        align-items: baseline;
+        gap: 0.5rem;
+        padding-block: 0.25rem;
+        cursor: pointer;
+    }
+
+    small {
+        display: block;
+    }
+}
+
+.brt-link-linked {
+    color: #369953;
+}
+
+.brt-link-unlinked {
+    color: #d94343;
+}
+
+.directory-item .brt-link-warning {
+    flex: none;
+    color: #ed922b;
+}
+
 // Foundry 14 keeps result rows in a scrollable tbody for keyboard navigation and the draw animation.
 .roll-table-sheet.#{$module-id}-sheet {
     --brt-accent: #37867e;
