@@ -162,8 +162,32 @@ export async function promptTokenRestock(table, targets, options = {}, pile = nu
     });
 }
 
-/** Offer the same selection-based action in the Item Piles inventory, vault and merchant windows. */
+/** Resolve the dragged table before presenting the same confirmation used by the sheet. */
+async function promptDroppedTable(data, token) {
+    const table = await foundry.utils.fromUuid(data.uuid, { strict: false });
+    if (canvas.scene?.tokens.get(token.id) !== token || !token.actor) return ui.notifications.warn(label("TargetChanged"));
+    if (table?.documentName !== "RollTable" || !table.testUserPermission(game.user, "OBSERVER")) {
+        return ui.notifications.warn(label("DropFailed"));
+    }
+    return promptTokenRestock(table, [token]);
+}
+
+/** Register the canvas drop and the restock action in Item Piles windows. */
 export function registerItemPilesRestock() {
+    Hooks.on("dropCanvasData", (board, data) => {
+        if (!game.user.isGM || data?.type !== "RollTable" || !data.uuid ||
+            !Number.isFinite(data.x) || !Number.isFinite(data.y)) return;
+        // The token layer's children are in drawing order. Test each token's actual canvas hit area.
+        const target = board.tokens?.placeables.findLast(token => token.visible && token.renderable &&
+            token.hitArea?.contains(data.x - token.x, data.y - token.y));
+        if (!target?.actor) return;
+        promptDroppedTable(data, target.document).catch(error => {
+            console.error(`${CONSTANTS.MODULE_ID} | Could not restock from the dropped RollTable`, error);
+            ui.notifications.error(label("DropFailed"));
+        });
+        // Foundry checks the hook result synchronously, including for compendium drops.
+        return false;
+    });
     for (const appName of ["MerchantApp", "ItemPileInventoryApp", "VaultApp"]) {
         Hooks.on(`get${appName}HeaderButtons`, (app, buttons) => {
             if (game.user.isGM) buttons.unshift({

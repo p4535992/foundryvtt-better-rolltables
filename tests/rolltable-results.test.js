@@ -87,6 +87,25 @@ const { addJournalPageResult, rollFromSheet, scrollPastResults, syncRollButton }
 const flags = (values) => ({ [MODULE_ID]: values });
 const table = { getFlag: () => undefined, replacement: true, formula: "1d4", results: [] };
 
+test("every declared locale has the restock, currency and relink messages with their format arguments", async () => {
+  const src = new URL("../src/", import.meta.url);
+  const readJson = async (path) => JSON.parse(await readFile(new URL(path, src), "utf8"));
+  const { languages } = await readJson("module.json");
+  const english = (await readJson("lang/en.json")).__MODULE_ID__;
+  const placeholders = (value) => [...value.matchAll(/\{\w+\}/g)].map(([name]) => name).sort();
+  for (const { lang, path } of languages) {
+    const locale = (await readJson(path)).__MODULE_ID__;
+    for (const section of ["TokenRewards", "RowCurrencies", "ResultLinks"]) {
+      for (const [key, reference] of Object.entries(english[section])) {
+        const message = locale[section]?.[key];
+        const location = `${lang}.${section}.${key}`;
+        assert.ok(typeof message === "string" && message.trim(), location);
+        assert.deepEqual(placeholders(message), placeholders(reference), location);
+      }
+    }
+  }
+});
+
 test("D&D 5e loot evaluates dice once per term and sums repeated denominations, including legacy syntax", async () => {
   assert.deepEqual(await ItemPiles.retrieveCurrenciesSimpleFromString("2d20[gp], 2GP 0ep 4sp"), {
     gp: 25,

@@ -1,5 +1,63 @@
 {
   "__MODULE_ID__": {
+    "TokenRewards": {
+      "Action": "Uzupełnij ekwipunek tokenów",
+      "Selection": "Wybrane tokeny: {count} · Połączone z aktorem: {linked}",
+      "Table": "Tabela zaopatrzenia",
+      "NoTables": "Wybierz tabelę losową z jej karty lub dodaj ją do tabel zaopatrzenia w Item Piles.",
+      "StockMode": "Sposób uzupełniania",
+      "Add": "Dodaj wylosowaną ilość",
+      "TopUp": "Uzupełnij zapas do wylosowanej ilości",
+      "IncludeCurrency": "Dodaj również wylosowane środki pieniężne",
+      "ActorGroup": "{actor} · Wybrane połączone tokeny: {count}",
+      "LocalInventory": "Już odłączony · Ekwipunek tokenu",
+      "UnlinkChoice": "Odłącz od aktora przed losowaniem",
+      "UnlinkHint": "Po zaznaczeniu opcji każdy token w grupie zostanie odłączony i wykona osobny rzut dla swojego ekwipunku. Po jej odznaczeniu pierwszy token wykona jeden rzut dla wspólnego ekwipunku aktora.",
+      "Convert": "Przekształć w Item Pile",
+      "PileType": "Typ Item Pile",
+      "ConvertHint": "Dla każdego tokenu zdecyduj, czy go przekształcić i jaki typ wybrać. Jeśli grupa pozostanie połączona, wybór dla pierwszego tokenu obejmie wszystkie wybrane tokeny w grupie oraz ich wspólnego aktora.",
+      "ConversionFailed": "{name} · Ekwipunek uzupełniony. Przed powtórzeniem czynności sprawdź wynik przekształcenia w Item Pile.",
+      "Busy": "Jeden z wybranych ekwipunków jest już uzupełniany.",
+      "TargetChanged": "Token lub powiązany z nim aktor uległ zmianie. Sprawdź wybór.",
+      "Conflict": "Item Piles połączyłby „{name}” z przedmiotem z innego źródła. Przerwano uzupełnianie ekwipunku tego tokenu.",
+      "Added": "Dodane przedmioty: {items}.",
+      "NoItems": "Nie dodano żadnych przedmiotów do ekwipunku.",
+      "Select": "Wybierz tokeny, których ekwipunek chcesz uzupełnić, lub przeciągnij tabelę losową na token na scenie.",
+      "DropFailed": "Nie udało się otworzyć okna uzupełniania ekwipunku. Sprawdź, czy tabela istnieje i masz do niej dostęp.",
+      "Failed": "{name} — {stage}",
+      "Draw": "Nie udało się wylosować lub przygotować nagród.",
+      "MissingValue": "Token nie ma wartości liczbowej potrzebnej do wyboru przedziału. Możesz użyć bezpośrednio tabeli dla danego przedziału.",
+      "Unlink": "Nie udało się odłączyć tokenu od aktora.",
+      "Items": "Nie udało się przekazać przedmiotów. Sprawdź ekwipunek.",
+      "Money": "Nie udało się przekazać środków pieniężnych. Sprawdź saldo.",
+      "MoneyAfterItems": "Przedmioty zostały już przekazane. Sprawdź saldo przed zmianą ilości środków pieniężnych.",
+      "Chat": "Losowanie zakończone. Nie udało się opublikować karty na czacie."
+    },
+    "RowCurrencies": {
+      "Title": "Skonfiguruj waluty wiersza",
+      "Edit": "Waluty wiersza · {name}",
+      "Hint": "Dla każdej waluty przyznawanej po wylosowaniu tego wiersza wpisz kwotę lub formułę rzutu, np. 2d6*10.",
+      "Invalid": "Podaj liczbę lub poprawną formułę rzutu.",
+      "NoUnits": "W Item Piles nie skonfigurowano walut dla tego systemu."
+    },
+    "ResultLinks": {
+      "Column": "Odnośnik do dokumentu",
+      "Linked": "Element powiązany",
+      "Unlinked": "Element bez powiązania",
+      "Warning": "Ta tabela zawiera niedziałające odnośniki do dokumentów.",
+      "Action": "Przywróć powiązania wyników",
+      "Folder": "Przywróć powiązania wyników tabel w tym folderze",
+      "ReviewHint": "Kliknij czerwony łańcuch w kolumnie L, aby sprawdzić dany wynik.",
+      "Review": "Element bez powiązania. Kliknij, aby zobaczyć proponowane dokumenty.",
+      "Choose": "Wybierz dokument do powiązania",
+      "Link": "Powiąż dokument",
+      "World": "Świat",
+      "NoCandidates": "Nie znaleziono dokumentu pasującego do tego wyniku.",
+      "Repaired": "Przywrócono powiązanie z dokumentem.",
+      "Changed": "Wynik lub dokument nie jest już dostępny do naprawy.",
+      "Error": "Nie udało się ukończyć wyszukiwania lub naprawy powiązania dla tego wyniku.",
+      "Report": "Naprawione powiązania: {repaired}. Nadal brakujące: {missing}. Pominięte tabele: {skipped}. Tabele z błędami: {failed}."
+    },
     "JumpToResult": "Przejdź do wyniku ({count})",
     "api": {
       "msg": {
@@ -200,6 +258,8 @@
       }
     },
     "label": {
+      "harvestCheck": "Test zbiorów",
+      "harvestCheckTotal": "Podaj całkowity wynik testu umiejętności z uwzględnieniem modyfikatorów.",
       "tableTextGmTitleLabel": "<b>TO JEST KARTA CZATU TYLKO DLA MG</b>",
       "tableTextDistinctResult": "Odrębny wynik: jeśli zaznaczone, ten sam wynik nie zostanie wybrany więcej niż jeden raz niezależnie od liczby „Ilości rzutów”.",
       "tableTextDistinctResultKeepRolling": "Odrębny wynik, ale kontynuuj rzuty: jeśli opcja „Odrębny wynik” jest zaznaczona, a „Liczba rzutów” > liczby wyniku, kontynuuj rzuty jako normalne zachowanie „Rzut +”.",

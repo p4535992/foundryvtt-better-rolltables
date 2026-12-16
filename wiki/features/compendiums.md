@@ -4,10 +4,10 @@ Better Roll Tables ships four compendiums with examples and ready-to-use content
 
 | Compendium | Content |
 | --- | --- |
-| **BRT - Loot Tables** | Example Loot tables with linked items and currencies. |
+| **BRT - Loot Tables** | D&D 5e Loot tables with linked items and currencies, including **Individual Treasure By CR**. |
 | **BRT - Story Tables** | Example Story tables, including **Random NPC**. |
 | **BRT - Story Generators** | Journal pages used by the Story examples. |
-| **BRT - Harvest Tables (Harvester Module Integration)** | Harvest tables ready for the Harvester module. |
+| **BRT - Harvest Tables (Harvester Module Integration)** | D&D 5e monster Harvest tables for the Harvester module. |
 
 ![The BRT - Story Tables compendium with the example tables and Random NPC](../img/features/compendiums.png)
 

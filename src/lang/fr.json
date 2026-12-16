@@ -1,5 +1,68 @@
 {
   "__MODULE_ID__": {
+    "TokenRewards": {
+      "Action": "Réapprovisionner les pions",
+      "Selection": "Pions sélectionnés : {count} · Liés à un acteur : {linked}",
+      "Table": "Table de réapprovisionnement",
+      "NoTables": "Choisissez une table depuis sa fiche ou ajoutez-la aux tables d’approvisionnement d’Item Piles.",
+      "StockMode": "Mode de réapprovisionnement",
+      "Add": "Ajouter la quantité tirée",
+      "TopUp": "Compléter le stock jusqu’à la quantité tirée",
+      "IncludeCurrency": "Ajouter aussi les monnaies tirées",
+      "ActorGroup": "{actor} · Pions liés sélectionnés : {count}",
+      "LocalInventory": "Déjà dissocié · Inventaire du pion",
+      "UnlinkChoice": "Dissocier de l’acteur avant le tirage",
+      "UnlinkHint": "Si la case est cochée, chaque pion du groupe est dissocié et effectue un tirage pour son inventaire. Si vous la décochez, le premier pion effectue un seul tirage pour l’inventaire partagé de l’acteur.",
+      "Convert": "Convertir en Item Pile",
+      "PileType": "Type d’Item Pile",
+      "ConvertHint": "Choisissez pour chaque pion si vous souhaitez le convertir et en quel type. Si le groupe reste lié, le choix du premier pion s’applique à tous les pions sélectionnés du groupe et à leur acteur commun.",
+      "ConversionFailed": "{name} · Réapprovisionnement terminé. Vérifiez la conversion en Item Pile avant de répéter l’opération.",
+      "Busy": "L’un des inventaires sélectionnés est déjà en cours de réapprovisionnement.",
+      "TargetChanged": "Le pion ou son acteur lié a changé. Vérifiez la sélection.",
+      "Conflict": "Item Piles fusionnerait « {name} » avec un objet d’une autre provenance. Le réapprovisionnement de ce pion a été interrompu.",
+      "Added": "Objets ajoutés : {items}.",
+      "NoItems": "Aucun objet ajouté à l’inventaire.",
+      "Select": "Sélectionnez les pions à réapprovisionner ou faites glisser la table sur un pion de la scène.",
+      "DropFailed": "Impossible d’ouvrir la fenêtre de réapprovisionnement. Vérifiez que la table existe et que vous pouvez la consulter.",
+      "Failed": "{name} — {stage}",
+      "Draw": "Impossible de tirer ou de préparer les récompenses.",
+      "MissingValue": "Le pion ne possède pas la valeur numérique requise pour choisir le palier. Vous pouvez utiliser directement la table d’un palier.",
+      "Unlink": "Impossible de dissocier le pion de son acteur.",
+      "Items": "Impossible d’ajouter les objets. Vérifiez l’inventaire.",
+      "Money": "Impossible d’ajouter les monnaies. Vérifiez le solde.",
+      "MoneyAfterItems": "Les objets ont été ajoutés. Vérifiez le solde avant d’ajuster les monnaies.",
+      "Chat": "Tirage terminé. Impossible de publier la carte dans le tchat."
+    },
+    "RowCurrencies": {
+      "Title": "Configurer les monnaies de la ligne",
+      "Edit": "Monnaies de la ligne · {name}",
+      "Hint": "Pour chaque monnaie attribuée lorsque cette ligne est tirée, saisissez un montant ou une formule telle que 2d6*10.",
+      "Invalid": "Saisissez un nombre ou une formule de jet valide.",
+      "NoUnits": "Aucune monnaie n’est configurée dans Item Piles pour ce système."
+    },
+    "ResultLinks": {
+      "Column": "Lien vers le document",
+      "Linked": "Élément lié",
+      "Unlinked": "Élément sans lien",
+      "Warning": "Cette table contient des liens rompus vers des documents.",
+      "Action": "Rétablir les liens des résultats",
+      "Folder": "Rétablir les liens des résultats des tables de ce dossier",
+      "ReviewHint": "Cliquez sur une chaîne rouge dans la colonne L pour examiner le résultat.",
+      "Review": "Élément sans lien. Cliquez pour voir les documents proposés.",
+      "Choose": "Choisir le document à lier",
+      "Link": "Lier le document",
+      "World": "Monde",
+      "NoCandidates": "Aucun document correspondant à ce résultat n’a été trouvé.",
+      "Repaired": "Le lien vers le document a été rétabli.",
+      "Changed": "Le résultat ou le document n’est plus disponible pour cette réparation.",
+      "Error": "Impossible de terminer la recherche ou la réparation pour ce résultat.",
+      "Report": "Liens rétablis : {repaired}. Liens encore manquants : {missing}. Tables ignorées : {skipped}. Tables en erreur : {failed}."
+    },
+    "TypeHarvest": "Table de récolte",
+    "label": {
+      "harvestCheck": "Test de récolte",
+      "harvestCheckTotal": "Saisissez le total de votre test de compétence, modificateurs compris."
+    },
     "JumpToResult": "Aller à un résultat ({count})",
     "api": {
       "msg": {

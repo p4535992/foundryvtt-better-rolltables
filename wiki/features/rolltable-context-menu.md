@@ -12,6 +12,8 @@ The entry is visible only when the setting is on and the user has at least **Obs
 
 ## Repair broken document links
 
+The colored icon beside a table identifies its BRT type (default, Better, Harvest, Loot or Story).
+
 The **L** column shows a green chain when a result links to an existing document and a red broken chain when its target is missing. Plain text results have an empty cell. An orange broken chain beside a table in the Rollable Tables sidebar means at least one of its document links needs attention.
 
 Choose **Relink results** in the sheet or right-click the table in the sidebar. To repair several tables, right-click their folder and choose **Relink results in this folder’s tables**. This processes the editable tables directly inside that folder. Each subfolder has its own command.
@@ -24,5 +26,6 @@ The picker also searches Tagger tags saved on a document, including the prototyp
 
 ## Related
 
+- [Drag a table onto a token or restock a selection](item-piles-population.md#give-rewards-to-scene-tokens)
 - [Roll+ workflow](roll-plus.md)
 - [Player draws](player-draws.md)

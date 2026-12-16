@@ -1,5 +1,68 @@
 {
   "__MODULE_ID__": {
+    "TokenRewards": {
+      "Action": "Reabastecer tokens",
+      "Selection": "Tokens selecionados: {count} · Vinculados ao ator: {linked}",
+      "Table": "Tabela de reabastecimento",
+      "NoTables": "Escolha uma tabela de rolagem pela ficha dela ou adicione uma às tabelas de abastecimento do Item Piles.",
+      "StockMode": "Modo de reabastecimento",
+      "Add": "Adicionar a quantidade sorteada",
+      "TopUp": "Completar o estoque até a quantidade sorteada",
+      "IncludeCurrency": "Adicionar também as moedas sorteadas",
+      "ActorGroup": "{actor} · Tokens vinculados selecionados: {count}",
+      "LocalInventory": "Já desvinculado · Inventário do token",
+      "UnlinkChoice": "Desvincular do ator antes da rolagem",
+      "UnlinkHint": "Com a opção marcada, cada token do grupo é desvinculado e rola para o próprio inventário. Com a opção desmarcada, o primeiro token rola uma única vez para o inventário compartilhado do ator.",
+      "Convert": "Converter em Item Pile",
+      "PileType": "Tipo de Item Pile",
+      "ConvertHint": "Escolha para cada token se deseja convertê-lo e qual tipo usar. Se o grupo continuar vinculado, a escolha do primeiro token se aplica a todos os tokens selecionados do grupo e ao ator compartilhado.",
+      "ConversionFailed": "{name} · Reabastecimento concluído. Confira a conversão em Item Pile antes de repetir a ação.",
+      "Busy": "Um dos inventários selecionados já está sendo reabastecido.",
+      "TargetChanged": "O token ou seu ator vinculado mudou. Confira a seleção.",
+      "Conflict": "O Item Piles combinaria “{name}” com um item de outra origem. O reabastecimento foi interrompido para este token.",
+      "Added": "Itens adicionados: {items}.",
+      "NoItems": "Nenhum item foi adicionado ao inventário.",
+      "Select": "Selecione os tokens que deseja reabastecer ou arraste a tabela de rolagem para cima de um token na cena.",
+      "DropFailed": "Não foi possível abrir a janela de reabastecimento. Confira se a tabela existe e se você tem permissão para visualizá-la.",
+      "Failed": "{name} — {stage}",
+      "Draw": "Não foi possível rolar ou preparar as recompensas.",
+      "MissingValue": "O token não tem o valor numérico necessário para selecionar a faixa. Você pode usar diretamente a tabela de uma faixa.",
+      "Unlink": "Não foi possível desvincular o token do ator.",
+      "Items": "Não foi possível entregar os itens. Confira o inventário.",
+      "Money": "Não foi possível creditar as moedas. Confira o saldo.",
+      "MoneyAfterItems": "Os itens já foram entregues. Confira o saldo antes de ajustar as moedas.",
+      "Chat": "Rolagem concluída. Não foi possível publicar o cartão no chat."
+    },
+    "RowCurrencies": {
+      "Title": "Configurar as moedas da linha",
+      "Edit": "Moedas da linha · {name}",
+      "Hint": "Para cada moeda concedida quando esta linha for sorteada, insira um valor ou uma fórmula de rolagem como 2d6*10.",
+      "Invalid": "Insira um número ou uma fórmula de rolagem válida.",
+      "NoUnits": "O Item Piles não tem moedas configuradas para este sistema."
+    },
+    "ResultLinks": {
+      "Column": "Vínculo com o documento",
+      "Linked": "Elemento vinculado",
+      "Unlinked": "Elemento sem vínculo",
+      "Warning": "Esta tabela contém vínculos quebrados com documentos.",
+      "Action": "Restaurar vínculos dos resultados",
+      "Folder": "Restaurar vínculos dos resultados das tabelas desta pasta",
+      "ReviewHint": "Clique na corrente vermelha na coluna L para revisar o resultado.",
+      "Review": "Elemento sem vínculo. Clique para ver os documentos sugeridos.",
+      "Choose": "Escolher um documento para vincular",
+      "Link": "Vincular documento",
+      "World": "Mundo",
+      "NoCandidates": "Nenhum documento correspondente foi encontrado para este resultado.",
+      "Repaired": "O vínculo com o documento foi restaurado.",
+      "Changed": "O resultado ou o documento não está mais disponível para este reparo.",
+      "Error": "Não foi possível concluir a pesquisa ou o reparo do vínculo deste resultado.",
+      "Report": "Vínculos reparados: {repaired}. Ainda ausentes: {missing}. Tabelas ignoradas: {skipped}. Tabelas com erros: {failed}."
+    },
+    "TypeHarvest": "Tabela de coleta",
+    "label": {
+      "harvestCheck": "Teste de coleta",
+      "harvestCheckTotal": "Insira o total do teste de perícia, incluindo os modificadores."
+    },
     "JumpToResult": "Ir para um resultado ({count})",
     "api": {
       "msg": {

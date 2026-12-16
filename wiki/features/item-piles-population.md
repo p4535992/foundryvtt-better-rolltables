@@ -10,7 +10,9 @@ Better Roll Tables converts the drawn rows into Item Piles item data. A merchant
 
 ## Give rewards to scene tokens
 
-Select one or more tokens on the canvas. As GM, choose **Restock tokens** in the BRT table sheet or the table’s sidebar context menu. The same action in an Item Piles merchant, pile or vault window offers its configured tables and the world’s tables. Ordinary monsters and NPCs can receive inventory directly and keep their current token type.
+As GM, drag a RollTable from the sidebar or a compendium onto a token on the scene. **Restock tokens** opens for the token under the pointer, even if other tokens are selected. Review the token name and options, then confirm to roll and update its inventory. Closing the dialog cancels the drop.
+
+To restock several tokens, select them on the canvas and choose **Restock tokens** in the BRT table sheet or the table’s sidebar context menu. The same action in an Item Piles merchant, pile or vault window offers its configured tables and the world’s tables. Ordinary monsters and NPCs can receive inventory directly and keep their current token type.
 
 Selected tokens linked to the same actor appear in one row with their names, count and an **Unlink from actor before rolling** checkbox. Leave it checked to detach each selected token in that group and roll independently for each inventory. Clear it to roll once for the actor’s shared inventory using the first listed token. Each already-unlinked token has its own row and receives its own draw. Cancelling closes the form before any token or inventory changes.
 

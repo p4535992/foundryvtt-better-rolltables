@@ -1,5 +1,9 @@
 {
   "__MODULE_ID__": {
+    "label": {
+      "harvestCheck": "Prova di raccolta",
+      "harvestCheckTotal": "Inserisci il totale della prova di abilità, inclusi i modificatori."
+    },
     "TokenRewards": {
       "Action": "Rifornisci token",
       "Selection": "Token selezionati: {count} · Collegati all’attore: {linked}",
@@ -22,7 +26,8 @@
       "Conflict": "Item Piles unirebbe «{name}» a un oggetto con un’altra origine. Rifornimento interrotto per questo token.",
       "Added": "Oggetti aggiunti: {items}.",
       "NoItems": "Nessun oggetto aggiunto all’inventario.",
-      "Select": "Seleziona sulla scena i token a cui assegnare il risultato della tabella.",
+      "Select": "Seleziona i token da rifornire oppure trascina la RollTable su un token della scena.",
+      "DropFailed": "Impossibile aprire il dialogo di rifornimento. Verifica che la RollTable esista e sia accessibile.",
       "Failed": "{name} — {stage}",
       "Draw": "Tiro o preparazione del contenuto falliti.",
       "MissingValue": "Il token non ha il valore numerico richiesto dal selettore. Puoi usare direttamente una tabella di fascia.",

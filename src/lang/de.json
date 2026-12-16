@@ -1,5 +1,68 @@
 {
   "__MODULE_ID__": {
+    "TokenRewards": {
+      "Action": "Token auffüllen",
+      "Selection": "Ausgewählte Token: {count} · Mit einem Akteur verknüpft: {linked}",
+      "Table": "Tabelle zum Auffüllen",
+      "NoTables": "Wähle die Würfeltabelle über ihren Bogen aus oder füge sie in Item Piles den Tabellen zum Befüllen hinzu.",
+      "StockMode": "Art des Auffüllens",
+      "Add": "Ausgewürfelte Menge hinzufügen",
+      "TopUp": "Bestand auf die ausgewürfelte Menge auffüllen",
+      "IncludeCurrency": "Ausgewürfelte Währungen ebenfalls hinzufügen",
+      "ActorGroup": "{actor} · Ausgewählte verknüpfte Token: {count}",
+      "LocalInventory": "Bereits getrennt · Eigenes Token-Inventar",
+      "UnlinkChoice": "Vor dem Wurf vom Akteur trennen",
+      "UnlinkHint": "Mit Häkchen wird jeder Token der Gruppe getrennt und würfelt für sein eigenes Inventar. Ohne Häkchen würfelt der erste Token einmal für das gemeinsame Inventar des Akteurs.",
+      "Convert": "In einen Item Pile umwandeln",
+      "PileType": "Art des Item Piles",
+      "ConvertHint": "Wähle für jeden Token, ob und in welchen Typ er umgewandelt wird. Bleibt die Gruppe verknüpft, gilt die Wahl des ersten Tokens für alle ausgewählten Token der Gruppe und ihren gemeinsamen Akteur.",
+      "ConversionFailed": "{name} · Inventar aufgefüllt. Prüfe die Umwandlung in einen Item Pile, bevor du den Vorgang wiederholst.",
+      "Busy": "Eines der ausgewählten Inventare wird bereits aufgefüllt.",
+      "TargetChanged": "Der Token oder sein verknüpfter Akteur hat sich geändert. Prüfe die Auswahl.",
+      "Conflict": "Item Piles würde „{name}“ mit einem Gegenstand aus einer anderen Quelle zusammenlegen. Das Auffüllen wurde für diesen Token angehalten.",
+      "Added": "Hinzugefügte Gegenstände: {items}.",
+      "NoItems": "Dem Inventar wurden keine Gegenstände hinzugefügt.",
+      "Select": "Wähle die aufzufüllenden Token aus oder ziehe die Würfeltabelle auf einen Token in der Szene.",
+      "DropFailed": "Der Dialog zum Auffüllen konnte nicht geöffnet werden. Prüfe, ob die Würfeltabelle vorhanden und lesbar ist.",
+      "Failed": "{name} — {stage}",
+      "Draw": "Die Belohnungen konnten nicht ausgewürfelt oder vorbereitet werden.",
+      "MissingValue": "Dem Token fehlt der für die Auswahl benötigte Zahlenwert. Du kannst direkt eine Tabelle der gewünschten Stufe verwenden.",
+      "Unlink": "Der Token konnte nicht vom Akteur getrennt werden.",
+      "Items": "Gegenstände konnten nicht hinzugefügt werden. Prüfe das Inventar.",
+      "Money": "Währungen konnten nicht gutgeschrieben werden. Prüfe den Bestand.",
+      "MoneyAfterItems": "Die Gegenstände wurden hinzugefügt. Prüfe den Bestand, bevor du die Währungen anpasst.",
+      "Chat": "Der Wurf ist abgeschlossen. Die Chatkarte konnte nicht veröffentlicht werden."
+    },
+    "RowCurrencies": {
+      "Title": "Währungen dieser Zeile konfigurieren",
+      "Edit": "Währungen der Zeile · {name}",
+      "Hint": "Gib für jede Währung einen Betrag oder eine Würfelformel wie 2d6*10 ein. Sie wird beim Ziehen dieser Zeile gutgeschrieben.",
+      "Invalid": "Gib eine Zahl oder eine gültige Würfelformel ein.",
+      "NoUnits": "In Item Piles sind für dieses System keine Währungen eingerichtet."
+    },
+    "ResultLinks": {
+      "Column": "Dokumentverknüpfung",
+      "Linked": "Verknüpftes Element",
+      "Unlinked": "Nicht verknüpftes Element",
+      "Warning": "Diese Tabelle enthält ungültige Dokumentverknüpfungen.",
+      "Action": "Ergebnisse neu verknüpfen",
+      "Folder": "Ergebnisse der Tabellen in diesem Ordner neu verknüpfen",
+      "ReviewHint": "Klicke in Spalte L auf eine rote Kette, um das Ergebnis zu prüfen.",
+      "Review": "Nicht verknüpftes Element. Klicke, um Vorschläge anzuzeigen.",
+      "Choose": "Dokument zum Verknüpfen auswählen",
+      "Link": "Dokument verknüpfen",
+      "World": "Spielwelt",
+      "NoCandidates": "Für dieses Ergebnis wurde kein passendes Dokument gefunden.",
+      "Repaired": "Dokumentverknüpfung wiederhergestellt.",
+      "Changed": "Das Ergebnis oder Dokument steht für diese Reparatur nicht mehr zur Verfügung.",
+      "Error": "Die Suche oder Reparatur für dieses Ergebnis konnte nicht abgeschlossen werden.",
+      "Report": "Wiederhergestellte Verknüpfungen: {repaired}. Weiterhin fehlend: {missing}. Übersprungene Tabellen: {skipped}. Tabellen mit Fehlern: {failed}."
+    },
+    "TypeHarvest": "Erntetabelle",
+    "label": {
+      "harvestCheck": "Ernteprobe",
+      "harvestCheckTotal": "Gib das Gesamtergebnis deiner Fertigkeitsprobe einschließlich aller Modifikatoren ein."
+    },
     "JumpToResult": "Zu Ergebnis springen ({count})",
     "api": {
       "msg": {
