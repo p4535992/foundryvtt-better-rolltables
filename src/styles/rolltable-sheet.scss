@@ -41,6 +41,18 @@
     color: #ed922b;
 }
 
+.directory-item .brt-table-type {
+    flex: none;
+    width: 1.15em;
+    text-align: center;
+
+    &[data-brt-type="none"]    { color: light-dark(#575d65, #aeb5bd); }
+    &[data-brt-type="better"]  { color: light-dark(#235caa, #83b9ff); }
+    &[data-brt-type="harvest"] { color: light-dark(#28703c, #94d797); }
+    &[data-brt-type="loot"]    { color: light-dark(#845b00, #f1ce66); }
+    &[data-brt-type="story"]   { color: light-dark(#773c97, #d5a5ef); }
+}
+
 // Foundry 14 keeps result rows in a scrollable tbody for keyboard navigation and the draw animation.
 .roll-table-sheet.#{$module-id}-sheet {
     --brt-accent: #37867e;

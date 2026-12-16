@@ -959,7 +959,9 @@ test("Story uses the selected page of the original draw and shares token totals 
   ]);
   assert.equal(builder.getGeneratedStory(), "<p>Public 0</p>");
   assert.equal(builder.getGeneratedStoryGM(), "<p>Secret 0</p>");
-  const sample = JSON.parse(await readFile(new URL("../packs-src/brt-story/random-npc.json", import.meta.url)));
+  const sample = JSON.parse(
+    await readFile(new URL("../packs-src/brt-story/brt-better-random-npc.json", import.meta.url)),
+  );
   assert.equal(sample.flags[MODULE_ID][FLAGS.TABLE_TYPE_KEY], "story");
   for (const name of ["human-male-npc-generator", "human-female-npc-generator"]) {
     const file = new URL(`../packs-src/brt-better-gen/brt-better-${name}.json`, import.meta.url);

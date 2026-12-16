@@ -7,7 +7,7 @@ const busy = new WeakSet();
 
 // Older table names carry a BRT display prefix. Other consumers of the search class keep their own naming rules.
 function normalizeTableName(name) {
-    return NameSearch.normalize(name?.replace(/^\s*brt-(?:better|loot)\s*\|\s*/iu, ""));
+    return NameSearch.normalize(name?.replace(/^\s*(?:brt-(?:better|harvest|loot)|Better Harvester)\s*\|\s*/iu, ""));
 }
 
 /** Read the stored target without invoking Foundry's deprecated field getters. */

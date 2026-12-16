@@ -58,6 +58,7 @@
     "TypeDefault": "Tabella predefinita",
     "BetterTable": "Tabella `Better Table`",
     "TypeLoot": "Tabella di bottino (loot)",
+    "TypeHarvest": "Tabella di raccolta (harvest)",
     "TypeStory": "Tabella storia",
     "CurrencyLoot": "Bottino in valuta",
     "CurrencyLootPlaceholder": "Aggiungi formule separate da virgole, ad es.: 1d4[gp], (1d4+1)*10[sp]",

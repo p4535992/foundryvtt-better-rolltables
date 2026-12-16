@@ -7,6 +7,30 @@ const views = new Map();
 const generations = new WeakMap();
 let refreshTimer;
 
+const tableTypes = {
+    none:    { glyph: "fa-table-list", label: "TypeDefault" },
+    better:  { glyph: "fa-dice-d20", label: "BetterTable" },
+    harvest: { glyph: "fa-leaf", label: "TypeHarvest" },
+    loot:    { glyph: "fa-coins", label: "TypeLoot" },
+    story:   { glyph: "fa-book-open", label: "TypeStory" },
+};
+
+function showTableType(entry, table) {
+    const saved = table.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.TABLE_TYPE_KEY);
+    const type = Object.hasOwn(tableTypes, saved) ? saved : "none";
+    let marker = entry.querySelector(".brt-table-type");
+    if (marker?.dataset.brtType === type) return;
+    if (!marker) {
+        marker = entry.ownerDocument.createElement("i");
+        marker.setAttribute("role", "img");
+        entry.querySelector(".entry-name")?.before(marker);
+    }
+    marker.dataset.brtType = type;
+    marker.className = `brt-table-type fa-solid ${tableTypes[type].glyph}`;
+    marker.title = game.i18n.localize(`${CONSTANTS.MODULE_ID}.${tableTypes[type].label}`);
+    marker.setAttribute("aria-label", marker.title);
+}
+
 function icon(document, state) {
     const element = document.createElement("i");
     const glyph = state === "Linked" ? "fa-link" : "fa-link-slash";
@@ -136,7 +160,12 @@ async function decorateSheet(sheet, html, current) {
 }
 
 async function decorateDirectory(directory, html, current) {
-    for (const entry of html.querySelectorAll(".directory-item[data-entry-id]")) {
+    const entries = html.querySelectorAll(".directory-item[data-entry-id]");
+    for (const entry of entries) {
+        const table = directory.collection.get(entry.dataset.entryId);
+        if (table) showTableType(entry, table);
+    }
+    for (const entry of entries) {
         if (!current()) return;
         const table = directory.collection.get(entry.dataset.entryId);
         if (!table) continue;
@@ -179,6 +208,7 @@ export function registerResultLinkControls() {
         Hooks.on(`delete${type}`, scheduleRefresh);
     }
     Hooks.on("updateTableResult", scheduleRefresh);
+    Hooks.on("updateRollTable", scheduleRefresh);
     Hooks.on("updateCompendium", scheduleRefresh);
     Hooks.on("getFolderContextOptions", (directory, options) => {
         if (directory.collection !== game.tables) return;
