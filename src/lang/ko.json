@@ -1,6 +1,11 @@
 {
   "__MODULE_ID__": {
     "TokenRewards": {
+      "SharedTags": "공통 태그 · {tags}",
+      "FilterTables": "이름, 태그, 유형 또는 컬렉션으로 검색",
+      "NoMatchingTables": "일치하는 표 없음",
+      "TablesByGroup": "그룹별로 표 선택",
+      "UseCommonTable": "공통 표 사용",
       "RestockFromToken": "토큰에서 보충",
       "Recent": "이번 세션에서 최근 사용",
       "Suggested": "이름으로 추천한 표",

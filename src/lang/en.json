@@ -1,6 +1,11 @@
 {
   "__MODULE_ID__": {
     "TokenRewards": {
+      "SharedTags": "Shared tags · {tags}",
+      "FilterTables": "Filter tables by name, tag, type or collection",
+      "NoMatchingTables": "No matching tables",
+      "TablesByGroup": "Choose a table per group",
+      "UseCommonTable": "Use the common table",
       "RestockFromToken": "Restock from token",
       "Recent": "Recently used this session",
       "Suggested": "Suggested by name",

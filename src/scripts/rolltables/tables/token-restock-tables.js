@@ -92,8 +92,7 @@ export async function describeTokenInventoryLinks(tokens) {
     })));
 }
 
-function rankedMatches(entries, names) {
-    const search = new NameSearch(entries, { normalize: normalizeTableName, getTags: NameSearch.getTaggerTags });
+function rankedMatches(entries, search, names, sharedTags) {
     const matches = new Set();
     const add = list => list.forEach(entry => matches.add(entry));
     const words = new Set(names.flatMap(name => normalizeTableName(name).split(" ").filter(word => word.length >= 4)));
@@ -103,6 +102,9 @@ function rankedMatches(entries, names) {
             if (words.has(word)) add(search.search(word));
         }
     }
+    // An explicitly shared tag takes precedence over approximate name suggestions.
+    add(entries.filter(entry => sharedTags.has(entry.uuid))
+        .sort((a, b) => sharedTags.get(b.uuid).length - sharedTags.get(a.uuid).length));
     // A named NPC may have a profession embedded in a longer name, e.g. "Ada la Falegname".
     for (const word of [...words].sort((a, b) => b.length - a.length)) {
         add(search.search(word, { suggestions: true }).filter(entry => normalizeTableName(entry.name).split(" ").includes(word)));
@@ -121,11 +123,13 @@ function recipientKey(token, merchant) {
 export async function restockTableChoices(targets, pile, merchant) {
     const tokens = Array.isArray(targets) ? targets : targets ? [targets] : [];
     const world = [...game.tables.values()].filter(isInventoryTable);
-    const names = [...new Set(tokens.flatMap(token => [token.name, token.actor?.name, token.baseActor?.name]).filter(Boolean))];
-    const worldMatches = names.length ? rankedMatches(world, names).slice(0, 12) : [];
     const packs = [...game.packs.values()].filter(pack => pack.visible && pack.documentName === "RollTable");
     const indexes = await Promise.allSettled(packs.map(compendiumTables));
     const packed = indexes.flatMap(result => result.status === "fulfilled" ? result.value : []);
+    const searchOptions = { normalize: normalizeTableName, getTags: NameSearch.getTaggerTags };
+    const worldSearch = new NameSearch(world, searchOptions);
+    const packSearch = new NameSearch(packed, searchOptions);
+    const tableTags = new Map([...world, ...packed].map(entry => [entry.uuid, NameSearch.getTaggerTags(entry)]));
     const resolved = new Map(world.map(doc => [doc.uuid, doc]));
     function resolve(uuid) {
         if (!resolved.has(uuid)) resolved.set(uuid, (async () => {
@@ -135,7 +139,30 @@ export async function restockTableChoices(targets, pile, merchant) {
         return resolved.get(uuid);
     }
 
-    const packMatches = names.length ? rankedMatches(packed, names).slice(0, 12) : [];
+    const catalog = { world, packed, worldSearch, packSearch, tableTags, packs, indexes, resolve };
+    const forTargets = (recipients, isMerchant) => choicesForRecipients(recipients, pile, isMerchant, catalog);
+    return {
+        ...(await forTargets(tokens, merchant)),
+        /** Reuse the catalog to suggest tables for one inventory group. */
+        forTargets,
+    };
+}
+
+async function choicesForRecipients(tokens, pile, merchant, catalog) {
+    const { world, packed, worldSearch, packSearch, tableTags, packs, indexes, resolve } = catalog;
+    const names = [...new Set(tokens.flatMap(token => [token.name, token.actor?.name, token.baseActor?.name]).filter(Boolean))];
+    const tagKey = tag => tag.normalize("NFC").toLowerCase();
+    const recipientTags = new Set(tokens.flatMap(token => [token, token.actor, token.baseActor])
+        .flatMap(NameSearch.getTaggerTags).map(tagKey));
+    const sharedTags = new Map();
+    if (recipientTags.size) {
+        for (const [uuid, tags] of tableTags) {
+            const shared = tags.filter(tag => recipientTags.has(tagKey(tag)));
+            if (shared.length) sharedTags.set(uuid, shared);
+        }
+    }
+    const worldMatches = rankedMatches(world, worldSearch, names, sharedTags).slice(0, 12);
+    const packMatches = rankedMatches(packed, packSearch, names, sharedTags).slice(0, 12);
     const parents = [...worldMatches, ...(await Promise.all(packMatches.map(entry => resolve(entry.uuid)))).filter(Boolean)];
 
     const configured = [];
@@ -177,7 +204,8 @@ export async function restockTableChoices(targets, pile, merchant) {
                 children.set(child.uuid, child);
             }
         }
-        const label = key(configured.includes(table.uuid) ? "Configured" : "Suggested");
+        const label = configured.includes(table.uuid) ? key("Configured") : sharedTags.has(table.uuid)
+            ? game.i18n.format(`${MODULE_ID}.TokenRewards.SharedTags`, { tags: sharedTags.get(table.uuid).join(", ") }) : key("Suggested");
         return { label: label + " · " + table.name, docs: [{ table }, ...[...children.values()].map(child => ({ table: child, child: true }))] };
     }));
     for (const group of rootGroups) addGroup(group.label, group.docs);
@@ -187,7 +215,7 @@ export async function restockTableChoices(targets, pile, merchant) {
         const docs = indexes[i].value.filter(entry => !tables.has(entry.uuid)).map(table => ({ table }));
         addGroup(pack.title ?? pack.metadata?.label ?? pack.collection, docs);
     }
-    return { groups, tables, category };
+    return { groups, tables, category, sharedTags };
 }
 
 /** Keep only the last three successful choices for this kind of recipient in this GM session. */

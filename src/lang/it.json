@@ -5,6 +5,11 @@
       "harvestCheckTotal": "Inserisci il totale della prova di abilità, inclusi i modificatori."
     },
     "TokenRewards": {
+      "SharedTags": "Tag in comune · {tags}",
+      "FilterTables": "Cerca per nome, tag, tipo o raccolta",
+      "NoMatchingTables": "Nessuna tabella corrispondente",
+      "TablesByGroup": "Scegli una tabella per gruppo",
+      "UseCommonTable": "Usa la tabella comune",
       "RestockFromToken": "Rifornisci dal token",
       "Recent": "Usate di recente in questa sessione",
       "Suggested": "Suggerite per nome",

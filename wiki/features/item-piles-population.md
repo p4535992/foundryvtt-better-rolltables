@@ -16,7 +16,11 @@ To start from one token, right-click it and choose **Restock from token** (the o
 
 For example, create a Better table named **Carpenter** and link two Loot tables, **Timber** and **Tools**, as results. The token **Ada the Carpenter** can use **Carpenter** to draw with the parent’s weights and quantities, or **↳ Tools** to draw directly from that child. A **Wolf** table can link Harvest tables in the same way. Suggestions include Better, Loot and Harvest tables, plus standard tables that link to items or tables or award currency. Story tables are omitted from this picker.
 
+Tag **Ada** and the **Workshop stock** table with the same Tagger tag, such as `carpenter`. The table then appears with **Shared tags · carpenter**. BRT reads tags from the token, actor and prototype token and checks tables in the world and readable compendiums. Type a name, tag, table type or collection in the search field to narrow the list.
+
 To restock several tokens, select them on the canvas and choose **Restock tokens** in the BRT table sheet or the table’s sidebar context menu. Starting from a table or dropping it on a token preselects that table. You can choose an alternative for this delivery. Item Piles merchant, pile and vault windows offer the same chooser. Ordinary monsters and NPCs can receive inventory directly and keep their current token type.
+
+With tokens from different actors selected, enable **Choose a table per group** to see a searchable selector for each base actor. For three wolves and a bandit, you can assign **Wolf harvest** to the wolves and leave the bandit on the common **Bandit loot** table. Each group has its own suggestions. The **Unlink** choice still determines whether each wolf rolls separately or the linked wolves share one draw. BRT checks all selected tables and collects any required Harvest checks before delivering items.
 
 Selected tokens linked to the same actor appear in one row with their names, count and an **Unlink from actor before rolling** checkbox. Leave it checked to detach each selected token in that group and roll independently for each inventory. Clear it to roll once for the actor’s shared inventory using the first listed token. Each already-unlinked token has its own row and receives its own draw. Cancelling closes the form before any token or inventory changes.
 

@@ -404,6 +404,31 @@ test("token table suggestions include the named parent and direct inventory chil
   assert.ok(packOnly.tables.has(untyped.uuid));
   assert.deepEqual(configured, [{ uuid: "RollTable.missing", timesToRoll: "2d4" }]);
   assert.equal(game.tables.size, 0);
+
+  game.tables.set(supplies.uuid, supplies);
+  supplies.flags.tagger = { tags: ["Falegname", "legno", "legno:blu"] };
+  packedParent.flags.tagger = { tags: ["FALEGNAME"] };
+  wolf.flags.tagger = { tags: ["bosco"] };
+  const aldo = {
+    name: "Aldo",
+    flags: { tagger: { tags: " legno, legno/blu" } },
+    actor: { prototypeToken: { flags: { tagger: { tags: ["falegname"] } } } },
+  };
+  const bruno = { name: "Bruno", actor: { flags: { tagger: { tags: ["BOSCO"] } } } };
+  const tagged = await restockTableChoices([aldo, bruno], null, false);
+  const groupSearch = t.mock.method(pack, "getIndex");
+  const vendorChoices = await tagged.forTargets([aldo], true);
+  const wolfChoices = await tagged.forTargets([bruno], false);
+  assert.deepEqual(vendorChoices.sharedTags.get(supplies.uuid), ["Falegname", "legno"]);
+  assert.deepEqual(vendorChoices.sharedTags.get(packedParent.uuid), ["FALEGNAME"]);
+  assert.equal(vendorChoices.sharedTags.has(wolf.uuid), false);
+  assert.deepEqual(wolfChoices.sharedTags.get(wolf.uuid), ["bosco"]);
+  assert.equal(wolfChoices.sharedTags.has(supplies.uuid), false);
+  assert.deepEqual(
+    vendorChoices.groups.filter(({ label }) => label.includes("SharedTags")).map(({ docs }) => docs[0].table.uuid),
+    [supplies.uuid, packedParent.uuid],
+  );
+  assert.equal(groupSearch.mock.callCount(), 0);
 });
 
 test("the restock notice identifies only native inventory links for the chosen target and link mode", async (t) => {
@@ -616,6 +641,41 @@ test("restock rolls once per shared actor or independently after unlink, with op
   assert.deepEqual(itemPileData(second).tablesForPopulate, localTables);
   assert.equal(conversion.mock.callCount(), 3);
   assert.equal(warnings.length, 1);
+
+  const { BRTHarvestHelpers } = await import("../src/scripts/rolltables/tables/harvest/harvest-helpers.js");
+  const harvest = { ...doc, getFlag: (_module, key) => (key === FLAGS.TABLE_TYPE_KEY ? "harvest" : undefined) };
+  const onRestocked = t.mock.fn();
+  const assignments = {
+    tablesByToken: new Map([
+      [second.uuid, harvest],
+      [third.uuid, harvest],
+    ]),
+    onRestocked,
+  };
+  const options = { displayChat: false, rollAsTableType: "loot" };
+  const harvestCheck = t.mock.method(BRTHarvestHelpers, "rollFromSheet", async () => undefined);
+  await populateSceneTokens(doc, tokens, options, true, assignments);
+  assert.equal(rolls.mock.callCount(), 5);
+  assert.equal(onRestocked.mock.callCount(), 0);
+  harvestCheck.mock.mockImplementation(async (source, draw) => draw(source, { dc: 15 }));
+  await populateSceneTokens(doc, tokens, options, true, assignments);
+  assert.deepEqual(
+    onRestocked.mock.calls.map(({ arguments: [token, source] }) => [token.id, source === harvest]),
+    [
+      ["first", false],
+      ["second", true],
+      ["third", true],
+    ],
+  );
+  assert.deepEqual(
+    rolls.mock.calls.slice(-3).map((call) => [call.this.rollAsTableType, call.this.options.dc]),
+    [
+      ["loot", undefined],
+      ["harvest", 15],
+      ["harvest", 15],
+    ],
+  );
+  assert.equal(harvestCheck.mock.callCount(), 2);
 });
 
 test("compendium links resolve by current document ID, tolerate name-only legacy rows and never merge different packs", async () => {

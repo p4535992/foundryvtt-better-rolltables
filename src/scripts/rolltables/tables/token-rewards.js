@@ -107,10 +107,8 @@ export async function populateSceneTokens(table, targets = null, options = {}, p
         locks.add(destination);
     }
     if ([...locks].some(id => busy.has(id))) return ui.notifications.warn(game.i18n.localize(key("Busy")));
-    const type = options.rollAsTableType ?? table.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.TABLE_TYPE_KEY) ?? table.sheet?.constructor.brtTableType;
-    const harvest = type === CONSTANTS.TABLE_TYPE_HARVEST;
-    const drawForSelection = async (_table, check) => {
-        for (const references of pending.values()) {
+    const drawForSelection = async ({ source, type, recipients, check }) => {
+        for (const references of recipients) {
             const reference = references[0];
             const { worldActorUuid } = reference;
             let stage = "TargetChanged";
@@ -123,7 +121,7 @@ export async function populateSceneTokens(table, targets = null, options = {}, p
                 }
                 const actor = restock ? inventoryActor(reference, worldActorUuid) : token.actor;
                 stage = "Draw";
-                const path = table.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.GENERIC_TOKEN_ROLL_PATH);
+                const path = source.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.GENERIC_TOKEN_ROLL_PATH);
                 const rollOptions = { ...options };
                 if (path && rollOptions.roll == null) {
                     const value = foundry.utils.getProperty(actor, path);
@@ -133,7 +131,7 @@ export async function populateSceneTokens(table, targets = null, options = {}, p
                     }
                     rollOptions.roll = String(Math.floor(Number(value)));
                 }
-                const { draw, brtTable, additionalRolls } = await prepareRollPlus(table, {
+                const { draw, brtTable, additionalRolls } = await prepareRollPlus(source, {
                     rollMode: "gmroll", ...rollOptions, ...check, rollAsTableType: type, stackResultsWithBRTLogic: false,
                 });
                 const rolledItems = await ItemPilesHelpers._convertResultsToStackedItems(draw.results, { preserveSources: !!restock });
@@ -170,17 +168,17 @@ export async function populateSceneTokens(table, targets = null, options = {}, p
                         ui.notifications.warn(game.i18n.format(key("ConversionFailed"), { name: reference.name }));
                     }
                 }
-                restock?.onRestocked?.(sceneToken(reference));
+                restock?.onRestocked?.(sceneToken(reference), source);
                 if (options.displayChat === false) continue;
                 stage = "Chat";
-                const card = harvest
+                const card = type === CONSTANTS.TABLE_TYPE_HARVEST
                     ? new HarvestChatCard(draw.results, brtTable.rollMode, draw.roll, currency)
                     : new LootChatCard(draw.results, currency, brtTable.rollMode, draw.roll);
                 card.speaker = ChatMessage.getSpeaker({ token: sceneToken(reference) });
                 if (restock) card.restockSummary = delivered.length
                     ? game.i18n.format(key("Added"), { items: delivered.map(({ item, quantity }) => `${quantity} × ${item.name}`).join(", ") })
                     : game.i18n.localize(key("NoItems"));
-                await card.createChatCard(table, additionalRolls);
+                await card.createChatCard(source, additionalRolls);
             } catch (error) {
                 console.error(`${CONSTANTS.MODULE_ID} | ${reference.uuid} | ${stage}`, error);
                 ui.notifications.error(game.i18n.format(key("Failed"), { name: reference.name, stage: stage === "Stock" ? error.message : game.i18n.localize(key(stage)) }));
@@ -189,8 +187,24 @@ export async function populateSceneTokens(table, targets = null, options = {}, p
     };
     for (const id of locks) busy.add(id);
     try {
-        if (harvest && promptHarvest) await BRTHarvestHelpers.rollFromSheet(table, drawForSelection);
-        else await drawForSelection(table);
+        const batches = new Map();
+        for (const references of pending.values()) {
+            const source = restock?.tablesByToken?.get(references[0].uuid) ?? table;
+            if (!batches.has(source)) {
+                if (!source.testUserPermission(game.user, "OBSERVER")) return ui.notifications.warn(game.i18n.localize(key("DropFailed")));
+                const type = (source === table ? options.rollAsTableType : undefined)
+                    ?? source.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.TABLE_TYPE_KEY) ?? source.sheet?.constructor.brtTableType;
+                batches.set(source, { source, type, recipients: [], check: {} });
+            }
+            batches.get(source).recipients.push(references);
+        }
+        // Collect every harvest check before unlinking the first token or delivering inventory.
+        for (const batch of batches.values()) {
+            if (batch.type !== CONSTANTS.TABLE_TYPE_HARVEST || !promptHarvest) continue;
+            batch.check = await BRTHarvestHelpers.rollFromSheet(batch.source, (_source, check = {}) => check);
+            if (!batch.check) return;
+        }
+        for (const batch of batches.values()) await drawForSelection(batch);
     } finally {
         for (const id of locks) busy.delete(id);
     }

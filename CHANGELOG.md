@@ -4,6 +4,7 @@
 
 ### Added
 
+- Restocking suggests RollTables that share Tagger tags with the selected token, actor or prototype token and shows the matching tags. GMs can filter the chooser by name, tag, type or collection, and optionally assign different tables to groups of tokens in one delivery.
 - **Restock tokens** shows each target’s inventory tables from Item Piles alongside alternatives. Name suggestions list world tables first, followed by compendium matches. Other eligible tables are available under their pack names and roll directly from the compendium. Opening the dialog from a sheet or dropping a table preselects it. Choosing a different table applies only to that delivery and preserves the saved Item Piles links and roll settings.
 - GMs can right-click a scene token and choose **Restock from token**. BRT suggests readable world and compendium tables by token or actor name and lists a matching table's direct child tables. GMs can draw the parent with its normal nested rolls or pick one child. Recent choices last for the GM's session. Existing Item Piles merchants offer **Generate new stock** and **Replenish assortment**, both based on a fresh roll.
 - GMs can drag a world or compendium RollTable onto a scene token to open **Restock tokens** for that token. The same confirmation is available for selected tokens from a BRT sheet, the table directory and Item Piles windows. Confirm to draw and deliver items, optionally credit rolled currencies, or top up existing stock to the rolled quantity.
