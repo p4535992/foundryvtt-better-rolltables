@@ -89,6 +89,15 @@ const { addJournalPageResult, rollFromSheet, scrollPastResults, syncRollButton }
 const flags = (values) => ({ [MODULE_ID]: values });
 const table = { getFlag: () => undefined, replacement: true, formula: "1d4", results: [] };
 
+test("numeric and string zero both override the table's default draw count", async () => {
+  for (const rollsAmount of [0, "0"]) {
+    const roller = new BetterRollTable(table, { rollsAmount });
+    await roller.initialize();
+    assert.equal(roller.options.rollsAmount, 0);
+    assert.deepEqual((await roller.betterRoll()).results, []);
+  }
+});
+
 test("every declared locale has the restock, currency and relink messages with their format arguments", async () => {
   const src = new URL("../src/", import.meta.url);
   const readJson = async (path) => JSON.parse(await readFile(new URL(path, src), "utf8"));
@@ -1906,15 +1915,15 @@ test("Story uses the selected page of the original draw and shares token totals 
     documentName: "JournalEntryPage",
     text: {
       content:
-        "<p>#definition</p><p>[[0]] as {count}</p><p>#story</p><p>Public {count}</p><p>#storyGM</p><p>Secret {count}</p>",
+        "<p>#definition</p><p>[[0]] as {count}</p><p><b>#story</b></p><p>Public {count} #Amber</p><p style='color:#ff0000'>Red</p><p>#storyGM</p><p>Secret {count} mentions #story</p>",
     },
   };
   globalThis.fromUuid = async (uuid) => (uuid === "JournalEntry.j.JournalEntryPage.p" ? page : null);
   await builder.drawStory([
     { flags: flags({ [FLAGS.GENERIC_RESULT_JOURNAL_PAGE_UUID]: "JournalEntry.j.JournalEntryPage.p" }) },
   ]);
-  assert.equal(builder.getGeneratedStory(), "<p>Public 0</p>");
-  assert.equal(builder.getGeneratedStoryGM(), "<p>Secret 0</p>");
+  assert.equal(builder.getGeneratedStory(), "<p>Public 0 #Amber</p><p style='color:#ff0000'>Red</p>");
+  assert.equal(builder.getGeneratedStoryGM(), "<p>Secret 0 mentions #story</p>");
   const sample = JSON.parse(
     await readFile(new URL("../packs-src/brt-story/brt-better-random-npc.json", import.meta.url)),
   );

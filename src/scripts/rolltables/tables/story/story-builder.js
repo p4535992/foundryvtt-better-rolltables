@@ -69,31 +69,16 @@ export class StoryBuilder {
         let parseMode = PARSE_MODE.DEFINITION;
 
         for (const line of lines) {
-            // Logger.log("LINE ", line);
-            const sectionMatch = /.*#([a-zA-Z]+)/.exec(line);
-            if (sectionMatch) {
-                switch (sectionMatch[1].toLowerCase()) {
-                    case "story":
-                        parseMode = PARSE_MODE.STORY;
-                        break;
-                    case "storygm":
-                        parseMode = PARSE_MODE.STORYGM;
-                        break;
-                    case "definition":
-                        parseMode = PARSE_MODE.DEFINITION;
-                        break;
-                }
-            } else {
-                if (parseMode === PARSE_MODE.STORY) {
-                    this._story += line;
-                } else if (parseMode === PARSE_MODE.STORYGM) {
-                    this._storyGm += line;
-                } else if (parseMode === PARSE_MODE.DEFINITION) {
-                    const matches = /\s*<p>(.+)\sas\s(.+)<\/p>/i.exec(line);
-                    if (matches) {
-                        await this._processDefinition(matches[1], matches[2]);
-                    }
-                }
+            // Only a standalone heading changes section. Keep the original markup in story paragraphs.
+            const heading = line.replace(/<[^>]*>/g, "").trim().toLowerCase();
+            if (heading === "#story") parseMode = PARSE_MODE.STORY;
+            else if (heading === "#storygm") parseMode = PARSE_MODE.STORYGM;
+            else if (heading === "#definition") parseMode = PARSE_MODE.DEFINITION;
+            else if (parseMode === PARSE_MODE.STORY) this._story += line;
+            else if (parseMode === PARSE_MODE.STORYGM) this._storyGm += line;
+            else if (parseMode === PARSE_MODE.DEFINITION) {
+                const matches = /\s*<p>(.+)\sas\s(.+)<\/p>/i.exec(line);
+                if (matches) await this._processDefinition(matches[1], matches[2]);
             }
         }
     }

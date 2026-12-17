@@ -26,6 +26,9 @@
 
 ### Fixed
 
+- A single active GM handles automatic token placement rewards, including when an assistant GM is the only GM online. Tokens stay linked when there is nothing to deliver. Item Piles population supports legacy world table IDs and skips unresolved tables.
+- Story paragraphs retain hashtags and HTML colors. Only a standalone section heading switches between definitions, public text and GM text.
+- A numeric roll count of zero draws no results. Both actor-list macro methods accept an omitted options argument.
 - A valid native result UUID keeps pointing to the same item after a rename, including when another item takes its previous name.
 - Token restocks use the recipient's challenge rating inside nested treasure tables. The Dire Wolf in the encounter example links to the D&D 5e monster compendium.
 - Distinct percentage draws consume only the chosen row. Macros can override both distinct-result settings for a draw.

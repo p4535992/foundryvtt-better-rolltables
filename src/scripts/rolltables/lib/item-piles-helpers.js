@@ -546,20 +546,22 @@ export default class ItemPilesHelpers {
         if (!decision.run) {
             return { items: [], skipped: true, reason: decision.reason };
         }
-        await ItemPilesHelpers._unlinkToken(targetDocument, options);
         const pileData = actor.getFlag("item-piles", "data") ?? {};
         const tables = Array.isArray(pileData.tablesForPopulate)
             ? pileData.tablesForPopulate
             : pileData.tablesForPopulate
               ? [pileData.tablesForPopulate]
               : [];
-        if (!tables.length) {
-            return { items: [], skipped: true, reason: "no-tables" };
-        }
         const items = [];
+        let drewTable = false;
         for (const tableData of tables) {
-            items.push(...(await ItemPilesHelpers._rollPopulationTable(tableData)));
+            const rolledItems = await ItemPilesHelpers._rollPopulationTable(tableData);
+            if (!rolledItems) continue;
+            drewTable = true;
+            items.push(...rolledItems);
         }
+        if (!drewTable) return { items: [], skipped: true, reason: "no-tables" };
+        if (items.length) await ItemPilesHelpers._unlinkToken(targetDocument, options);
         const itemTarget = ItemPilesHelpers._autoPopulateTarget(targetDocument, actor, options);
         if (items.length) {
             await ItemPilesHelpers.addItems(itemTarget, items, {
@@ -653,19 +655,15 @@ export default class ItemPilesHelpers {
         if (!decision.run) {
             return { items: [], skipped: true, reason: decision.reason };
         }
-        await ItemPilesHelpers._unlinkToken(targetDocument, options);
         const api = game.modules.get(CONSTANTS.MODULE_ID).api;
         const actorList = await api.retrieveActorList(actor, { brtTypes: options.brtTypes });
-        const tables = actorList?.rollTableList ?? [];
+        const tables = (actorList?.rollTableList ?? []).filter(entry => entry.rollTable);
         const hasCurrencies = options.addCurrencies !== false && !!actorList?.currencies;
         if (!tables.length && !hasCurrencies) {
             return { items: [], skipped: true, reason: "no-tables" };
         }
         const items = [];
         for (const tableData of tables) {
-            if (!tableData.rollTable) {
-                continue;
-            }
             items.push(
                 ...(await ItemPilesHelpers.rollTable(tableData.rollTable, {
                     timesToRoll: tableData.options?.rollsAmount ?? "1",
@@ -674,13 +672,14 @@ export default class ItemPilesHelpers {
                 })),
             );
         }
+        if (items.length || hasCurrencies) await ItemPilesHelpers._unlinkToken(targetDocument, options);
         const itemTarget = ItemPilesHelpers._autoPopulateTarget(targetDocument, actor, options);
         if (items.length) {
             await ItemPilesHelpers.addItems(itemTarget, items, {
                 removeExistingActorItems: !!options.removeExistingActorItems,
             });
         }
-        if (options.addCurrencies !== false && actorList.currencies) {
+        if (hasCurrencies) {
             await ItemPilesHelpers.addCurrencies(itemTarget, actorList.currencies);
         }
         await targetDocument.update({
@@ -731,17 +730,14 @@ export default class ItemPilesHelpers {
 
     /**
      * Roll one entry of `flags.item-piles.data.tablesForPopulate`.
-     * @param {{uuid?: string, timesToRoll?: string|number, addAll?: boolean, items?: Object<string,string>, customCategory?: string}} tableData
-     * @returns {Promise<ItemData[]>}
+     * @param {{uuid?: string, id?: string, timesToRoll?: string|number, addAll?: boolean, items?: Object<string,string>, customCategory?: string}} tableData
+     * @returns {Promise<ItemData[]|null>} Null when the configured reference cannot be resolved.
      */
     static async _rollPopulationTable(tableData) {
-        if (!tableData?.uuid) {
-            return [];
-        }
-        const table = await RetrieveHelpers.getRollTableAsync(tableData.uuid);
-        if (!table) {
-            return [];
-        }
+        const [uuid] = ItemPilesHelpers.populationTableUuids(tableData);
+        if (!uuid) return null;
+        const table = await RetrieveHelpers.getRollTableAsync(uuid, true);
+        if (!table) return null;
         const customCategory =
             typeof tableData.customCategory === "string" && tableData.customCategory.trim()
                 ? tableData.customCategory.trim()

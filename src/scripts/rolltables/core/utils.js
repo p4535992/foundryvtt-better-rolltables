@@ -176,7 +176,7 @@ export class BRTUtils {
         }
 
         let rollsAmount;
-        if (options?.rollsAmount) {
+        if (options.rollsAmount != null && options.rollsAmount !== "") {
             if (isRealNumber(options?.rollsAmount)) {
                 rollsAmount = options?.rollsAmount;
             } else {

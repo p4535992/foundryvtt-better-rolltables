@@ -249,12 +249,47 @@ test("autoPopulateActorList skips a list without tables or currencies", async (t
     throw new Error("addCurrencies must not run for an empty list");
   });
 
-  assert.deepEqual(await ItemPilesHelpers.autoPopulateActorList(actor), {
+  const token = new TokenDocument(actor);
+  assert.deepEqual(await ItemPilesHelpers.autoPopulateActorList(token, { unlinkToken: true }), {
     items: [],
     skipped: true,
     reason: "no-tables",
   });
   assert.equal(actor.updates.length, 0);
+  assert.equal(token.actorLink, true);
+  assert.equal(token.updates.length, 0);
+});
+
+test("unresolved pile tables leave the linked token eligible for a later retry", async (t) => {
+  globalThis.game = createGame();
+  const actor = new Actor("Merchant");
+  const token = new TokenDocument(actor);
+  actor.flags["item-piles.data"] = { tablesForPopulate: [{ id: "supplies" }] };
+  stub(t, ItemPilesHelpers, "isValidItemPile", () => true);
+  const { RetrieveHelpers } = await import("../src/scripts/rolltables/lib/retrieve-helpers.js");
+  let table;
+  stub(t, RetrieveHelpers, "getRollTableAsync", async (uuid) => {
+    assert.equal(uuid, "RollTable.supplies");
+    return table;
+  });
+  const options = { force: true, unlinkToken: true };
+  const skipped = await ItemPilesHelpers.autoPopulateItemPile(token, options);
+  assert.equal(skipped.reason, "no-tables");
+  assert.equal(token.actorLink, true);
+  assert.equal(token.updates.length, 0);
+  table = { name: "Supplies" };
+  const goods = [{ name: "Linen" }];
+  stub(t, ItemPilesHelpers, "rollTable", async (doc) => {
+    assert.equal(doc, table);
+    return goods;
+  });
+  stub(t, ItemPilesHelpers, "addItems", async (target, items) => {
+    assert.equal(target, token);
+    assert.deepEqual(items, goods);
+  });
+  const delivered = await ItemPilesHelpers.autoPopulateItemPile(token, options);
+  assert.deepEqual(delivered, { skipped: false, items: goods });
+  assert.equal(token.actorLink, false);
 });
 
 test("autoPopulateActorList adds currencies when the list has no tables", async (t) => {

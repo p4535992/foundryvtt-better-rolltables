@@ -690,7 +690,7 @@ const API = {
      * @param {('none'|'better'|'loot'|'harvest'|'story')[]} [options.brtTypes=null]
      * @returns {Promise<{rollTableList:{rollTable:RollTable;options:{rollsAmount:string;rollAsTableType:string;}}[];currencies:string}>}
      */
-    async retrieveActorList(actor, options) {
+    async retrieveActorList(actor, options = {}) {
         const brtTypes = parseAsArray(options.brtTypes);
         const actorTmp = await RetrieveHelpers.getActorAsync(actor);
         return await BRTActorList.retrieveActorList(actorTmp, brtTypes);
@@ -703,7 +703,7 @@ const API = {
      * @param {('none'|'better'|'loot'|'harvest'|'story')[]} [options.brtTypes=null]
      * @returns {Promise<ItemData[]>} Item Data Array.  An array of objects, each containing the item that was added or updated, and the quantity that was added
      */
-    async retrieveItemsDataFromRollTableResultActorList(actor, options) {
+    async retrieveItemsDataFromRollTableResultActorList(actor, options = {}) {
         const brtTypes = parseAsArray(options.brtTypes);
         const actorTmp = await RetrieveHelpers.getActorAsync(actor);
         const brtActorList = await this.retrieveActorList(actorTmp, {
