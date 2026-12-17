@@ -1,7 +1,7 @@
 /** @import { Actor, Item, ItemData, RollTable, TableResult, Token, TokenDocument } from "../types.js" */
 
 import { CONSTANTS } from "../constants/constants.js";
-import { commercialName, isEmptyObject, itemFilterMatchesResult, normalizeItemFilters, resetTableResults } from "./lib.js";
+import { commercialName, isEmptyObject, itemFilterMatchesResult, normalizeItemFilters } from "./lib.js";
 import Logger from "./logger.js";
 import { RetrieveHelpers } from "./retrieve-helpers.js";
 
@@ -29,6 +29,7 @@ export default class ItemPilesHelpers {
     static AUTO_POPULATE_FLAGS = {
         ENABLED: CONSTANTS.FLAGS.GENERIC_AUTO_POPULATED,
         COMPLETED_AT: CONSTANTS.FLAGS.GENERIC_AUTO_POPULATED_AT,
+        PENDING_CURRENCY: "brt-auto-populate-pending-currency",
     };
 
     /** Read the RollTable references in Item Piles population settings, including legacy world table IDs. */
@@ -561,12 +562,13 @@ export default class ItemPilesHelpers {
             items.push(...rolledItems);
         }
         if (!drewTable) return { items: [], skipped: true, reason: "no-tables" };
-        if (items.length) await ItemPilesHelpers._unlinkToken(targetDocument, options);
+        if (items.length) await ItemPilesHelpers._beginAutoPopulateDelivery(targetDocument, options);
         const itemTarget = ItemPilesHelpers._autoPopulateTarget(targetDocument, actor, options);
         if (items.length) {
-            await ItemPilesHelpers.addItems(itemTarget, items, {
+            const delivered = await ItemPilesHelpers.addItems(itemTarget, items, {
                 removeExistingActorItems: !!options.removeExistingActorItems,
             });
+            if (delivered === false) return { items: [], skipped: true, reason: "items-cancelled" };
         }
         await targetDocument.update({
             [`flags.${CONSTANTS.MODULE_ID}.${ItemPilesHelpers.AUTO_POPULATE_FLAGS.ENABLED}`]: true,
@@ -599,15 +601,19 @@ export default class ItemPilesHelpers {
     }
 
     /**
-     * Unlink the token when requested, so the rolled items stay on the token's actor.
+     * Start a new delivery and detach the token if its inventory should be local.
      * @param {TokenDocument|Actor} targetDocument The document that stores the flags.
-     * @param {{unlinkToken?: boolean}} [options] Options for this run.
+     * @param {{force?: boolean, unlinkToken?: boolean}} [options] Options for this run.
      * @returns {Promise<void>}
      */
-    static async _unlinkToken(targetDocument, options = {}) {
-        if (options.unlinkToken && targetDocument instanceof TokenDocument && targetDocument.actorLink) {
-            await targetDocument.update({ actorLink: false });
+    static async _beginAutoPopulateDelivery(targetDocument, options = {}) {
+        const changes = {};
+        const completed = ItemPilesHelpers.AUTO_POPULATE_FLAGS.COMPLETED_AT;
+        if (options.force && targetDocument.getFlag(CONSTANTS.MODULE_ID, completed)) {
+            changes[`flags.${CONSTANTS.MODULE_ID}.-=${completed}`] = null;
         }
+        if (options.unlinkToken && targetDocument instanceof TokenDocument && targetDocument.actorLink) changes.actorLink = false;
+        if (Object.keys(changes).length) await targetDocument.update(changes);
     }
 
     /**
@@ -655,6 +661,11 @@ export default class ItemPilesHelpers {
         if (!decision.run) {
             return { items: [], skipped: true, reason: decision.reason };
         }
+        const pending = targetDocument.getFlag(CONSTANTS.MODULE_ID, ItemPilesHelpers.AUTO_POPULATE_FLAGS.PENDING_CURRENCY);
+        if (pending) {
+            if (options.addCurrencies === false) return { items: [], skipped: true, reason: "currency-pending" };
+            return ItemPilesHelpers._finishActorList(targetDocument, actor, [], pending, true);
+        }
         const api = game.modules.get(CONSTANTS.MODULE_ID).api;
         const actorList = await api.retrieveActorList(actor, { brtTypes: options.brtTypes });
         const tables = (actorList?.rollTableList ?? []).filter(entry => entry.rollTable);
@@ -672,20 +683,29 @@ export default class ItemPilesHelpers {
                 })),
             );
         }
-        if (items.length || hasCurrencies) await ItemPilesHelpers._unlinkToken(targetDocument, options);
+        if (items.length || hasCurrencies) await ItemPilesHelpers._beginAutoPopulateDelivery(targetDocument, options);
         const itemTarget = ItemPilesHelpers._autoPopulateTarget(targetDocument, actor, options);
         if (items.length) {
-            await ItemPilesHelpers.addItems(itemTarget, items, {
+            const delivered = await ItemPilesHelpers.addItems(itemTarget, items, {
                 removeExistingActorItems: !!options.removeExistingActorItems,
             });
+            if (delivered === false) return { items: [], skipped: true, reason: "items-cancelled" };
         }
-        if (hasCurrencies) {
-            await ItemPilesHelpers.addCurrencies(itemTarget, actorList.currencies);
+        return ItemPilesHelpers._finishActorList(targetDocument, itemTarget, items, hasCurrencies && actorList.currencies);
+    }
+
+    /** Resume only the currency step if the items of this delivery have already been added. */
+    static async _finishActorList(targetDocument, itemTarget, items, currency, resuming = false) {
+        const { ENABLED, COMPLETED_AT, PENDING_CURRENCY } = ItemPilesHelpers.AUTO_POPULATE_FLAGS;
+        const scope = `flags.${CONSTANTS.MODULE_ID}`;
+        const mixedDelivery = Boolean(currency && items.length);
+        if (mixedDelivery) await targetDocument.update({ [`${scope}.${PENDING_CURRENCY}`]: currency });
+        if (currency && await ItemPilesHelpers.addCurrencies(itemTarget, currency) === false) {
+            return { items, skipped: true, reason: "currency-cancelled" };
         }
-        await targetDocument.update({
-            [`flags.${CONSTANTS.MODULE_ID}.${ItemPilesHelpers.AUTO_POPULATE_FLAGS.ENABLED}`]: true,
-            [`flags.${CONSTANTS.MODULE_ID}.${ItemPilesHelpers.AUTO_POPULATE_FLAGS.COMPLETED_AT}`]: new Date().toISOString(),
-        });
+        const update = { [`${scope}.${ENABLED}`]: true, [`${scope}.${COMPLETED_AT}`]: new Date().toISOString() };
+        if (resuming || mixedDelivery) update[`${scope}.-=${PENDING_CURRENCY}`] = null;
+        await targetDocument.update(update);
         return { items, skipped: false };
     }
 
@@ -817,58 +837,15 @@ export default class ItemPilesHelpers {
     static async rollTable(tableReference, options) {
         const table = await RetrieveHelpers.getRollTableAsync(tableReference);
 
-        const resetTable = !!options.resetTable; // true;
-        const normalizeTable = !!options.normalizeTable; // false;
-        const rollsAmount = isEmptyObject(options.rollsAmount) ? options.timesToRoll : options.rollsAmount;
-
-        if (!options.formula) {
-            options.formula = table.formula;
-        }
-
-        //const table = await fromUuid(tableUuid);
-
-        if (!table.uuid.startsWith("Compendium")) {
-            if (resetTable) {
-                await resetTableResults(table);
-            }
-
-            if (normalizeTable) {
-                await table.update({
-                    results: table.results.map((result) => ({
-                        _id: result.id,
-                        weight: result.range[1] - (result.range[0] - 1),
-                    })),
-                });
-                await table.normalize();
-            }
-        }
-
-        // START MOD 4535992
-        /*
-        const roll = new Roll(formula.toString(), rollData).evaluateSync();
-        if (roll.total <= 0) {
-        return [];
-        }
-        let results = [];
-        if (game.modules.get(CONSTANTS.MODULE_ID)?.active) {
-            results = (await game.modules.get(CONSTANTS.MODULE_ID).api.roll(table)).itemsData.map(result => ({
-                documentCollection: result.documentCollection,
-                documentId: result.documentId,
-                text: result.text || result.name,
-                img: result.img,
-                quantity: 1
-            }));
-        } else {
-            results = (await table.drawMany(roll.total, { displayChat, recursive: true })).results;
-        }
-        */
-        options.displayChat = false;
-        options.rollsAmount = rollsAmount;
+        options = {
+            ...options,
+            formula: options.formula || table.formula,
+            displayChat: false,
+            rollsAmount: isEmptyObject(options.rollsAmount) ? options.timesToRoll : options.rollsAmount,
+        };
         const filters = ItemPilesHelpers.inventoryFilters(table, options);
         const { results, resolvedItems } = await ItemPilesHelpers._drawFilteredResults(table, options, filters);
-        // END MOD 4535992
-        const itemsRetrieved = await ItemPilesHelpers._convertResultsToStackedItems(results, options, resolvedItems);
-        return itemsRetrieved;
+        return ItemPilesHelpers._convertResultsToStackedItems(results, options, resolvedItems);
     }
 
     /**
@@ -885,10 +862,12 @@ export default class ItemPilesHelpers {
      * The accepted results and the item data already resolved for them.
      */
     static async _drawFilteredResults(table, options, filters) {
-        const api = game.modules.get(CONSTANTS.MODULE_ID).api;
-        const first = (await api.betterTableRoll(table, { ...options })) ?? [];
-        return ItemPilesHelpers.selectFilteredResults(table, first, filters, async amount =>
-            (await api.betterTableRoll(table, { ...options, rollsAmount: amount, resetTable: false })) ?? []);
+        const { betterTables } = game.modules.get(CONSTANTS.MODULE_ID).api;
+        const packDraws = new Set();
+        const draw = async (drawOptions) => (await betterTables.executeRollPlus(table, drawOptions, { packDraws })).results;
+        const first = await draw(options);
+        return ItemPilesHelpers.selectFilteredResults(table, first, filters, amount =>
+            draw({ ...options, rollsAmount: amount, resetTable: false }), false, packDraws);
     }
 
     /** Read active inventory filters for this delivery, honoring a caller's explicit override. */
@@ -898,7 +877,7 @@ export default class ItemPilesHelpers {
     }
 
     /** Select matching rows and retry rejected slots with the caller's draw and exhaustion rules. */
-    static async selectFilteredResults(table, first, filters, redraw, keepText = false) {
+    static async selectFilteredResults(table, first, filters, redraw, keepText = false, packDraws = new Set()) {
         const target = first.length;
         const accepted = [];
         const resolvedItems = new Map();
@@ -927,13 +906,8 @@ export default class ItemPilesHelpers {
             if (accepted.length >= target || attempt === ITEM_FILTER_MAX_ATTEMPTS) {
                 break;
             }
-            // An empty draw only means that the roll landed on an already drawn result.
-            if (!pending.length && !table.results.some((row) => !row.drawn)) {
-                break;
-            }
-            // Draw the full target again: asking only for the missing rows makes each redraw
-            // explore a single result and can stop before a scarce match is found.
-            pending = await redraw(target);
+            if (table.replacement === false && !table.results.some(row => !row.drawn && !packDraws.has(row.uuid ?? row))) break;
+            pending = await redraw(target - accepted.length);
         }
         return { results: accepted, resolvedItems };
     }

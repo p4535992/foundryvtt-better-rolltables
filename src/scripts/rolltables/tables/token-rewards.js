@@ -133,7 +133,7 @@ export async function populateSceneTokens(table, targets = null, options = {}, r
                 };
                 const { draw, brtTable, additionalRolls, resolvedItems } = await prepareRollPlus(source, {
                     rollMode: "gmroll", ...options, rollAsTableType: type, stackResultsWithBRTLogic: false,
-                }, null, !!restock, tokenRoll);
+                }, { forTokenRestock: !!restock, tokenRoll });
                 const rolledItems = await ItemPilesHelpers._convertResultsToStackedItems(draw.results, { preserveSources: !!restock }, resolvedItems);
                 const currency = !restock || restock.includeCurrency ? draw.currenciesData : {};
                 const money = Object.entries(currency).filter(([, amount]) => amount > 0)

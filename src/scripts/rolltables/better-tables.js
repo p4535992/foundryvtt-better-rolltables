@@ -78,7 +78,7 @@ export class BetterTables {
         const results = resultBrt?.results;
 
         const br = new BetterResults(tableEntity, results, options?.stackResultsWithBRTLogic, options?.rollAsTableType);
-        const betterResults = await br.buildResults(resultBrt?.rowCurrencies, resultBrt?.nestedCurrencies);
+        const betterResults = await br.buildResults(resultBrt?.rowCurrencies, resultBrt?.nestedCurrencies, resultBrt?.awardTableCurrency);
 
         return betterResults;
     }
@@ -104,8 +104,8 @@ export class BetterTables {
     }
 
     /** Draw once and use the same processed results for the caller and the Roll+ chat card. */
-    async executeRollPlus(tableEntity, options, { number = null, skipEmptyChat = false } = {}) {
-        const { brtTable, draw, additionalRolls } = await prepareRollPlus(tableEntity, options, number);
+    async executeRollPlus(tableEntity, options, { number = null, skipEmptyChat = false, packDraws = new Set() } = {}) {
+        const { brtTable, draw, additionalRolls } = await prepareRollPlus(tableEntity, options, { number, packDraws });
         const { roll, results: betterResults, currenciesData } = draw;
         const rollMode = brtTable.rollMode;
         if ((isRealBoolean(options.displayChat) && !options.displayChat) || (!betterResults.length && skipEmptyChat)) {
@@ -149,7 +149,7 @@ export class BetterTables {
         let roll = options?.roll || brtTable.mainRoll || null;
 
         const br = new BetterResults(tableEntity, results, options?.stackResultsWithBRTLogic, options?.rollAsTableType);
-        const betterResults = await br.buildResults(resultBrt?.rowCurrencies, resultBrt?.nestedCurrencies);
+        const betterResults = await br.buildResults(resultBrt?.rowCurrencies, resultBrt?.nestedCurrencies, resultBrt?.awardTableCurrency);
 
         if (isRealBoolean(options.displayChat)) {
             if (!options.displayChat) {
@@ -395,7 +395,7 @@ export class BetterTables {
         let roll = options?.roll || brtTable.mainRoll || null;
 
         const br = new BetterResults(tableEntity, results, options?.stackResultsWithBRTLogic, options?.rollAsTableType);
-        const betterResults = await br.buildResults(resultBrt?.rowCurrencies, resultBrt?.nestedCurrencies);
+        const betterResults = await br.buildResults(resultBrt?.rowCurrencies, resultBrt?.nestedCurrencies, resultBrt?.awardTableCurrency);
 
         if (isRealBoolean(options.displayChat)) {
             if (!options.displayChat) {

@@ -23,7 +23,13 @@ export class StoryChatCard {
     async createChatCard(table, options = {}) {
         const builder = new StoryBuilder(table);
         await builder.drawStory(this.betterResults);
-        let story = options.gmOnly ? builder.getGeneratedStoryGM() : builder.getGeneratedStory();
+        const visible = options.gmOnly ? undefined : await this.publishText(table, builder.getGeneratedStory(), options);
+        const privateMessage = await this.publishText(table, builder.getGeneratedStoryGM(), { ...options, gmOnly: true });
+        return visible ?? privateMessage;
+    }
+
+    /** Publish one audience's passage from the same evaluated story. */
+    async publishText(table, story, options) {
         if (!story) return;
         // quickfix for textselection of stories
         story = '<div class="better-rolltables-story-text-selectable">' + story + "</div>";
@@ -40,12 +46,7 @@ export class StoryChatCard {
             content: story,
         };
 
-        if (options.gmOnly) {
-            chatData.whisper = [game.users.find((u) => u.isGM).id];
-        } else {
-            BRTUtils.addRollModeToChatData(chatData, this.rollMode);
-        }
-
+        BRTUtils.addRollModeToChatData(chatData, options.gmOnly ? "gmroll" : this.rollMode);
         return ChatMessage.create(chatData);
     }
 }

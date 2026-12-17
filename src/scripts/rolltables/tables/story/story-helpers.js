@@ -18,11 +18,8 @@ export class BRTStoryHelpers {
         await storyBuilder.drawStory();
         const storyHtml = storyBuilder.getGeneratedStory();
         const storyGMHtml = storyBuilder.getGeneratedStoryGM();
-        // const storyChat = new StoryChatCard(tableEntity);
-        // storyChat.createChatCardByText(storyHtml);
-        // storyChat.createChatCardByText(storyGMHtml, { gmOnly: true });
-        this.createChatCardByText(tableEntity, storyHtml);
-        this.createChatCardByText(tableEntity, storyGMHtml, { gmOnly: true });
+        await this.createChatCardByText(tableEntity, storyHtml);
+        await this.createChatCardByText(tableEntity, storyGMHtml, { gmOnly: true });
     }
 
     /** Return the generated story HTML visible to players. */
@@ -59,12 +56,7 @@ export class BRTStoryHelpers {
             user: game.user._id,
             content: story,
         };
-        if (options.gmOnly) {
-            chatData.whisper = [game.users.find((u) => u.isGM).id];
-        } else {
-            BRTUtils.addRollModeToChatData(chatData);
-        }
-
-        ChatMessage.create(chatData);
+        BRTUtils.addRollModeToChatData(chatData, options.gmOnly ? "gmroll" : undefined);
+        return ChatMessage.create(chatData);
     }
 }

@@ -20,7 +20,9 @@ class Actor {
     this.updates.push(data);
     for (const [path, value] of Object.entries(data)) {
       if (path.startsWith("flags.")) {
-        this.flags[path.slice("flags.".length)] = value;
+        const key = path.slice("flags.".length);
+        if (key.includes(".-=")) delete this.flags[key.replace(".-=", ".")];
+        else this.flags[key] = value;
       }
     }
   }
@@ -45,7 +47,9 @@ class TokenDocument {
     }
     for (const [path, value] of Object.entries(data)) {
       if (path.startsWith("flags.")) {
-        this.flags[path.slice("flags.".length)] = value;
+        const key = path.slice("flags.".length);
+        if (key.includes(".-=")) delete this.flags[key.replace(".-=", ".")];
+        else this.flags[key] = value;
       }
     }
   }
@@ -194,10 +198,10 @@ test("autoPopulateActorList rolls the actor list, adds items and currencies, and
   assert.equal(addCurrenciesCalls.length, 1);
   assert.equal(addCurrenciesCalls[0][0], actor);
   assert.equal(addCurrenciesCalls[0][1], "5gp");
-  assert.equal(actor.updates.length, 1);
-  assert.equal(actor.updates[0][`flags.${MODULE_ID}.${ItemPilesHelpers.AUTO_POPULATE_FLAGS.ENABLED}`], true);
+  assert.equal(actor.updates.length, 2);
+  assert.equal(actor.updates.at(-1)[`flags.${MODULE_ID}.${ItemPilesHelpers.AUTO_POPULATE_FLAGS.ENABLED}`], true);
   assert.equal(
-    typeof actor.updates[0][`flags.${MODULE_ID}.${ItemPilesHelpers.AUTO_POPULATE_FLAGS.COMPLETED_AT}`],
+    typeof actor.updates.at(-1)[`flags.${MODULE_ID}.${ItemPilesHelpers.AUTO_POPULATE_FLAGS.COMPLETED_AT}`],
     "string",
   );
 });
@@ -376,7 +380,7 @@ test("autoPopulateActorList unlinks the token and targets it when requested", as
   assert.equal(addCurrenciesCalls.length, 1);
   assert.equal(addCurrenciesCalls[0][0], token);
   assert.equal(addCurrenciesCalls[0][1], "1gp");
-  assert.equal(token.updates.length, 2);
+  assert.equal(token.updates.length, 3);
 });
 
 test("autoPopulateToken uses the actor list only when the target is not an item pile", async (t) => {
@@ -450,4 +454,65 @@ test("autoPopulateItemPile unlinks the token and targets it when requested", asy
   assert.equal(addItemsCalls[0][0], token);
   assert.deepEqual(addItemsCalls[0][2], { removeExistingActorItems: false });
   assert.equal(token.updates.length, 2);
+});
+
+for (const pile of [false, true]) {
+  test(`cancelled ${pile ? "merchant" : "actor-list"} item delivery leaves the next stocking attempt eligible`, async (t) => {
+    const game = (globalThis.game = createGame());
+    const actor = new Actor();
+    const token = new TokenDocument(actor, { actorLink: false });
+    game.settings.values.set(pile ? ITEM_PILE_SETTING : ACTOR_LIST_SETTING, true);
+    actor.flags["item-piles.data"] = { tablesForPopulate: [{ uuid: "RollTable.goods" }] };
+    const goods = [{ item: { name: "Rope" }, quantity: 1 }];
+    game.modules.get(MODULE_ID).api.retrieveActorList = async () => ({ rollTableList: [{ rollTable: {} }] });
+    stub(t, ItemPilesHelpers, "isValidItemPile", () => pile);
+    stub(t, ItemPilesHelpers, "_rollPopulationTable", async () => goods);
+    stub(t, ItemPilesHelpers, "rollTable", async () => goods);
+    let cancel = true;
+    stub(t, ItemPilesHelpers, "addItems", async () => (cancel ? false : goods));
+    const stock = (options) => ItemPilesHelpers.autoPopulateToken(token, options);
+    token.flags[flagKey(ItemPilesHelpers.AUTO_POPULATE_FLAGS.COMPLETED_AT)] = "previous delivery";
+    assert.deepEqual(await stock({ force: true }), { items: [], skipped: true, reason: "items-cancelled" });
+    assert.equal(token.getFlag(MODULE_ID, ItemPilesHelpers.AUTO_POPULATE_FLAGS.COMPLETED_AT), undefined);
+    cancel = false;
+    assert.deepEqual(await stock(), { items: goods, skipped: false });
+    assert.equal((await stock()).reason, "already-populated");
+  });
+}
+
+test("retrying coin delivery after items arrived neither rerolls nor duplicates the items", async (t) => {
+  const game = (globalThis.game = createGame());
+  game.settings.values.set(ACTOR_LIST_SETTING, true);
+  const target = new TokenDocument(new Actor(), { actorLink: false });
+  const goods = [{ name: "Rope" }];
+  game.modules.get(MODULE_ID).api.retrieveActorList = async () => ({
+    rollTableList: [{ rollTable: {} }],
+    currencies: "7gp",
+  });
+  const roll = t.mock.method(ItemPilesHelpers, "rollTable", async () => goods);
+  const add = t.mock.method(ItemPilesHelpers, "addItems", async () => goods);
+  let cancel = true;
+  const coins = t.mock.method(ItemPilesHelpers, "addCurrencies", async () => !cancel);
+  assert.deepEqual(await ItemPilesHelpers.autoPopulateActorList(target), {
+    items: goods,
+    skipped: true,
+    reason: "currency-cancelled",
+  });
+  assert.equal(target.getFlag(MODULE_ID, ItemPilesHelpers.AUTO_POPULATE_FLAGS.COMPLETED_AT), undefined);
+  cancel = false;
+  assert.deepEqual(await ItemPilesHelpers.autoPopulateActorList(target, { addCurrencies: false }), {
+    items: [],
+    skipped: true,
+    reason: "currency-pending",
+  });
+  assert.equal(coins.mock.callCount(), 1);
+  assert.deepEqual(await ItemPilesHelpers.autoPopulateActorList(target), { items: [], skipped: false });
+  assert.equal((await ItemPilesHelpers.autoPopulateActorList(target)).reason, "already-populated");
+  assert.equal(target.getFlag(MODULE_ID, ItemPilesHelpers.AUTO_POPULATE_FLAGS.PENDING_CURRENCY), undefined);
+  assert.equal(roll.mock.callCount(), 1);
+  assert.equal(add.mock.callCount(), 1);
+  assert.deepEqual(
+    coins.mock.calls.map((call) => call.arguments[1]),
+    ["7gp", "7gp"],
+  );
 });

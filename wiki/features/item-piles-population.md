@@ -74,6 +74,8 @@ For a standard actor that is not an item pile, `api.autoPopulateToken` uses the 
 | `autoPopulateItemPile(target, options)` | Rolls the population tables of a pile and adds the results; `force` ignores the opt-in flag and the completed marker. |
 | `autoPopulateToken(target, options)` | Uses the pile tables for an item pile and the actor list for every other actor. |
 
+A cancelled item delivery returns `skipped: true`, `reason: "items-cancelled"`, and an empty `items` array. The next eligible attempt can retry. If the items arrived and Item Piles cancels the coins, the result contains the delivered items and `reason: "currency-cancelled"`. Calling the population action again pays the outstanding currency once. A retry with `addCurrencies: false` leaves the payment pending. Completion is recorded after payment.
+
 The `itemFilters` option applies the same conditions as the dialog. `rollsAmount` or `timesToRoll` sets how many times the table is drawn. See the [API reference](../api/api.md).
 
 ## Related

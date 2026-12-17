@@ -235,29 +235,32 @@ test("watcher copies newly created resources and removes deleted resources", asy
     debounce: 10,
     onError: (error) => errors.push(error),
   });
-  t.after(close);
-  const file = path.join(sourceRoot, "templates/fresh.hbs");
-  const copied = path.join(targetRoot, "templates/fresh.hbs");
-  await write(file, "First");
-  await waitUntil(() => exists(copied));
-  await write(file, "Second");
-  await waitUntil(async () => (await fs.readFile(copied, "utf8")) === "Second");
-  await fs.rm(file);
-  await waitUntil(async () => !(await exists(copied)));
-  const language = path.join(sourceRoot, "lang/it.json");
-  const copiedLanguage = path.join(targetRoot, "lang/it.json");
-  await write(language, JSON.stringify({ __MODULE_ID__: { title: "First translation" } }));
-  await waitUntil(() => exists(copiedLanguage));
-  assert.deepEqual(JSON.parse(await fs.readFile(copiedLanguage, "utf8")), {
-    "old-module": { title: "First translation" },
-  });
-  await write(language, JSON.stringify({ __MODULE_ID__: { title: "Updated translation" } }));
-  await waitUntil(
-    async () => JSON.parse(await fs.readFile(copiedLanguage, "utf8"))["old-module"].title === "Updated translation",
-  );
-  await fs.rm(language);
-  await waitUntil(async () => !(await exists(copiedLanguage)));
-  assert.deepEqual(errors, []);
+  try {
+    const file = path.join(sourceRoot, "templates/fresh.hbs");
+    const copied = path.join(targetRoot, "templates/fresh.hbs");
+    await write(file, "First");
+    await waitUntil(() => exists(copied));
+    await write(file, "Second");
+    await waitUntil(async () => (await fs.readFile(copied, "utf8")) === "Second");
+    await fs.rm(file);
+    await waitUntil(async () => !(await exists(copied)));
+    const language = path.join(sourceRoot, "lang/it.json");
+    const copiedLanguage = path.join(targetRoot, "lang/it.json");
+    await write(language, JSON.stringify({ __MODULE_ID__: { title: "First translation" } }));
+    await waitUntil(() => exists(copiedLanguage));
+    assert.deepEqual(JSON.parse(await fs.readFile(copiedLanguage, "utf8")), {
+      "old-module": { title: "First translation" },
+    });
+    await write(language, JSON.stringify({ __MODULE_ID__: { title: "Updated translation" } }));
+    await waitUntil(
+      async () => JSON.parse(await fs.readFile(copiedLanguage, "utf8"))["old-module"].title === "Updated translation",
+    );
+    await fs.rm(language);
+    await waitUntil(async () => !(await exists(copiedLanguage)));
+    assert.deepEqual(errors, []);
+  } finally {
+    await close();
+  }
 });
 
 test("renaming updates only identity files and generated lock metadata with safely escaped constants", async (t) => {

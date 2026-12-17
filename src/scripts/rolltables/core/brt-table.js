@@ -49,7 +49,7 @@ function percentageBound(value, fallback) {
 }
 
 /** Draw once with Roll+ and retain the same rows, currency totals and dice for delivery and chat. */
-export async function prepareRollPlus(tableEntity, options, number = null, forTokenRestock = false, tokenRoll = null) {
+export async function prepareRollPlus(tableEntity, options, { number = null, forTokenRestock = false, tokenRoll = null, packDraws = new Set() } = {}) {
     const additionalRolls = [];
     const chatRolls = tableEntity.displayRoll && options.displayChat !== false ? additionalRolls : null;
     const brtTable = new BetterRollTable(tableEntity, options, forTokenRestock, tokenRoll);
@@ -57,7 +57,6 @@ export async function prepareRollPlus(tableEntity, options, number = null, forTo
     const filters = forTokenRestock ? ItemPilesHelpers.inventoryFilters(tableEntity, options) : [];
     // Each accepted copy keeps the currency awards along its path through nested tables.
     const currencyByResult = filters.length ? new WeakMap() : null;
-    const packDraws = new Set();
     const rolled = await brtTable.betterRoll(number, { poolRolls: number != null, additionalRolls: chatRolls, currencyByResult, packDraws });
     let resolvedItems;
     if (filters.length) {
@@ -67,8 +66,9 @@ export async function prepareRollPlus(tableEntity, options, number = null, forTo
             const retry = await brtTable.betterRoll(amount, { additionalRolls: chatRolls, currencyByResult, packDraws });
             if (chatRolls && retry.roll?.dice?.length && !retry.results.some(isHiddenResult)) chatRolls.push(retry.roll);
             return retry.results;
-        }, true);
+        }, true, packDraws);
         brtTable.mainRoll = primaryRoll;
+        if (rolled.results.length && !selected.results.length) rolled.awardTableCurrency = false;
         rolled.results = selected.results;
         brtTable.results = selected.results;
         resolvedItems = selected.resolvedItems;
@@ -77,7 +77,7 @@ export async function prepareRollPlus(tableEntity, options, number = null, forTo
         rolled.nestedCurrencies = [...awards].flatMap(award => award.table ?? []);
     }
     const builder = new BetterResults(tableEntity, rolled.results, options.stackResultsWithBRTLogic, options.rollAsTableType);
-    const results = await builder.buildResults(rolled.rowCurrencies, rolled.nestedCurrencies);
+    const results = await builder.buildResults(rolled.rowCurrencies, rolled.nestedCurrencies, rolled.awardTableCurrency);
     // Restocking uses unstacked rows. Reuse the item data checked by the filter for delivery.
     const items = resolvedItems && new Map(results.map((result, i) => [result, resolvedItems.get(rolled.results[i])]));
     return { brtTable, additionalRolls, resolvedItems: items, draw: { roll: brtTable.mainRoll, results, currenciesData: builder.currencyData } };
@@ -148,25 +148,30 @@ export class BetterRollTable {
         );
         this.mainRoll = undefined;
         this.tableUuid = this.table.uuid;
-        if (this.table.isOwner && !this.tableUuid.startsWith("Compendium")) {
-            if (this.options.resetTable) {
-                await resetTableResults(this.table);
-            }
-
-            if (this.options.normalizeTable) {
-                await this.table.update({
-                    results: this.table.results.map((result) => ({
-                        _id: result.id,
-                        weight: result.range[1] - (result.range[0] - 1),
-                    })),
-                });
-                await this.table.normalize();
-            }
-        }
+        this.prepareWorldTable = this.table.isOwner && !this.tableUuid.startsWith("Compendium");
         this.rollAsTableType = this.options.rollAsTableType
             ? this.options.rollAsTableType
             : this.table.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.TABLE_TYPE_KEY);
         this.options.rollAsTableType = this.rollAsTableType;
+    }
+
+    /** Apply world-table mutations once, when a positive draw actually starts. */
+    async prepareTableForDraw(amount) {
+        if (!(amount > 0) || !this.prepareWorldTable) return;
+        this.prepareWorldTable = false;
+        if (this.options.resetTable) {
+            await resetTableResults(this.table);
+        }
+
+        if (this.options.normalizeTable) {
+            await this.table.update({
+                results: this.table.results.map((result) => ({
+                    _id: result.id,
+                    weight: result.range[1] - (result.range[0] - 1),
+                })),
+            });
+            await this.table.normalize();
+        }
     }
 
     /* -------------------------------------------- */
@@ -363,6 +368,7 @@ export class BetterRollTable {
      * @returns {Promise<RollTableDraw>}  The drawn results
      */
     async drawMany(number, { roll = null, recursive = true, displayChat = false, rollMode = null, _depth = 0, packDraws = new Set() } = {}) {
+        await this.prepareTableForDraw(number);
         const observerDraw = !this.table.replacement && !this.table.pack && !this.table.isOwner;
         let results = [];
         let updates = [];
@@ -883,9 +889,9 @@ export class BetterRollTable {
             _depth: 0,
         };
         const rolls = poolRolls || (this.options.usePercentage && amount > 1) ? [] : null;
-        const { results: resultsTmp } = await this.rollManyOnTable(amount, firstResults, rolls);
+        const { results: resultsTmp, awardTableCurrency } = await this.rollManyOnTable(amount, firstResults, rolls);
         if (rolls) this.mainRoll = await poolTableRolls(rolls);
-        if (!resultsTmp.length && !this.mainRoll?.options?.[CONSTANTS.MODULE_ID]?.percentageMiss) {
+        if (amount > 0 && !awardTableCurrency && !resultsTmp.length && !this.mainRoll?.options?.[CONSTANTS.MODULE_ID]?.percentageMiss) {
             Logger.warn(
                 `No results are be drawn with this table and with these options`,
                 true,
@@ -898,6 +904,7 @@ export class BetterRollTable {
         return {
             roll: this.mainRoll,
             results: this.results,
+            awardTableCurrency,
             rowCurrencies,
             nestedCurrencies,
         };
@@ -944,7 +951,14 @@ export class BetterRollTable {
             throw Logger.error(msg);
         }
 
+        await this.prepareTableForDraw(amount);
         const drawnResults = [];
+        // A table with only a currency formula can pay out once for a positive draw.
+        const rowCount = this.table.results?.size ?? this.table.results?.length;
+        if (rowCount === 0 && this.table.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.LOOT_CURRENCY_STRING_KEY)) {
+            return { roll: this.mainRoll, results: [], awardTableCurrency: amount > 0 };
+        }
+        let awardTableCurrency = false;
         const tableCurrency = _depth > 0 && this.table.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.LOOT_CURRENCY_STRING_KEY);
 
         while (amount > 0) {
@@ -980,6 +994,7 @@ export class BetterRollTable {
                 this.mainRoll = draw.roll;
             }
 
+            if (draw.results.length) awardTableCurrency = true;
             let drawAwards = parentAwards;
             if (tableCurrency && draw.results.length) {
                 nestedCurrencies?.push(tableCurrency);
@@ -1036,6 +1051,7 @@ export class BetterRollTable {
         return {
             roll: this.mainRoll,
             results: drawnResults,
+            awardTableCurrency,
         };
     }
 

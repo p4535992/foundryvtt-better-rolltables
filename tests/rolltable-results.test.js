@@ -255,6 +255,7 @@ test("restock redraws excluded items and credits only accepted branches, includi
   const child = {
     ...table,
     documentName: "RollTable",
+    results: [shield, excluded, text],
     getFlag: (_module, key) => (key === FLAGS.LOOT_CURRENCY_STRING_KEY ? "5gp" : undefined),
   };
   const parent = {
@@ -2937,10 +2938,12 @@ test("item filters select the drawn results before the conversion and draw again
   ];
   const requested = [];
   const api = {
-    betterTableRoll: t.mock.fn(async (_table, options) => {
-      requested.push(options.rollsAmount);
-      return draws.shift() ?? [];
-    }),
+    betterTables: {
+      executeRollPlus: async (_table, options) => {
+        requested.push(options.rollsAmount);
+        return { results: draws.shift() ?? [] };
+      },
+    },
     resultToItemData: t.mock.fn(async (drawn) => ({ name: `Item ${drawn.id}`, flags: drawn.flags })),
   };
   t.mock.method(game.modules, "get", (id) => (id === MODULE_ID ? { active: true, api } : undefined));
@@ -2953,9 +2956,7 @@ test("item filters select the drawn results before the conversion and draw again
     results.map((drawn) => drawn.id),
     [2, 4, 6, 7, 8],
   );
-  // The redraw asks for the full target again: asking only for the missing rows makes each
-  // redraw explore a single result and can stop before a scarce match is found.
-  assert.deepEqual(requested, [5, 5]);
+  assert.deepEqual(requested, [5, 3]);
   assert.equal(resolvedItems.get(results[0]).name, "Item 2");
 });
 
@@ -3010,4 +3011,171 @@ test("the property picker lists the result flags and the item paths without roll
   assert.equal(api.resultToItemData.mock.callCount(), 1);
   // A property that is not on the item is not invented.
   assert.equal(byPath.has("system.level"), false);
+});
+
+test("zero and exhausted inventory draws preserve drawn rows and pay no table currency", async (t) => {
+  const { BetterTables } = await import("../src/scripts/rolltables/better-tables.js");
+  const source = {
+    ...table,
+    uuid: "RollTable.stock",
+    isOwner: true,
+    replacement: false,
+    results: [{ drawn: true }],
+    getFlag: (_ns, key) => (key === FLAGS.LOOT_CURRENCY_STRING_KEY ? "7gp" : undefined),
+    resetResults() {
+      this.results[0].drawn = false;
+    },
+  };
+  const reset = t.mock.method(source, "resetResults");
+  const betterTables = new BetterTables();
+  for (const [amount, resetTable] of [
+    [0, true],
+    ["0", true],
+    [1, false],
+  ]) {
+    const draw = await betterTables.betterTableRollV2(source, { displayChat: false, rollsAmount: amount, resetTable });
+    assert.deepEqual(draw, { results: [], currenciesData: {} });
+    assert.equal(source.results[0].drawn, true);
+  }
+  assert.equal(reset.mock.callCount(), 0);
+  const currencyOnly = { ...source, results: [], replacement: true };
+  for (const [amount, reward] of [
+    [0, {}],
+    [1, { gp: 7 }],
+  ]) {
+    assert.deepEqual(
+      await betterTables.betterTableRollV2(currencyOnly, {
+        rollsAmount: amount,
+        resetTable: false,
+        displayChat: false,
+      }),
+      { results: [], currenciesData: reward },
+    );
+  }
+});
+
+for (const packed of [false, true]) {
+  test(`filtered ${packed ? "compendium" : "world"} inventory draws consume only the requested matching rows`, async (t) => {
+    const { game } = globalThis;
+    const { BetterTables } = await import("../src/scripts/rolltables/better-tables.js");
+    const rows = ["A", "Weapon", "B", "C"].map((name) => ({ name, text: name, id: name, type: 0, drawn: false }));
+    const doc = {
+      ...table,
+      uuid: packed ? "Compendium.lab.goods.RollTable.stock" : "RollTable.stock",
+      pack: packed ? "lab.goods" : null,
+      replacement: false,
+      results: rows,
+      isOwner: true,
+    };
+    const api = {
+      betterTables: new BetterTables(),
+      resultToItemData: (row) => ({ name: row.name, type: row.name === "Weapon" ? "weapon" : "loot" }),
+    };
+    t.mock.method(game.modules, "get", () => ({ api }));
+    // Make the first pair one match and one rejection. Use the roller's actual availability rules.
+    t.mock.method(BetterRollTable.prototype, "drawMany", async function (_n, { packDraws }) {
+      const row = rows.find((candidate) => this.isResultAvailable(candidate, packDraws));
+      if (row && packed) packDraws.add(row);
+      else if (row) row.drawn = true;
+      return { roll: { total: 1 }, results: row ? [row] : [] };
+    });
+    const draw = () =>
+      ItemPiles._drawFilteredResults(doc, { displayChat: false, rollsAmount: 2, resetTable: false }, [
+        { path: "type", scope: "item", value: "loot" },
+      ]);
+    const names = async () => (await draw()).results.map((row) => row.name);
+    assert.deepEqual(await names(), ["A", "B"]);
+    assert.equal(rows[3].drawn, false);
+    if (packed) {
+      rows.splice(2);
+      assert.deepEqual(await names(), ["A"]);
+      assert.deepEqual(await names(), ["A"]);
+      assert.ok(rows.every((row) => !row.drawn));
+    }
+  });
+}
+
+test("Story Roll+ publishes public and GM passages from one evaluation, including GM-only stories", async (t) => {
+  const { BetterTables } = await import("../src/scripts/rolltables/better-tables.js");
+  const { game } = globalThis;
+  const saved = [globalThis.ChatMessage, game.users];
+  t.after(() => {
+    [globalThis.ChatMessage, game.users] = saved;
+  });
+  game.users = [{ id: "p" }, { id: "gm", isGM: true }, { id: "assistant", isGM: true }];
+  const messages = [];
+  globalThis.ChatMessage = {
+    create: async (data) => {
+      messages.push(data);
+      return data;
+    },
+  };
+  let publicText = "Public story";
+  t.mock.method(StoryBuilder.prototype, "getGeneratedStory", () => publicText);
+  t.mock.method(StoryBuilder.prototype, "getGeneratedStoryGM", () => "Secret passage");
+  const parse = t.mock.method(StoryBuilder.prototype, "drawStory", async () => {});
+  t.mock.method(BetterRollTable.prototype, "betterRoll", async () => ({ results: [{ name: "Page", type: 0 }] }));
+  const betterTables = new BetterTables();
+  const roll = () =>
+    betterTables.betterTableRoll(table, { rollAsTableType: "story", rollMode: "publicroll", displayChat: true });
+  await roll();
+  assert.equal(messages.length, 2);
+  assert.match(messages[0].content, /Public story/);
+  assert.equal(messages[0].whisper, undefined);
+  assert.match(messages[1].content, /Secret passage/);
+  assert.deepEqual(messages[1].whisper, ["gm", "assistant"]);
+  publicText = "";
+  messages.length = 0;
+  await roll();
+  assert.equal(messages.length, 1);
+  assert.deepEqual(messages[0].whisper, ["gm", "assistant"]);
+  assert.equal(parse.mock.callCount(), 2);
+});
+
+test("actor-list item API concatenates inventory data in table order and skips empty results", async (t) => {
+  const { default: api } = await import("../src/scripts/rolltables/api.js");
+  const { RetrieveHelpers } = await import("../src/scripts/rolltables/lib/retrieve-helpers.js");
+  const draws = [[{ name: "Rope", quantity: 2 }], [], [{ name: "Shield", quantity: 1 }]];
+  t.mock.method(RetrieveHelpers, "getActorAsync", async () => ({}));
+  t.mock.method(api, "retrieveActorList", async () => ({
+    rollTableList: draws.map((_, index) => ({ rollTable: index })),
+  }));
+  t.mock.method(api, "retrieveItemsDataFromRollTableResult", async ({ table }) => draws[table]);
+  assert.deepEqual(await api.retrieveItemsDataFromRollTableResultActorList({}), [draws[0][0], draws[2][0]]);
+});
+
+test("restocking a linked token with a zero loot count neither unlinks it nor credits the table currency", async (t) => {
+  const { populateSceneTokens } = await import("../src/scripts/rolltables/tables/token-rewards.js");
+  const token = {
+    id: "smith",
+    uuid: "Scene.test.Token.smith",
+    actorId: "actor",
+    actorLink: true,
+    actor: { items: [] },
+    update: t.mock.fn(),
+  };
+  const globals = [globalThis.canvas, globalThis.ui];
+  t.after(() => {
+    [globalThis.canvas, globalThis.ui] = globals;
+  });
+  globalThis.canvas = { scene: { tokens: new Map([[token.id, token]]) } };
+  globalThis.ui = { notifications: { error: assert.fail } };
+  const source = {
+    ...table,
+    uuid: "RollTable.stock",
+    isOwner: true,
+    replacement: false,
+    results: [{ drawn: true }],
+    getFlag: (_ns, key) =>
+      ({ [FLAGS.TABLE_TYPE_KEY]: "loot", [FLAGS.LOOT_AMOUNT_KEY]: "0", [FLAGS.LOOT_CURRENCY_STRING_KEY]: "7gp" })[key],
+    testUserPermission: () => true,
+    resetResults: t.mock.fn(),
+  };
+  const addItems = t.mock.method(ItemPiles, "addItems", assert.fail);
+  const addCoins = t.mock.method(ItemPiles, "addCurrencies", assert.fail);
+  await populateSceneTokens(source, [token], { displayChat: false }, { includeCurrency: true });
+  assert.equal(token.update.mock.callCount(), 0);
+  assert.equal(source.resetResults.mock.callCount(), 0);
+  assert.equal(addItems.mock.callCount(), 0);
+  assert.equal(addCoins.mock.callCount(), 0);
 });

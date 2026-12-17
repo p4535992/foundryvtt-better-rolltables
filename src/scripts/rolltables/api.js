@@ -77,7 +77,7 @@ const API = {
         const results = resultBrt?.results;
 
         const br = new BetterResults(table, results, options?.stackResultsWithBRTLogic);
-        const betterResults = await br.buildResults(resultBrt?.rowCurrencies, resultBrt?.nestedCurrencies);
+        const betterResults = await br.buildResults(resultBrt?.rowCurrencies, resultBrt?.nestedCurrencies, resultBrt?.awardTableCurrency);
 
         const data = {};
         foundry.utils.setProperty(data, `itemsData`, betterResults);
@@ -720,7 +720,7 @@ const API = {
                 table: table,
                 options: options,
             });
-            itemsDataToReturnTotal.push(itemsDataToReturn ?? []);
+            itemsDataToReturnTotal.push(...(itemsDataToReturn ?? []));
         }
         return itemsDataToReturnTotal;
     },

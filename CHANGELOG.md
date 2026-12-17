@@ -26,6 +26,11 @@
 
 ### Fixed
 
+- A zero draw count preserves drawn rows and awards no currency. Exhausted tables also skip their table-wide currency. A positive draw from a currency-only table still pays out.
+- Filtered inventory draws request only the missing slots and track compendium rows across retries. A world table keeps unused stock available, and a compendium row drawn without replacement contributes only once.
+- Automatic stocking leaves cancelled Item Piles deliveries eligible for retry. If the items arrived and the currency was cancelled, the next attempt finishes the currency payment.
+- Story Roll+ from the sidebar and API publishes both the public passage and the GM whisper from the same draw. Actor-list item macros return one flat list in table order.
+
 - A single active GM handles automatic token placement rewards, including when an assistant GM is the only GM online. Tokens stay linked when there is nothing to deliver. Item Piles population supports legacy world table IDs and skips unresolved tables.
 - Story paragraphs retain hashtags and HTML colors. Only a standalone section heading switches between definitions, public text and GM text.
 - A numeric roll count of zero draws no results. Both actor-list macro methods accept an omitted options argument.
