@@ -85,7 +85,6 @@ The Better Roll Tables contributors wrote both crafting wrappers specifically fo
 | -------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | [Beaver’s Crafting](https://github.com/AngryBeaver/beavers-crafting) | AngryBeaver | [MIT License](https://github.com/AngryBeaver/beavers-crafting/blob/main/LICENSE) for the module code                           |
 | Mastercrafted                                                        | TheRipper93 | Premium module distributed under [TheRipper93’s Terms of Use](https://www.patreon.com/theripper93/posts/terms-of-use-65901721) |
-                                         |
 
 ## Credit
 

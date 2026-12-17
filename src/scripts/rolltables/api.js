@@ -247,7 +247,7 @@ const API = {
      * @returns {Promise<{items: ItemData[], skipped: boolean, reason?: string}>} The items added and why the run was skipped.
      */
     async autoPopulateItemPile(target, options = {}) {
-        return await ItemPilesHelpers.autoPopulateItemPile(target, options);
+        return await ItemPilesHelpers.runAutoPopulation("pile", target, options);
     },
 
     /**
@@ -264,7 +264,7 @@ const API = {
      * @returns {Promise<{items: ItemData[], skipped: boolean, reason?: string}>} The items added and why the run was skipped.
      */
     async autoPopulateActorList(target, options = {}) {
-        return await ItemPilesHelpers.autoPopulateActorList(target, options);
+        return await ItemPilesHelpers.runAutoPopulation("actorList", target, options);
     },
 
     /**
@@ -279,7 +279,7 @@ const API = {
      * @returns {Promise<{items: ItemData[], skipped: boolean, reason?: string}>} The items added and why the run was skipped.
      */
     async autoPopulateToken(target, options = {}) {
-        return await ItemPilesHelpers.autoPopulateToken(target, options);
+        return await ItemPilesHelpers.runAutoPopulation("token", target, options);
     },
 
     /**

@@ -116,6 +116,12 @@ async function rollTable(uuid, options) {
 /** Register gameplay actions before the shared native transport is activated at ready. */
 export function registerGameplayQueries() {
   registerObserverDraw();
+  moduleSocket.register("populateInventory", async ({ mode, uuid, options }) => {
+    if (game.users.activeGM !== game.user) throw new Error("The active GM changed during auto-population.");
+    const target = await fromUuid(uuid);
+    const result = await ItemPilesHelpers.runAutoPopulation(mode, target, options);
+    return JSON.parse(JSON.stringify(result));
+  });
   moduleSocket.compat.register("invokeGenericChatCardCreateArr", createChatCard, { authorize: canReadTable });
   moduleSocket.compat.register("invokeBetterTableRollArr", rollTable, { authorize: canRollAsOwner });
 }

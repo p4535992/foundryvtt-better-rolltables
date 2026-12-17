@@ -516,3 +516,91 @@ test("retrying coin delivery after items arrived neither rerolls nor duplicates 
     ["7gp", "7gp"],
   );
 });
+
+test("a pending payment follows the local inventory across relinks and actor changes", async (t) => {
+  const game = (globalThis.game = createGame());
+  game.settings.values.set(ACTOR_LIST_SETTING, true);
+  const base = new Actor("World");
+  const local = new Actor("Local");
+  const token = new TokenDocument(base);
+  token.actorId = "original";
+  Object.defineProperty(token, "actor", { get: () => (token.actorLink ? base : local) });
+  game.modules.get(MODULE_ID).api.retrieveActorList = async () => ({
+    rollTableList: [{ rollTable: {} }],
+    currencies: "7gp",
+  });
+  t.mock.method(ItemPilesHelpers, "rollTable", async () => [{ name: "Rope" }]);
+  const items = t.mock.method(ItemPilesHelpers, "addItems", async () => true);
+  const recipients = [];
+  t.mock.method(ItemPilesHelpers, "addCurrencies", async (target) => {
+    recipients.push(target.actor ?? target);
+    return recipients.length > 1;
+  });
+  const stock = (options) => ItemPilesHelpers.runAutoPopulation("actorList", token, options);
+  assert.equal((await stock({ unlinkToken: true })).reason, "currency-cancelled");
+  const pending = () => token.getFlag(MODULE_ID, ItemPilesHelpers.AUTO_POPULATE_FLAGS.PENDING_CURRENCY);
+  assert.deepEqual(pending(), { actorId: "original", actorLink: false, currency: "7gp" });
+  await token.update({ actorLink: true });
+  assert.equal((await stock()).reason, "inventory-changed");
+  token.actorId = "other";
+  assert.equal((await stock({ unlinkToken: true })).reason, "inventory-changed");
+  assert.equal(token.actorLink, true);
+  token.actorId = "original";
+  assert.equal((await stock({ unlinkToken: true })).skipped, false);
+  assert.equal(token.actorLink, false);
+  assert.deepEqual(recipients, [local, local]);
+  assert.equal(items.mock.callCount(), 1);
+  assert.equal(pending(), undefined);
+});
+
+test("old pending payments on linked tokens require an explicit choice of inventory", async (t) => {
+  const game = (globalThis.game = createGame());
+  game.settings.values.set(ACTOR_LIST_SETTING, true);
+  const target = new TokenDocument(new Actor());
+  target.flags[flagKey(ItemPilesHelpers.AUTO_POPULATE_FLAGS.PENDING_CURRENCY)] = "7gp";
+  const coins = t.mock.method(ItemPilesHelpers, "addCurrencies", async () => true);
+  const stock = (options) => ItemPilesHelpers.runAutoPopulation("actorList", target, options);
+  assert.equal((await stock()).reason, "inventory-changed");
+  assert.equal(coins.mock.callCount(), 0);
+  assert.equal((await stock({ unlinkToken: false })).skipped, false);
+  assert.deepEqual(coins.mock.calls[0].arguments, [target.actor, "7gp"]);
+  assert.equal(target.actorLink, true);
+});
+
+test("placement and macros share a target lock and release it after errors", async (t) => {
+  const game = (globalThis.game = createGame());
+  const token = new TokenDocument(new Actor());
+  const other = new TokenDocument(new Actor());
+  const gate = Promise.withResolvers();
+  const stock = (mode, doc) => ItemPilesHelpers.runAutoPopulation(mode, doc);
+  t.mock.method(ItemPilesHelpers, "autoPopulateToken", async () => gate.promise);
+  t.mock.method(ItemPilesHelpers, "autoPopulateActorList", async () => ({ items: [], skipped: false }));
+  const first = stock("token", token);
+  assert.equal((await stock("actorList", token)).reason, "in-progress");
+  assert.equal((await stock("actorList", other)).skipped, false);
+  gate.reject(new Error("delivery interrupted"));
+  await assert.rejects(first, /delivery interrupted/);
+  assert.equal((await stock("actorList", token)).skipped, false);
+  game.user.isGM = false;
+  assert.equal((await stock("actorList", token)).reason, "not-gm");
+});
+
+test("an assistant forwards population to the active GM with the token UUID and defined options", async (t) => {
+  const { moduleSocket } = await import("../src/scripts/socket/module-socket.js");
+  const game = (globalThis.game = createGame());
+  game.user.id = "assistant";
+  game.users = { activeGM: { id: "gm" } };
+  const doc = new TokenDocument(new Actor());
+  doc.uuid = "Scene.scene.Token.token";
+  const answer = { skipped: false, items: [{ name: "Rope" }] };
+  const send = t.mock.method(moduleSocket, "executeAsUser", async () => answer);
+  assert.deepEqual(
+    await ItemPilesHelpers.runAutoPopulation("token", doc, { unlinkToken: false, brtTypes: undefined }),
+    answer,
+  );
+  assert.deepEqual(send.mock.calls[0].arguments, [
+    "populateInventory",
+    "gm",
+    { mode: "token", uuid: doc.uuid, options: { unlinkToken: false } },
+  ]);
+});

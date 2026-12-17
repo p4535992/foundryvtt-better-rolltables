@@ -3179,3 +3179,182 @@ test("restocking a linked token with a zero loot count neither unlinks it nor cr
   assert.equal(addItems.mock.callCount(), 0);
   assert.equal(addCoins.mock.callCount(), 0);
 });
+
+test("two visits to one world deck consume different rows within each parent operation", async (t) => {
+  const { game } = globalThis;
+  const link = { type: 1, documentCollection: "RollTable", documentId: "deck" };
+  const rows = ["A", "B"].map((text) => ({ type: 0, text, drawn: true }));
+  const reset = t.mock.fn(() =>
+    rows.forEach((row) => {
+      row.drawn = false;
+    }),
+  );
+  const deck = {
+    ...table,
+    uuid: "RollTable.deck",
+    documentName: "RollTable",
+    isOwner: true,
+    replacement: false,
+    results: rows,
+    resetResults: reset,
+  };
+  const parent = { ...table, results: [link] };
+  const collections = game.collections;
+  game.collections = new Map([["RollTable", new Map([["deck", deck]])]]);
+  t.after(() => {
+    game.collections = collections;
+  });
+  t.mock.method(BetterRollTable.prototype, "drawMany", function () {
+    if (this.table === parent) return { roll: { total: 1 }, results: [link] };
+    const next = rows.find((row) => !row.drawn);
+    next.drawn = true;
+    return { roll: { total: 1 }, results: [next] };
+  });
+  for (let i = 1; i <= 2; i++) {
+    const roller = new BetterRollTable(parent, { resetTable: true });
+    await roller.initialize();
+    assert.deepEqual(
+      (await roller.betterRoll(2)).results.map((r) => r.text),
+      ["A", "B"],
+    );
+    assert.equal(reset.mock.callCount(), i);
+  }
+});
+
+test("a rowless nested currency reward carries the link and table awards through inventory filters", async (t) => {
+  const { game } = globalThis;
+  const { prepareRollPlus } = await import("../src/scripts/rolltables/core/brt-table.js");
+  const link = {
+    type: 1,
+    documentCollection: "RollTable",
+    documentId: "wallet",
+    flags: flags({
+      [FLAGS.GENERIC_RESULT_CUSTOM_QUANTITY]: 2,
+      [FLAGS.GENERIC_RESULT_CURRENCIES]: [{ unit: "sp", formula: "3" }],
+    }),
+  };
+  const wallet = {
+    ...table,
+    documentName: "RollTable",
+    getFlag(_module, key) {
+      if (key === FLAGS.LOOT_CURRENCY_STRING_KEY) return "7gp";
+      if (key === FLAGS.HIDDEN_TABLE) return true;
+    },
+  };
+  const parent = {
+    ...table,
+    results: [link],
+    getFlag(_module, key) {
+      if (key === FLAGS.GENERIC_ITEM_FILTERS_KEY) return [{ path: "type", scope: "item", value: "loot" }];
+      if (key === FLAGS.LOOT_CURRENCY_STRING_KEY) return "1cp";
+    },
+  };
+  const collections = game.collections;
+  game.collections = new Map([["RollTable", new Map([["wallet", wallet]])]]);
+  t.after(() => {
+    game.collections = collections;
+  });
+  t.mock.method(BetterRollTable.prototype, "drawMany", () => ({ roll: { total: 1 }, results: [link] }));
+  const run = (rollsAmount) =>
+    prepareRollPlus(parent, { rollsAmount, rollMode: "publicroll" }, { forTokenRestock: true });
+  const { draw, brtTable } = await run(1);
+  assert.deepEqual(draw.results, []);
+  assert.deepEqual(draw.currenciesData, { gp: 14, sp: 3, cp: 1 });
+  assert.equal(brtTable.rollMode, "gmroll");
+  assert.deepEqual((await run(0)).draw.currenciesData, {});
+});
+
+test("merchant addAll applies saved item and row filters and keeps the configured quantity", async (t) => {
+  const { game } = globalThis;
+  const old = [globalThis.RollTable, game.modules];
+  t.after(() => {
+    [globalThis.RollTable, game.modules] = old;
+  });
+  globalThis.RollTable = class {};
+  const filters = [
+    { path: "type", scope: "item", value: "loot" },
+    { path: "enabled", scope: "result", value: true },
+  ];
+  const rows = new Map([
+    ["allowed", { enabled: true, item: { name: "Gem", type: "loot" } }],
+    ["itemRejected", { enabled: true, item: { name: "Knife", type: "weapon" } }],
+    ["rowRejected", { enabled: false, item: { name: "Box", type: "loot" } }],
+  ]);
+  const child = new globalThis.RollTable();
+  child.getFlag = () => [{ path: "system.rarity", scope: "item", value: "rare" }];
+  rows.set("child", { enabled: true });
+  const source = { results: rows, getFlag: () => filters };
+  game.modules = new Map([[MODULE_ID, { api: { resultToItemData: async (row) => row.item } }]]);
+  t.mock.method(BRTBetterHelpers, "resolveResultLink", async () => ({ document: child }));
+  const nested = t.mock.method(ItemPiles, "rollTable", async () => [{ name: "Ruby" }]);
+  t.mock.method(ItemPiles, "getItemQuantity", () => 1);
+  t.mock.method(ItemPiles, "setItemQuantity", (item, quantity) => ({ ...item, quantity }));
+  const items = await ItemPiles._rollAddAllPopulationTable(
+    source,
+    { items: { allowed: "2", itemRejected: "1", rowRejected: "1", child: "1" } },
+    false,
+  );
+  assert.deepEqual(
+    items.map((i) => [i.name, i.quantity]),
+    [
+      ["Gem", 2],
+      ["Ruby", undefined],
+    ],
+  );
+  assert.deepEqual(
+    nested.mock.calls[0].arguments[1].itemFilters.map((f) => f.path),
+    ["system.rarity", "type"],
+  );
+});
+
+test("currency-only cards publish the awarded amount once with the table's visibility", async (t) => {
+  const { game } = globalThis;
+  const { publishRollCard } = await import("../src/scripts/rolltables/tables/chat-card.js");
+  const old = [globalThis.ChatMessage, game.users];
+  t.after(() => {
+    [globalThis.ChatMessage, game.users] = old;
+  });
+  const create = t.mock.fn();
+  globalThis.ChatMessage = { create };
+  game.users = [game.user];
+  const card = {
+    itemsData: [],
+    betterResults: [],
+    rollMode: "publicroll",
+    currencyData: { gp: 7 },
+    findOrCreateItems() {},
+    prepareCharCart() {
+      return { content: String(this.currencyData.gp) };
+    },
+  };
+  await publishRollCard(card, table, "loot");
+  assert.equal(create.mock.calls[0].arguments[0].content, "7");
+  assert.equal(create.mock.calls[0].arguments[0].whisper?.length ?? 0, 0);
+  await publishRollCard(card, { getFlag: () => true }, "loot");
+  assert.deepEqual(create.mock.calls[1].arguments[0].whisper, [game.user.id]);
+  card.currencyData = { gp: 0 };
+  await publishRollCard(card, table, "loot");
+  assert.equal(create.mock.callCount(), 2);
+});
+
+test("a native draw posts rowless currency only for chat cards that display it", async (t) => {
+  const { BetterTables } = await import("../src/scripts/rolltables/better-tables.js");
+  const { LootChatCard } = await import("../src/scripts/rolltables/tables/loot/loot-chat-card.js");
+  const { HarvestChatCard } = await import("../src/scripts/rolltables/tables/harvest/harvest-chat-card.js");
+  const { StoryChatCard } = await import("../src/scripts/rolltables/tables/story/story-chat-card.js");
+  const loot = t.mock.method(LootChatCard.prototype, "createChatCard", () => {});
+  const harvest = t.mock.method(HarvestChatCard.prototype, "createChatCard", () => {});
+  const story = t.mock.method(StoryChatCard.prototype, "createChatCard", () => {});
+  const source = { ...table, getFlag: (_module, key) => (key === FLAGS.LOOT_CURRENCY_STRING_KEY ? "7gp" : undefined) };
+  for (const type of ["loot", "harvest", "story"]) {
+    const draw = await new BetterTables().executeRollPlus(
+      source,
+      { displayChat: true, rollsAmount: 1, rollAsTableType: type },
+      { skipEmptyChat: true },
+    );
+    assert.deepEqual(draw.currenciesData, { gp: 7 });
+  }
+  assert.equal(loot.mock.callCount(), 1);
+  assert.equal(harvest.mock.callCount(), 1);
+  assert.equal(story.mock.callCount(), 0);
+});

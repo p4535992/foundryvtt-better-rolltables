@@ -5,14 +5,15 @@ import { requestChatCardAsGM } from "../socket.js";
 /** Preserve the public and GM views of a card when a player draws with or without a connected GM. */
 export async function publishRollCard(card, table, type, additionalRolls = []) {
     const missed = !card.betterResults?.length && card.roll?.options?.[CONSTANTS.MODULE_ID]?.percentageMiss;
-    const hiddenMiss = missed && String(table.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.HIDDEN_TABLE)) === "true";
-    const rollMode = hiddenMiss ? (game.user.isGM ? "gmroll" : "blindroll") : card.rollMode;
+    const cashOnly = !card.betterResults?.length && Object.values(card.currencyData ?? {}).some(amount => amount > 0);
+    const hiddenOutcome = (missed || cashOnly) && String(table.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.HIDDEN_TABLE)) === "true";
+    const rollMode = hiddenOutcome ? (game.user.isGM ? "gmroll" : "blindroll") : card.rollMode;
     const privateCard = card.atLeastOneRollIsHidden || rollMode === "gmroll";
     if (!game.user.isGM && privateCard && game.users.activeGM) {
         return requestChatCardAsGM(table, card.betterResults, rollMode, card.roll, type, additionalRolls, card.currencyData ?? {});
     }
     await card.findOrCreateItems();
-    if (missed || card.itemsData?.length || (card.speaker && !card.atLeastOneRollIsHidden) || (!game.user.isGM && !privateCard)) {
+    if (missed || cashOnly || card.itemsData?.length || (card.speaker && !card.atLeastOneRollIsHidden) || (!game.user.isGM && !privateCard)) {
         const message = await card.prepareCharCart(table, additionalRolls);
         if (card.speaker) message.speaker = card.speaker;
         if (missed) {

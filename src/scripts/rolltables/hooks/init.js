@@ -14,7 +14,6 @@ import { BetterRollTableHarvestConfig } from "../tables/harvest/harvest-rolltabl
 import { isEmptyObject } from "../lib/lib.js";
 import CompendiumsHelpers from "../lib/compendiums-helpers.js";
 import BRTActorList from "../apps/actor-list/brt-actor-list.js";
-import ItemPilesHelpers from "../lib/item-piles-helpers.js";
 import Logger from "../lib/logger.js";
 
 /**
@@ -69,7 +68,7 @@ class BetterRolltableHooks {
         Hooks.on("renderChatMessage", BetterTables.handleChatMessageButtons);
         Hooks.on("createToken", (tokenDocument) => {
             if (game.users.activeGM !== game.user) return;
-            ItemPilesHelpers.autoPopulateToken(tokenDocument).catch((error) => {
+            API.autoPopulateToken(tokenDocument).catch((error) => {
                 Logger.error("autoPopulateToken | Could not populate the token", false, error);
             });
         });

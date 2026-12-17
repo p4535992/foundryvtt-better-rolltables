@@ -108,11 +108,12 @@ export class BetterTables {
         const { brtTable, draw, additionalRolls } = await prepareRollPlus(tableEntity, options, { number, packDraws });
         const { roll, results: betterResults, currenciesData } = draw;
         const rollMode = brtTable.rollMode;
-        if ((isRealBoolean(options.displayChat) && !options.displayChat) || (!betterResults.length && skipEmptyChat)) {
-            return draw;
-        }
-
+        if (isRealBoolean(options.displayChat) && !options.displayChat) return draw;
         const brtTypeToCheck = BRTUtils.retrieveBRTType(tableEntity, options?.rollAsTableType);
+        if (skipEmptyChat && !betterResults.length) {
+            const currencyCard = brtTypeToCheck === CONSTANTS.TABLE_TYPE_LOOT || brtTypeToCheck === CONSTANTS.TABLE_TYPE_HARVEST;
+            if (!currencyCard || !Object.values(currenciesData ?? {}).some(amount => amount > 0)) return draw;
+        }
 
         if (brtTypeToCheck === CONSTANTS.TABLE_TYPE_BETTER) {
             const betterChatCard = new BetterChatCard(betterResults, rollMode, roll);

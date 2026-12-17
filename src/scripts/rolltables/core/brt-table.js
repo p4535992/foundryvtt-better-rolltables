@@ -68,11 +68,12 @@ export async function prepareRollPlus(tableEntity, options, { number = null, for
             return retry.results;
         }, true, packDraws);
         brtTable.mainRoll = primaryRoll;
-        if (rolled.results.length && !selected.results.length) rolled.awardTableCurrency = false;
+        brtTable.hiddenCurrency = rolled.hiddenCurrency;
+        if (rolled.results.length && !selected.results.length && !rolled.currencyOnlyAwards?.size) rolled.awardTableCurrency = false;
         rolled.results = selected.results;
         brtTable.results = selected.results;
         resolvedItems = selected.resolvedItems;
-        const awards = new Set(rolled.results.flatMap(result => currencyByResult.get(result) ?? []));
+        const awards = new Set([...(rolled.currencyOnlyAwards ?? []), ...rolled.results.flatMap(result => currencyByResult.get(result) ?? [])]);
         rolled.rowCurrencies = [...awards].flatMap(award => award.rows ?? []);
         rolled.nestedCurrencies = [...awards].flatMap(award => award.table ?? []);
     }
@@ -89,6 +90,7 @@ export class BetterRollTable {
 
     /** Read the effective visibility mode for this draw. */
     get rollMode() {
+        if (this.hiddenCurrency) return game.user.isGM ? "gmroll" : "blindroll";
         return this.options.rollMode;
     }
 
@@ -113,6 +115,7 @@ export class BetterRollTable {
         );
         this.mainRoll = undefined;
         this.drawnDistinct = new Set();
+        this.preparedWorldTables = new Set();
         if (tokenRoll && this.options.roll == null) this.options.roll = tokenRoll(table);
         this.rollAsTableType = this.options.rollAsTableType
             ? this.options.rollAsTableType
@@ -129,6 +132,7 @@ export class BetterRollTable {
             rollAsTableType: this.options.rollAsTableTypeAllTheTables ? this.rollAsTableType : undefined,
         }, this.forTokenRestock, this.tokenRoll);
         await child.initialize();
+        child.preparedWorldTables = this.preparedWorldTables;
         return child;
     }
 
@@ -148,7 +152,7 @@ export class BetterRollTable {
         );
         this.mainRoll = undefined;
         this.tableUuid = this.table.uuid;
-        this.prepareWorldTable = this.table.isOwner && !this.tableUuid.startsWith("Compendium");
+        this.preparedWorldTables = new Set();
         this.rollAsTableType = this.options.rollAsTableType
             ? this.options.rollAsTableType
             : this.table.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.TABLE_TYPE_KEY);
@@ -157,8 +161,10 @@ export class BetterRollTable {
 
     /** Apply world-table mutations once, when a positive draw actually starts. */
     async prepareTableForDraw(amount) {
-        if (!(amount > 0) || !this.prepareWorldTable) return;
-        this.prepareWorldTable = false;
+        if (!(amount > 0) || !this.table.isOwner || this.table.pack || this.tableUuid?.startsWith("Compendium")) return;
+        const key = this.tableUuid ?? this.table;
+        if (this.preparedWorldTables.has(key)) return;
+        this.preparedWorldTables.add(key);
         if (this.options.resetTable) {
             await resetTableResults(this.table);
         }
@@ -877,10 +883,12 @@ export class BetterRollTable {
         // TODO add this setting to the API ??? (DONE ?)
         const rowCurrencies = [];
         const nestedCurrencies = [];
+        const currencyOnlyAwards = new Set();
         const firstResults = {
             packDraws,
             rowCurrencies,
             nestedCurrencies,
+            currencyOnlyAwards,
             currencyByResult,
             additionalRolls,
             roll: this.options.roll,
@@ -901,9 +909,12 @@ export class BetterRollTable {
         }
 
         this.results = resultsTmp;
+        this.hiddenCurrency = [...currencyOnlyAwards].some(award => award.hidden);
         return {
             roll: this.mainRoll,
             results: this.results,
+            currencyOnlyAwards,
+            hiddenCurrency: this.hiddenCurrency,
             awardTableCurrency,
             rowCurrencies,
             nestedCurrencies,
@@ -935,12 +946,15 @@ export class BetterRollTable {
      * @param {Array} [options.rowCurrencies] Currency formulas collected once per selected row, before item quantities expand.
      * @param {string[]} [options.nestedCurrencies] Table-wide formula strings collected once per successful child draw.
      * @param {WeakMap} [options.currencyByResult] Currency awards belonging to individual results when inventory filters are active.
+     * @param {Set} [options.currencyOnlyAwards] Awards from successful branches without item rows.
+     * @param {boolean} [options.hiddenBranch] Whether a parent link or table conceals this branch.
      * @param {Array} [options.parentAwards] Awards inherited from the current branch.
      * @param {Set<string|TableResult>} [options.packDraws] Compendium results shared by all branches of this draw.
      * @returns {Promise<RollTableDraw>}  The Roll and results drawn by that Roll
      */
     async rollManyOnTable(amount, { roll = null, recursive = true, _depth = 0, additionalRolls = null,
-        rowCurrencies = null, nestedCurrencies = null, currencyByResult = null, parentAwards = [], packDraws = new Set() } = {}, rolls = null) {
+        rowCurrencies = null, nestedCurrencies = null, currencyByResult = null, parentAwards = [], currencyOnlyAwards = new Set(),
+        hiddenBranch = false, packDraws = new Set() } = {}, rolls = null) {
         const maxRecursions = 5;
         // Prevent infinite recursion
         if (_depth > maxRecursions) {
@@ -955,11 +969,19 @@ export class BetterRollTable {
         const drawnResults = [];
         // A table with only a currency formula can pay out once for a positive draw.
         const rowCount = this.table.results?.size ?? this.table.results?.length;
-        if (rowCount === 0 && this.table.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.LOOT_CURRENCY_STRING_KEY)) {
+        const tableCurrency = this.table.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.LOOT_CURRENCY_STRING_KEY);
+        const hidden = hiddenBranch || String(this.table.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.HIDDEN_TABLE)) === "true";
+        if (rowCount === 0 && tableCurrency) {
+            if (_depth > 0 && amount > 0) {
+                for (const award of parentAwards) currencyOnlyAwards.add(award);
+                for (let i = 0; i < amount; i++) {
+                    nestedCurrencies?.push(tableCurrency);
+                    currencyOnlyAwards.add({ table: tableCurrency, hidden });
+                }
+            }
             return { roll: this.mainRoll, results: [], awardTableCurrency: amount > 0 };
         }
         let awardTableCurrency = false;
-        const tableCurrency = _depth > 0 && this.table.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.LOOT_CURRENCY_STRING_KEY);
 
         while (amount > 0) {
             // let resultToDraw = amount;
@@ -996,7 +1018,7 @@ export class BetterRollTable {
 
             if (draw.results.length) awardTableCurrency = true;
             let drawAwards = parentAwards;
-            if (tableCurrency && draw.results.length) {
+            if (_depth > 0 && tableCurrency && draw.results.length) {
                 nestedCurrencies?.push(tableCurrency);
                 if (currencyByResult) drawAwards = [...parentAwards, { table: tableCurrency }];
             }
@@ -1023,6 +1045,8 @@ export class BetterRollTable {
                         nestedCurrencies,
                         currencyByResult,
                         parentAwards: awards,
+                        currencyOnlyAwards,
+                        hiddenBranch: hidden || isHiddenResult(entry),
                         recursive: true,
                         _depth: _depth + 1,
                         additionalRolls: concealDice ? null : visibleRolls,
