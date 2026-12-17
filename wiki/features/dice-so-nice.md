@@ -15,3 +15,17 @@ For macros that call `table.draw()` or `table.drawMany()`, also enable **Use Rol
 - [Roll+ workflow](roll-plus.md)
 - [Better tables](better-tables.md)
 - [Module integrations](module-integrations.md)
+
+## Demonstrations
+
+### GM view
+
+![Display Roll Formula to Chat on the table and the Roll+ card with the formula](../images/gm/dice-so-nice.gif)
+
+[Download the GM WebM](../videos/gm/dice-so-nice.webm)
+
+### Player view
+
+![The Roll+ card with the evaluated formula in the player chat log](../images/player/dice-so-nice.gif)
+
+[Download the Player WebM](../videos/player/dice-so-nice.webm)

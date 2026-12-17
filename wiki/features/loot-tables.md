@@ -15,3 +15,17 @@ A linked item can carry a rollable quantity, so one result can award more than o
 - [Populate Item Piles from a table](item-piles-population.md)
 - [Item filters](item-filters.md)
 - [Crafting rewards](crafting-rewards.md)
+
+## Demonstrations
+
+### GM view
+
+![Roll+ on the Loot sheet with linked items and a currency row](../images/gm/loot-tables.gif)
+
+[Download the GM WebM](../videos/gm/loot-tables.webm)
+
+### Player view
+
+![The loot card with the drawn item and coins in the player chat log](../images/player/loot-tables.gif)
+
+[Download the Player WebM](../videos/player/loot-tables.webm)

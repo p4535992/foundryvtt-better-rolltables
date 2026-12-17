@@ -23,3 +23,17 @@ To try a finished generator, import **Random NPC** from **BRT - Story Tables**. 
 - [Bundled compendiums](compendiums.md)
 - [Roll+ workflow](roll-plus.md)
 - [Item filters](item-filters.md)
+
+## Demonstrations
+
+### GM view
+
+![Roll+ draws a journal page, evaluates its definition and posts the story](../images/gm/story-tables.gif)
+
+[Download the GM WebM](../videos/gm/story-tables.webm)
+
+### Player view
+
+![The generated story text in the player chat log](../images/player/story-tables.gif)
+
+[Download the Player WebM](../videos/player/story-tables.webm)

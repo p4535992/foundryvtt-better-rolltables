@@ -14,3 +14,17 @@ The sheet accepts bounds in steps of 0.1% and keeps Roll+ available after a draw
 
 - [Better tables](better-tables.md)
 - [Roll+ workflow](roll-plus.md)
+
+## Demonstrations
+
+### GM view
+
+![Enabling percentages and entering the four intervals in the Results editor](../images/gm/percentage-ranges.gif)
+
+[Download the GM WebM](../videos/gm/percentage-ranges.webm)
+
+### Player view
+
+![The result drawn with the percentage intervals appears in chat](../images/player/percentage-ranges.gif)
+
+[Download the Player WebM](../videos/player/percentage-ranges.webm)

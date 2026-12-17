@@ -25,3 +25,17 @@ A text result can evaluate dice. Enter `/roll (1d4)+5` to generate a number from
 - [Roll+ workflow](roll-plus.md)
 - [Dice So Nice! formulas](dice-so-nice.md)
 - [Item filters](item-filters.md)
+
+## Demonstrations
+
+### GM view
+
+![Jump to result focuses a row and Roll+ draws the encounter](../images/gm/better-tables.gif)
+
+[Download the GM WebM](../videos/gm/better-tables.webm)
+
+### Player view
+
+![The drawn encounter appears in the player chat log](../images/player/better-tables.gif)
+
+[Download the Player WebM](../videos/player/better-tables.webm)

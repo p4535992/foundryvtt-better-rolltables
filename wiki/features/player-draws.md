@@ -22,3 +22,17 @@ The [item filters](item-filters.md) configured by the GM apply to the Item Piles
 - [Roll+ workflow](roll-plus.md)
 - [Roll+ from the directory context menu](rolltable-context-menu.md)
 - [Item filters](item-filters.md)
+
+## Demonstrations
+
+### GM view
+
+![The table shared with the players as Observer](../images/gm/player-draws.gif)
+
+[Download the GM WebM](../videos/gm/player-draws.webm)
+
+### Player view
+
+![The player opens the shared table and draws with Roll+](../images/player/player-draws.gif)
+
+[Download the Player WebM](../videos/player/player-draws.webm)

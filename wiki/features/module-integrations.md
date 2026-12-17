@@ -26,3 +26,17 @@ When a compendium result is replaced, BRT updates the item link in chat. This be
 - [Crafting rewards](crafting-rewards.md)
 - [Dice So Nice!](dice-so-nice.md)
 - [Compendium tools](compendium-tools.md)
+
+## Demonstrations
+
+### GM view
+
+![Use Roll+ for table draws routes a macro table.draw() through Roll+](../images/gm/module-integrations.gif)
+
+[Download the GM WebM](../videos/gm/module-integrations.webm)
+
+### Player view
+
+![The routed draw posts the Roll+ card in the player chat log](../images/player/module-integrations.gif)
+
+[Download the Player WebM](../videos/player/module-integrations.webm)

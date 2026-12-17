@@ -46,3 +46,17 @@ The filters apply to inventory population through Item Piles and **Restock token
 - [Populate Item Piles from a table](item-piles-population.md)
 - [Loot tables](loot-tables.md)
 - [Harvest tables](harvest-tables.md)
+
+## Demonstrations
+
+### GM view
+
+![The filter dialog, the property picker and the saved condition on the sheet](../images/gm/item-filters.gif)
+
+[Download the GM WebM](../videos/gm/item-filters.webm)
+
+### Player view
+
+![The shared table without the GM-only filter control](../images/player/item-filters.gif)
+
+[Download the Player WebM](../videos/player/item-filters.webm)

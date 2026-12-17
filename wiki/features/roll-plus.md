@@ -19,3 +19,17 @@ The **Use Roll+ for table draws** world setting routes single and multiple draws
 - [Percentage ranges](percentage-ranges.md)
 - [Roll+ from the directory context menu](rolltable-context-menu.md)
 - [Player draws](player-draws.md)
+
+## Demonstrations
+
+### GM view
+
+![Roll+ marks the drawn row and Reset Results makes every row available again](../images/gm/roll-plus.gif)
+
+[Download the GM WebM](../videos/gm/roll-plus.webm)
+
+### Player view
+
+![Both draws arrive in the player chat log](../images/player/roll-plus.gif)
+
+[Download the Player WebM](../videos/player/roll-plus.webm)

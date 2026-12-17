@@ -17,3 +17,17 @@ The integration was tested with D&D 5e 6.1.2, Beaver’s Crafting 4.20.0 and Mas
 
 - [Loot tables](loot-tables.md)
 - [Module integrations](module-integrations.md)
+
+## Demonstrations
+
+### GM view
+
+![The two crafting integration settings and the reward table they read](../images/gm/crafting-rewards.gif)
+
+[Download the GM WebM](../videos/gm/crafting-rewards.webm)
+
+### Player view
+
+![The same reward table on the player client](../images/player/crafting-rewards.gif)
+
+[Download the Player WebM](../videos/player/crafting-rewards.webm)

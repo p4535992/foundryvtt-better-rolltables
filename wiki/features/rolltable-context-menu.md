@@ -31,3 +31,18 @@ The picker also searches Tagger tags saved on a document, including the prototyp
 - [Drag a table onto a token or restock a selection](item-piles-population.md#give-rewards-to-scene-tokens)
 - [Roll+ workflow](roll-plus.md)
 - [Player draws](player-draws.md)
+- [Repair broken document links](relink-results.md)
+
+## Demonstrations
+
+### GM view
+
+![Roll+ from the Rollable Tables directory context menu](../images/gm/rolltable-context-menu.gif)
+
+[Download the GM WebM](../videos/gm/rolltable-context-menu.webm)
+
+### Player view
+
+![The player uses the same context menu entry on an observed table](../images/player/rolltable-context-menu.gif)
+
+[Download the Player WebM](../videos/player/rolltable-context-menu.webm)

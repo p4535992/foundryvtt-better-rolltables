@@ -26,3 +26,17 @@ The table draws a journal page, evaluates its definitions and sends the story to
 - [Story tables](story-tables.md)
 - [Compendium tools](compendium-tools.md)
 - [Harvest tables](harvest-tables.md)
+
+## Demonstrations
+
+### GM view
+
+![Importing the Random NPC example from the bundled Story Tables compendium and rolling it](../images/gm/compendiums.gif)
+
+[Download the GM WebM](../videos/gm/compendiums.webm)
+
+### Player view
+
+![The generated story in the player chat log](../images/player/compendiums.gif)
+
+[Download the Player WebM](../videos/player/compendiums.webm)

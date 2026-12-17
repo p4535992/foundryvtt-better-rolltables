@@ -29,3 +29,17 @@ The list is stored in `flags.better-rolltables.brt-actor-list-roll-table-list` a
 
 - [Populate Item Piles from a table](item-piles-population.md)
 - [Roll+ workflow](roll-plus.md)
+
+## Demonstrations
+
+### GM view
+
+![Populate draws the actor list tables into the character inventory](../images/gm/actor-list.gif)
+
+[Download the GM WebM](../videos/gm/actor-list.webm)
+
+### Player view
+
+![The rolled items in the player character inventory](../images/player/actor-list.gif)
+
+[Download the Player WebM](../videos/player/actor-list.webm)

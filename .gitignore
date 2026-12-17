@@ -8,6 +8,7 @@ artifacts/
 .eslintcache
 coverage/
 .test-tmp/
+.local/
 
 # Local Foundry paths and environment values.
 foundryconfig.json

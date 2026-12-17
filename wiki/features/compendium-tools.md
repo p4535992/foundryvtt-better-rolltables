@@ -2,6 +2,9 @@
 
 A compendium can become a roll table without exporting its documents by hand. The option is in the compendium context menu and in the API.
 
+> [!NOTE]
+> **Foundry 14.** The compendium sidebar calls the `getCompendiumContextOptions` hook, so the two menu entries are not added to the sidebar context menu in this version. The same tools remain available through the API: `api.compendiumToRollTableWithDialog(compendiumId)` opens the filter dialog shown below and `api.createRolltableFromCompendium(compendiumId)` creates the table directly. The generated table uses the default Foundry sheet; select a BRT sheet on it to draw with Roll+.
+
 1. Open **Compendium Packs** in the sidebar and right-click a compendium.
 2. Choose **BRT Generate rolltable.** to create a table from every entry, or **BRT [BETA] Generate rolltable with Filters (Dnd5e Only).** to choose what to include.
 3. In the filter dialog, pick the compendium, the item types, the spell levels and the rarity, and add a name filter or a custom filter. Click **OK** to create the table.
@@ -27,3 +30,17 @@ The filter examples use the current D&D 5e property paths (`system.rarity` and `
 - [Bundled compendiums](compendiums.md)
 - [Harvest tables](harvest-tables.md)
 - [Module integrations](module-integrations.md)
+
+## Demonstrations
+
+### GM view
+
+![Generate a roll table from a compendium in the sidebar and draw from it](../images/gm/compendium-tools.gif)
+
+[Download the GM WebM](../videos/gm/compendium-tools.webm)
+
+### Player view
+
+![The generated table result in the player chat log](../images/player/compendium-tools.gif)
+
+[Download the Player WebM](../videos/player/compendium-tools.webm)

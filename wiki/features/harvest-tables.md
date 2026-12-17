@@ -30,3 +30,17 @@ Enable dynamic DCs to give a row a different threshold for each skill. For examp
 - [Loot tables](loot-tables.md)
 - [Item filters](item-filters.md)
 - [Harvester and the other integrations](module-integrations.md)
+
+## Demonstrations
+
+### GM view
+
+![Roll+ asks for the harvest check total and draws the material for a passing check](../images/gm/harvest-tables.gif)
+
+[Download the GM WebM](../videos/gm/harvest-tables.webm)
+
+### Player view
+
+![The harvest card with the drawn material in the player chat log](../images/player/harvest-tables.gif)
+
+[Download the Player WebM](../videos/player/harvest-tables.webm)
