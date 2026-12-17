@@ -26,6 +26,10 @@
 
 ### Fixed
 
+- A valid native result UUID keeps pointing to the same item after a rename, including when another item takes its previous name.
+- Token restocks use the recipient's challenge rating inside nested treasure tables. The Dire Wolf in the encounter example links to the D&D 5e monster compendium.
+- Distinct percentage draws consume only the chosen row. Macros can override both distinct-result settings for a draw.
+
 - **Restock tokens** draws inventory directly from selected and nested Harvest tables. Character skill checks apply when using **Roll+** on the Harvest sheet.
 - Nested draws use each table's percentage ranges unless a macro explicitly overrides the roll mode. During one draw, a compendium table without replacement can award each row only once.
 - Private Loot and Harvest cards show the currency totals from the original draw, including nested tables and currency rolled on individual rows.

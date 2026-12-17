@@ -1072,6 +1072,57 @@ test("GM restocking ignores static and dynamic Harvest checks on the selected ta
   }
 });
 
+test("distinct percentage rolls consume only selected rows and honor macro overrides", async (t) => {
+  t.mock.method(globalThis.Roll, "create", () => ({ evaluate: async () => ({ total: 250, options: {} }) }));
+  const rows = ["a", "b"].map((id) => ({ id, type: 0 }));
+  const doc = { ...table, results: rows, flags: flags({ [FLAGS.GENERIC_DISTINCT_RESULT]: true }) };
+  const make = async (target, options) => {
+    const roller = new BetterRollTable(target, { usePercentage: true, rollsAmount: 1, ...options });
+    await roller.initialize();
+    return roller;
+  };
+  const drawIds = async (roller) => (await roller.roll({ recursive: false })).results.map((r) => r.id);
+  const saved = await make(doc);
+  assert.deepEqual(saved.getResultsForRoll(250), rows);
+  const first = await drawIds(saved);
+  const second = await drawIds(saved);
+  assert.deepEqual([...first, ...second].sort(), ["a", "b"]);
+  assert.deepEqual(await drawIds(saved), []);
+
+  const single = { ...doc, results: [rows[0]] };
+  for (const [options, expectedSecond] of [
+    [{ distinct: false }, ["a"]],
+    [{ distinct: true }, []],
+    [{ distinct: true, distinctKeepRolling: true }, ["a"]],
+  ]) {
+    const roller = await make(
+      { ...single, flags: flags({ [FLAGS.GENERIC_DISTINCT_RESULT]: !options.distinct }) },
+      options,
+    );
+    assert.deepEqual(await drawIds(roller), ["a"]);
+    assert.deepEqual(await drawIds(roller), expectedSecond);
+  }
+});
+
+test("nested restock selectors read the actor value only for tables that configure a path", async () => {
+  const selector = {
+    ...table,
+    getFlag: (_module, flag) => (flag === FLAGS.GENERIC_TOKEN_ROLL_PATH ? "system.details.cr" : undefined),
+  };
+  const actor = { system: { details: { cr: 17 } } };
+  const tokenRoll = (doc) => {
+    const path = doc.getFlag(MODULE_ID, FLAGS.GENERIC_TOKEN_ROLL_PATH);
+    return path ? String(getProperty(actor, path)) : null;
+  };
+  const root = new BetterRollTable(table, { roll: "2", rollsAmount: 1 }, true, tokenRoll);
+  const child = await root.childRoller(selector);
+  assert.equal(root.options.roll, "2");
+  assert.equal(child.options.roll, "17");
+  assert.equal((await child.childRoller(table)).options.roll, null);
+  const ordinary = new BetterRollTable(table, { rollsAmount: 1 });
+  assert.equal((await ordinary.childRoller(selector)).options.roll, null);
+});
+
 test("percentage draws keep hits and misses in the dice pool and never construct an empty formula", async (t) => {
   const sequence = [850, 350, 900, 850, 850, 101, 401];
   const config = globalThis.CONFIG;
@@ -2156,8 +2207,15 @@ test("an edited +1 result yields the +2 compendium document in Roll+, chat and a
   assert.equal(repaired.flags[MODULE_ID][FLAGS.GENERIC_RESULT_CUSTOM_NAME], two.name);
   const nativeUuid = { ...source, documentUuid: one.uuid };
   const [corrected] = await new BetterResults(table, [nativeUuid], false, "better").buildResults();
-  assert.equal(corrected.documentUuid, two.uuid);
-  assert.equal(corrected.documentId, two.id);
+  assert.equal(corrected.documentUuid, one.uuid);
+  assert.equal(corrected.documentId, one.id);
+  const nativeWithoutHistory = { ...nativeUuid, flags: {} };
+  assert.equal(await BRTBetterHelpers.retrieveDocumentFromResult(nativeWithoutHistory), one);
+  const [delivered] = await new BetterResults(table, [nativeWithoutHistory], false, "better").buildResults();
+  assert.equal((await RollTableToActorHelpers.resultToItemData(delivered)).name, one.name);
+  const nativeAlias = { ...nativeWithoutHistory, flags: flags({ [FLAGS.GENERIC_RESULT_CUSTOM_NAME]: "Dawnblade" }) };
+  const [withAlias] = await new BetterResults(table, [nativeAlias], false, "better").buildResults();
+  assert.equal((await RollTableToActorHelpers.resultToItemData(withAlias)).name, "Dawnblade");
   const legacy = { ...source, collection: pack, resultId: one.id };
   delete legacy.documentId;
   delete legacy.documentCollection;

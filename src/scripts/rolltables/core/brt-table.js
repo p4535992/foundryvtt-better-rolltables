@@ -49,10 +49,10 @@ function percentageBound(value, fallback) {
 }
 
 /** Draw once with Roll+ and retain the same rows, currency totals and dice for delivery and chat. */
-export async function prepareRollPlus(tableEntity, options, number = null, forTokenRestock = false) {
+export async function prepareRollPlus(tableEntity, options, number = null, forTokenRestock = false, tokenRoll = null) {
     const additionalRolls = [];
     const chatRolls = tableEntity.displayRoll && options.displayChat !== false ? additionalRolls : null;
-    const brtTable = new BetterRollTable(tableEntity, options, forTokenRestock);
+    const brtTable = new BetterRollTable(tableEntity, options, forTokenRestock, tokenRoll);
     await brtTable.initialize(number == null && !options.customRole && !options.customRoll ? chatRolls : null);
     const filters = forTokenRestock ? ItemPilesHelpers.inventoryFilters(tableEntity, options) : [];
     // Each accepted copy keeps the currency awards along its path through nested tables.
@@ -92,10 +92,14 @@ export class BetterRollTable {
         return this.options.rollMode;
     }
 
-    constructor(table, options, forTokenRestock = false) {
+    constructor(table, options, forTokenRestock = false, tokenRoll = null) {
         this.table = table;
         this.forTokenRestock = forTokenRestock;
-        this.childOverrides = { usePercentage: options?.usePercentage, useDynamicDc: options?.useDynamicDc };
+        this.tokenRoll = tokenRoll;
+        this.childOverrides = {
+            usePercentage: options?.usePercentage, useDynamicDc: options?.useDynamicDc,
+            distinct: options?.distinct, distinctKeepRolling: options?.distinctKeepRolling,
+        };
         this.options = foundry.utils.mergeObject(
             {
                 roll: null,
@@ -108,7 +112,8 @@ export class BetterRollTable {
             options,
         );
         this.mainRoll = undefined;
-        this.blackListForDistinct = [];
+        this.drawnDistinct = new Set();
+        if (tokenRoll && this.options.roll == null) this.options.roll = tokenRoll(table);
         this.rollAsTableType = this.options.rollAsTableType
             ? this.options.rollAsTableType
             : this.table.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.TABLE_TYPE_KEY);
@@ -122,7 +127,7 @@ export class BetterRollTable {
             ...this.childOverrides,
             roll: null,
             rollAsTableType: this.options.rollAsTableTypeAllTheTables ? this.rollAsTableType : undefined,
-        }, this.forTokenRestock);
+        }, this.forTokenRestock, this.tokenRoll);
         await child.initialize();
         return child;
     }
@@ -554,6 +559,10 @@ export class BetterRollTable {
                 return { roll, results };
             }
 
+            if (this.options.distinct && !this.options.distinctKeepRolling && available.every(row => this.drawnDistinct.has(row.id))) {
+                return { roll, results };
+            }
+
             // Ensure that results are available within the minimum/maximum range
             let minRoll = (await roll.reroll({ minimize: true })).total;
             let maxRoll = (await roll.reroll({ maximize: true })).total;
@@ -599,27 +608,7 @@ export class BetterRollTable {
             let iter = 0;
             while (!results.length) {
                 if (iter >= 10000) {
-                    // START PATCH DISTINCT VALUES
-                    const isTableDistinct = foundry.utils.getProperty(
-                        this.table,
-                        `flags.${CONSTANTS.MODULE_ID}.${CONSTANTS.FLAGS.GENERIC_DISTINCT_RESULT}`,
-                    );
-                    const isTableDistinctKeepRolling = foundry.utils.getProperty(
-                        this.table,
-                        `flags.${CONSTANTS.MODULE_ID}.${CONSTANTS.FLAGS.GENERIC_DISTINCT_RESULT_KEEP_ROLLING}`,
-                    );
-                    if (isTableDistinct && !isTableDistinctKeepRolling) {
-                        // Failed to draw an available entry from Table ${this.table.name}, maximum iteration reached, but is ok because is under the 'distinct' behavior
-                    } else {
-                        Logger.error(
-                            `Failed to draw an available entry from Table ${this.table.name}, maximum iteration reached`,
-                            true,
-                        );
-                    }
-                    // END PATCH
-                    // Logger.error(
-                    //   `Failed to draw an available entry from Table ${this.table.name}, maximum iteration reached`, true
-                    // );
+                    Logger.error(`Failed to draw an available entry from Table ${this.table.name}, maximum iteration reached`, true);
                     break;
                 }
                 roll = await roll.reroll();
@@ -631,6 +620,9 @@ export class BetterRollTable {
             }
         }
 
+        if (this.options.distinct) {
+            for (const row of results) this.drawnDistinct.add(row.id);
+        }
         // Consume the compendium's own rows before a recursive draw replaces them with their children.
         if (this.table.pack && !this.table.replacement) {
             for (const row of results) packDraws.add(row.uuid ?? row);
@@ -785,36 +777,12 @@ export class BetterRollTable {
             }
         }
 
-        // START PATCH DISTINCT VALUES
-        const isTableDistinct = foundry.utils.getProperty(
-            this.table,
-            `flags.${CONSTANTS.MODULE_ID}.${CONSTANTS.FLAGS.GENERIC_DISTINCT_RESULT}`,
-        );
-        const isTableDistinctKeepRolling = foundry.utils.getProperty(
-            this.table,
-            `flags.${CONSTANTS.MODULE_ID}.${CONSTANTS.FLAGS.GENERIC_DISTINCT_RESULT_KEEP_ROLLING}`,
-        );
-
-        const available = this.table.results.filter((r) => this.isResultAvailable(r, packDraws));
-
-        if (isTableDistinct) {
-            resultsUpdate = resultsUpdate.filter((r) => {
-                const blackId = this.table.uuid + "|" + r.id;
-                if (this.blackListForDistinct.includes(blackId)) {
-                    if (this.blackListForDistinct.length >= available.length) {
-                        if (isTableDistinctKeepRolling) {
-                            return true;
-                        }
-                    }
-                    return false;
-                } else {
-                    this.blackListForDistinct.push(blackId);
-                    return true;
-                }
-            });
+        if (this.options.distinct && this.drawnDistinct.size) {
+            const allowRepeats = this.options.distinctKeepRolling && !this.table.results.some(
+                row => this.isResultAvailable(row, packDraws) && !this.drawnDistinct.has(row.id),
+            );
+            if (!allowRepeats) return resultsUpdate.filter(row => !this.drawnDistinct.has(row.id));
         }
-        // END PATCH
-
         return resultsUpdate;
     }
 

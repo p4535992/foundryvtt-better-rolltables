@@ -17,11 +17,10 @@
           "brt-result-custom-quantity": "1d3"
         }
       },
-      "type": 1,
-      "text": "Dire Wolf",
+      "type": "document",
+      "name": "Dire Wolf",
       "img": "systems/dnd5e/tokens/beast/DireWolf.png",
-      "collection": "Actor",
-      "resultId": "CVv4gqWA1HbRujaa",
+      "documentUuid": "Compendium.dnd5e.monsters.Actor.EYiQZ3rFL25fEJY5",
       "weight": 1,
       "range": [
         1,

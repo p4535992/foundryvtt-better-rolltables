@@ -247,7 +247,7 @@ export class RollTableToActorHelpers {
             r,
             `flags.${CONSTANTS.MODULE_ID}.${CONSTANTS.FLAGS.GENERIC_RESULT_CUSTOM_NAME}`,
         );
-        if (customName === resultFlags[CONSTANTS.FLAGS.GENERIC_RESULT_ORIGINAL_NAME] && document.name === r.text) {
+        if (customName === resultFlags[CONSTANTS.FLAGS.GENERIC_RESULT_ORIGINAL_NAME] && ((r.documentUuid && document.documentName === "Item") || document.name === r.text)) {
             customName = document.name;
         }
         let customImage = foundry.utils.getProperty(

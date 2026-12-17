@@ -160,7 +160,7 @@ export class BRTBetterHelpers {
         const target = doc ? documentName : originalName || documentName;
         // Preserve IDs when the source document was renamed, and journal links that display a selected page name.
         const source = doc?.pack ?? doc?.documentName;
-        const mayRetarget = !doc || ((!source || source === collectionId) && (!originalName || originalName === doc.name)
+        const mayRetarget = !doc || (!result.documentUuid && (!source || source === collectionId) && (!originalName || originalName === doc.name)
             && !flags?.[CONSTANTS.FLAGS.GENERIC_RESULT_JOURNAL_PAGE_UUID]);
         if (collection && target && target !== doc?.name && mayRetarget) {
             doc = (await BRTBetterHelpers.findResultTarget(collectionId, target)) ?? doc;
@@ -356,25 +356,14 @@ export class BRTBetterHelpers {
             }
         }
 
-        if (
-            result.text &&
-            currentOriginalName !== result.text &&
-            currentCustomName &&
-            currentCustomName !== result.text
-        ) {
-            foundry.utils.setProperty(
-                result,
-                `flags.${CONSTANTS.MODULE_ID}.${CONSTANTS.FLAGS.GENERIC_RESULT_ORIGINAL_NAME}`,
-                result.text,
-            );
+        const linkedItemName = result.documentUuid && resultDoc?.documentName === "Item" ? resultDoc.name : null;
+        const defaultName = linkedItemName || result.text;
+        if (defaultName && currentOriginalName !== defaultName && (linkedItemName || (currentCustomName && currentCustomName !== defaultName))) {
+            foundry.utils.setProperty(result, `flags.${CONSTANTS.MODULE_ID}.${CONSTANTS.FLAGS.GENERIC_RESULT_ORIGINAL_NAME}`, defaultName);
             isUpdate = true;
         }
-        if (result.text && (!currentCustomName || currentCustomName === currentOriginalName)) {
-            foundry.utils.setProperty(
-                result,
-                `flags.${CONSTANTS.MODULE_ID}.${CONSTANTS.FLAGS.GENERIC_RESULT_CUSTOM_NAME}`,
-                result.text,
-            );
+        if (defaultName && (!currentCustomName || currentCustomName === currentOriginalName)) {
+            foundry.utils.setProperty(result, `flags.${CONSTANTS.MODULE_ID}.${CONSTANTS.FLAGS.GENERIC_RESULT_CUSTOM_NAME}`, defaultName);
             isUpdate = true;
         }
 

@@ -121,19 +121,19 @@ export async function populateSceneTokens(table, targets = null, options = {}, r
                 const token = selectedToken(reference);
                 const actor = worldActorUuid ? inventoryActor(reference, worldActorUuid) : token.actor;
                 stage = "Draw";
-                const path = source.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.GENERIC_TOKEN_ROLL_PATH);
-                const rollOptions = { ...options };
-                if (path && rollOptions.roll == null) {
+                const tokenRoll = table => {
+                    const path = table.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.GENERIC_TOKEN_ROLL_PATH);
+                    if (!path) return null;
                     const value = foundry.utils.getProperty(actor, path);
                     if (value == null || value === "" || !Number.isFinite(Number(value)) || Number(value) < 0) {
                         stage = "MissingValue";
                         throw new Error(`Missing numeric actor value at ${path}`);
                     }
-                    rollOptions.roll = String(Math.floor(Number(value)));
-                }
+                    return String(Math.floor(Number(value)));
+                };
                 const { draw, brtTable, additionalRolls, resolvedItems } = await prepareRollPlus(source, {
-                    rollMode: "gmroll", ...rollOptions, rollAsTableType: type, stackResultsWithBRTLogic: false,
-                }, null, !!restock);
+                    rollMode: "gmroll", ...options, rollAsTableType: type, stackResultsWithBRTLogic: false,
+                }, null, !!restock, tokenRoll);
                 const rolledItems = await ItemPilesHelpers._convertResultsToStackedItems(draw.results, { preserveSources: !!restock }, resolvedItems);
                 const currency = !restock || restock.includeCurrency ? draw.currenciesData : {};
                 const money = Object.entries(currency).filter(([, amount]) => amount > 0)
