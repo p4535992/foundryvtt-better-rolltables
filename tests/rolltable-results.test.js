@@ -280,7 +280,7 @@ test("restock redraws excluded items and credits only accepted branches, includi
   t.mock.method(ItemPiles, "findSimilarItem", () => false);
   const add = t.mock.method(ItemPiles, "addItems", async (_actor, data) => data);
   const money = t.mock.method(ItemPiles, "addCurrencies", async () => {});
-  await populateSceneTokens(parent, [token], { displayChat: false }, false, { includeCurrency: true });
+  await populateSceneTokens(parent, [token], { displayChat: false }, { includeCurrency: true });
   assert.equal(add.mock.calls[0].arguments[1][0].item.name, "shield");
   // Two accepted child draws, one accepted shield slot, and only one parent table bonus.
   assert.equal(money.mock.calls[0].arguments[1], "13gp 2sp 4cp");
@@ -370,7 +370,7 @@ test("selected tokens share a base actor but get independent inventory, money an
   const restock = { topUp: false, includeCurrency: false };
   const options = { displayChat: false };
   delete base.system.details.cr;
-  await populateSceneTokens(targetTable, [untouched], options, false, restock);
+  await populateSceneTokens(targetTable, [untouched], options, restock);
   assert.equal(errors.length, 2);
   assert.equal(challengeRatings.length, 3);
   assert.equal(untouched.actorLink, true);
@@ -378,12 +378,12 @@ test("selected tokens share a base actor but get independent inventory, money an
   BetterRollTable.prototype.betterRoll.mock.mockImplementation(async () => {
     throw new Error("Draw failed");
   });
-  await populateSceneTokens(targetTable, [untouched], options, false, restock);
+  await populateSceneTokens(targetTable, [untouched], options, restock);
   assert.equal(errors.length, 3);
   assert.equal(untouched.actorLink, true);
   BetterRollTable.prototype.betterRoll.mock.mockImplementation(async () => ({ results: [] }));
   ItemPiles._convertResultsToStackedItems.mock.mockImplementation(async () => []);
-  await populateSceneTokens(targetTable, [untouched], options, false, restock);
+  await populateSceneTokens(targetTable, [untouched], options, restock);
   assert.equal(errors.length, 3);
   assert.equal(untouched.updates, 0);
 });
@@ -782,9 +782,9 @@ test("restock rolls once per shared actor or independently after unlink, with op
   const config = { topUp: false, includeCurrency: false, worldActors };
   setProperty(base, "flags.item-piles.data.tablesForPopulate", sharedTables);
   setProperty(second, "flags.item-piles.data.tablesForPopulate", localTables);
-  await populateSceneTokens(doc, [], {}, false, config);
+  await populateSceneTokens(doc, [], {}, config);
   assert.equal(rolls.mock.callCount(), 0);
-  await populateSceneTokens(doc, tokens, {}, false, config);
+  await populateSceneTokens(doc, tokens, {}, config);
   assert.equal(rolls.mock.callCount(), 1);
   assert.deepEqual(cards, [["first", {}]]);
   assert.deepEqual(base.items, [herb]);
@@ -795,7 +795,7 @@ test("restock rolls once per shared actor or independently after unlink, with op
   assert.deepEqual(itemPileData(second).tablesForPopulate, localTables);
 
   const conversions = new Map(tokens.map((token) => [token.uuid, "extension-type"]));
-  await populateSceneTokens(doc, [second, first, third], {}, false, { ...config, conversions, includeCurrency: true });
+  await populateSceneTokens(doc, [second, first, third], {}, { ...config, conversions, includeCurrency: true });
   assert.deepEqual(money.mock.calls[0].arguments, [base, "4gp"]);
   assert.deepEqual(conversion.mock.calls[0].arguments[0], [second, first, third]);
   assert.deepEqual(conversion.mock.calls[0].arguments[1].pileSettings, {
@@ -808,13 +808,18 @@ test("restock rolls once per shared actor or independently after unlink, with op
 
   await third.update({ actorLink: false });
   first.flags = {};
-  await populateSceneTokens(doc, tokens, {}, false, {
-    conversions: new Map([
-      [first.uuid, "container"],
-      [second.uuid, "vault"],
-    ]),
-    includeCurrency: true,
-  });
+  await populateSceneTokens(
+    doc,
+    tokens,
+    {},
+    {
+      conversions: new Map([
+        [first.uuid, "container"],
+        [second.uuid, "vault"],
+      ]),
+      includeCurrency: true,
+    },
+  );
   assert.equal(rolls.mock.callCount(), 5);
   assert.ok(tokens.every((token) => token.actorLink === false));
   assert.equal(money.mock.callCount(), 4);
@@ -848,11 +853,8 @@ test("restock rolls once per shared actor or independently after unlink, with op
   };
   const options = { displayChat: false, rollAsTableType: "loot" };
   const harvestCheck = t.mock.method(BRTHarvestHelpers, "rollFromSheet", async () => undefined);
-  await populateSceneTokens(doc, tokens, options, true, assignments);
-  assert.equal(rolls.mock.callCount(), 5);
-  assert.equal(onRestocked.mock.callCount(), 0);
-  harvestCheck.mock.mockImplementation(async (source, draw) => draw(source, { dc: 15 }));
-  await populateSceneTokens(doc, tokens, options, true, assignments);
+  await populateSceneTokens(doc, tokens, options, assignments);
+  assert.equal(rolls.mock.callCount(), 8);
   assert.deepEqual(
     onRestocked.mock.calls.map(({ arguments: [token, source] }) => [token.id, source === harvest]),
     [
@@ -865,11 +867,11 @@ test("restock rolls once per shared actor or independently after unlink, with op
     rolls.mock.calls.slice(-3).map((call) => [call.this.rollAsTableType, call.this.options.dc]),
     [
       ["loot", undefined],
-      ["harvest", 15],
-      ["harvest", 15],
+      ["harvest", undefined],
+      ["harvest", undefined],
     ],
   );
-  assert.equal(harvestCheck.mock.callCount(), 2);
+  assert.equal(harvestCheck.mock.callCount(), 0);
 });
 
 test("compendium links resolve by current document ID, tolerate name-only legacy rows and never merge different packs", async () => {
@@ -1040,6 +1042,34 @@ test("harvest checks can fail a DC of 99, accept equality, and use the selected 
   assert.deepEqual(harvest.getResultsForRoll(1), []);
   harvest.options.skills = ["arc", "nat"];
   assert.deepEqual(harvest.getResultsForRoll(1), [row]);
+});
+
+test("GM restocking ignores static and dynamic Harvest checks on the selected table and its children", async () => {
+  const row = {
+    range: [1, 1],
+    flags: flags({ [FLAGS.HARVEST_DC_VALUE_KEY]: 20, [FLAGS.HARVEST_RESULT_DYNAMIC_DC_VALUE]: "nat=20" }),
+  };
+  for (const dynamic of [false, true]) {
+    const config = {
+      [FLAGS.TABLE_TYPE_KEY]: "harvest",
+      [FLAGS.HARVEST_DC_VALUE_KEY]: 5,
+      [FLAGS.HARVEST_SKILL_VALUE_KEY]: "arc",
+      [FLAGS.HARVEST_USE_DYNAMIC_DC]: dynamic,
+    };
+    const source = { ...table, results: [row], flags: flags(config), getFlag: (_module, key) => config[key] };
+    const parent = new BetterRollTable(table, {}, true);
+    await parent.initialize();
+    const child = await parent.childRoller(source);
+    const direct = new BetterRollTable(source, {}, true);
+    await direct.initialize();
+    for (const roller of [direct, child]) {
+      assert.deepEqual(roller.getResultsForRoll(1), [row]);
+      assert.deepEqual(roller.getResultsForRoll(2), []);
+    }
+    const character = new BetterRollTable(source, { dc: 5, skill: "nat" });
+    await character.initialize();
+    assert.deepEqual(character.getResultsForRoll(1), []);
+  }
 });
 
 test("percentage draws keep hits and misses in the dice pool and never construct an empty formula", async (t) => {

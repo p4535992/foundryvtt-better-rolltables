@@ -2,7 +2,6 @@ import { CONSTANTS } from "../constants/constants.js";
 import { prepareRollPlus } from "../core/brt-table.js";
 import ItemPilesHelpers from "../lib/item-piles-helpers.js";
 import { HarvestChatCard } from "./harvest/harvest-chat-card.js";
-import { BRTHarvestHelpers } from "./harvest/harvest-helpers.js";
 import { LootChatCard } from "./loot/loot-chat-card.js";
 import { planTokenStock } from "./token-stock.js";
 
@@ -93,7 +92,7 @@ async function convertRestockedTokens(references, type) {
 }
 
 /** Draw for each requested inventory. Shared-actor recipients are explicitly chosen in the GM dialog. */
-export async function populateSceneTokens(table, targets = null, options = {}, promptHarvest = false, restock = null) {
+export async function populateSceneTokens(table, targets = null, options = {}, restock = null) {
     if (!game.user.isGM || !table?.testUserPermission(game.user, "OBSERVER")) return;
     const selected = targets ?? canvas.tokens?.controlled ?? [];
     const documents = (Array.isArray(selected) ? selected : [selected]).map(token => token.document ?? token);
@@ -113,7 +112,7 @@ export async function populateSceneTokens(table, targets = null, options = {}, p
         locks.add(destination);
     }
     if ([...locks].some(id => busy.has(id))) return ui.notifications.warn(game.i18n.localize(key("Busy")));
-    const drawForSelection = async ({ source, type, recipients, check }) => {
+    const drawForSelection = async ({ source, type, recipients }) => {
         for (const references of recipients) {
             const reference = references[0];
             const { worldActorUuid } = reference;
@@ -133,7 +132,7 @@ export async function populateSceneTokens(table, targets = null, options = {}, p
                     rollOptions.roll = String(Math.floor(Number(value)));
                 }
                 const { draw, brtTable, additionalRolls, resolvedItems } = await prepareRollPlus(source, {
-                    rollMode: "gmroll", ...rollOptions, ...check, rollAsTableType: type, stackResultsWithBRTLogic: false,
+                    rollMode: "gmroll", ...rollOptions, rollAsTableType: type, stackResultsWithBRTLogic: false,
                 }, null, !!restock);
                 const rolledItems = await ItemPilesHelpers._convertResultsToStackedItems(draw.results, { preserveSources: !!restock }, resolvedItems);
                 const currency = !restock || restock.includeCurrency ? draw.currenciesData : {};
@@ -199,15 +198,9 @@ export async function populateSceneTokens(table, targets = null, options = {}, p
                 if (!source.testUserPermission(game.user, "OBSERVER")) return ui.notifications.warn(game.i18n.localize(key("DropFailed")));
                 const type = (source === table ? options.rollAsTableType : undefined)
                     ?? source.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.TABLE_TYPE_KEY) ?? source.sheet?.constructor.brtTableType;
-                batches.set(source, { source, type, recipients: [], check: {} });
+                batches.set(source, { source, type, recipients: [] });
             }
             batches.get(source).recipients.push(references);
-        }
-        // Collect every harvest check before unlinking the first token or delivering inventory.
-        for (const batch of batches.values()) {
-            if (batch.type !== CONSTANTS.TABLE_TYPE_HARVEST || !promptHarvest) continue;
-            batch.check = await BRTHarvestHelpers.rollFromSheet(batch.source, (_source, check = {}) => check);
-            if (!batch.check) return;
         }
         for (const batch of batches.values()) await drawForSelection(batch);
     } finally {

@@ -6,7 +6,7 @@ For GM actions, the module exposes Foundry’s native user queries through `api.
 
 ### Open the token restock dialog
 
-A GM macro can open **Restock tokens** for the tokens controlled when the macro starts.
+Only Game Masters and Assistant Game Masters can call `openTokenRestock` to open **Restock tokens** for the tokens they control when the macro starts.
 
 ```js
 await game.modules.get("better-rolltables").api.openTokenRestock();

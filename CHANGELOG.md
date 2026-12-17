@@ -26,6 +26,7 @@
 
 ### Fixed
 
+- **Restock tokens** draws inventory directly from selected and nested Harvest tables. Character skill checks apply when using **Roll+** on the Harvest sheet.
 - Nested draws use each table's percentage ranges unless a macro explicitly overrides the roll mode. During one draw, a compendium table without replacement can award each row only once.
 - Private Loot and Harvest cards show the currency totals from the original draw, including nested tables and currency rolled on individual rows.
 - A dynamic Harvest check lets the player choose the skill used for the check. When the table has no skill list, the choices come from the thresholds on its rows.

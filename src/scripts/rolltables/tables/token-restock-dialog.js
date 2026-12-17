@@ -240,7 +240,7 @@ export async function promptTokenRestock(table, targets, options = {}, pile = nu
     const primary = selected.get(table?.uuid) ?? selected.values().next().value;
     const rollOptions = { ...options };
     if (primary.uuid !== table?.uuid) delete rollOptions.rollAsTableType;
-    return populateSceneTokens(primary, groups.flatMap(group => group.tokens), rollOptions, true, {
+    return populateSceneTokens(primary, groups.flatMap(group => group.tokens), rollOptions, {
         topUp: choice.stockMode === "topUp", includeCurrency: choice.includeCurrency === true, worldActors, conversions, tablesByToken,
         onRestocked: (token, source) => rememberRestockTable(token, game.itempiles.API.isItemPileMerchant?.(token), source.uuid, categories.get(token.uuid)),
     });

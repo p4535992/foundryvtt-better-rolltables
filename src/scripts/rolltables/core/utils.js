@@ -169,7 +169,7 @@ export class BRTUtils {
      * @param {string} options.rollAsTableType
      * @returns {Promise<{rollsAmount: number, dc: number, skill: string, isTokenActor: boolean, stackSame: boolean, customRoll: string, itemLimit: number, rollMode: string, distinct: boolean, distinctKeepRolling: string; rollAsTableType:string;}>},
      */
-    static async updateOptions(tableEntity, options = {}, amountRolls = null) {
+    static async updateOptions(tableEntity, options = {}, amountRolls = null, forTokenRestock = false) {
         let newOptions = {};
         if (!options) {
             options = {};
@@ -188,22 +188,19 @@ export class BRTUtils {
 
         newOptions.rollsAmount = rollsAmount;
 
-        const tableDc = tableEntity.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.HARVEST_DC_VALUE_KEY);
-        const check = options.dc ?? tableDc;
-        newOptions.dc = check == null || check === "" ? undefined : await BRTBetterHelpers.tryRoll(check, 0);
-        if (options.dc != null && tableDc != null && tableDc !== "") {
-            newOptions.minimumDc = await BRTBetterHelpers.tryRoll(tableDc, 0);
+        // Stocking a token rolls for inventory. Only a harvesting attempt uses a character's check.
+        if (!forTokenRestock) {
+            const tableDc = tableEntity.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.HARVEST_DC_VALUE_KEY);
+            const check = options.dc ?? tableDc;
+            newOptions.dc = check == null || check === "" ? undefined : await BRTBetterHelpers.tryRoll(check, 0);
+            if (options.dc != null && tableDc != null && tableDc !== "") {
+                newOptions.minimumDc = await BRTBetterHelpers.tryRoll(tableDc, 0);
+            }
+            newOptions.skill = options.skill || foundry.utils.getProperty(
+                tableEntity, `flags.${CONSTANTS.MODULE_ID}.${CONSTANTS.FLAGS.HARVEST_SKILL_VALUE_KEY}`,
+            ) || undefined;
+            newOptions.skills = parseAsArray(newOptions.skill);
         }
-
-        newOptions.skill =
-            options?.skill ||
-            foundry.utils.getProperty(
-                tableEntity,
-                `flags.${CONSTANTS.MODULE_ID}.${CONSTANTS.FLAGS.HARVEST_SKILL_VALUE_KEY}`,
-            ) ||
-            undefined;
-
-        newOptions.skills = parseAsArray(newOptions.skill);
 
         newOptions.isTokenActor = isRealBoolean(options?.isTokenActor)
             ? String(options?.isTokenActor) === "true"

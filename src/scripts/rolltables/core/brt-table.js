@@ -49,12 +49,12 @@ function percentageBound(value, fallback) {
 }
 
 /** Draw once with Roll+ and retain the same rows, currency totals and dice for delivery and chat. */
-export async function prepareRollPlus(tableEntity, options, number = null, filterInventory = false) {
+export async function prepareRollPlus(tableEntity, options, number = null, forTokenRestock = false) {
     const additionalRolls = [];
     const chatRolls = tableEntity.displayRoll && options.displayChat !== false ? additionalRolls : null;
-    const brtTable = new BetterRollTable(tableEntity, options);
+    const brtTable = new BetterRollTable(tableEntity, options, forTokenRestock);
     await brtTable.initialize(number == null && !options.customRole && !options.customRoll ? chatRolls : null);
-    const filters = filterInventory ? ItemPilesHelpers.inventoryFilters(tableEntity, options) : [];
+    const filters = forTokenRestock ? ItemPilesHelpers.inventoryFilters(tableEntity, options) : [];
     // Each accepted copy keeps the currency awards along its path through nested tables.
     const currencyByResult = filters.length ? new WeakMap() : null;
     const packDraws = new Set();
@@ -92,8 +92,9 @@ export class BetterRollTable {
         return this.options.rollMode;
     }
 
-    constructor(table, options) {
+    constructor(table, options, forTokenRestock = false) {
         this.table = table;
+        this.forTokenRestock = forTokenRestock;
         this.childOverrides = { usePercentage: options?.usePercentage, useDynamicDc: options?.useDynamicDc };
         this.options = foundry.utils.mergeObject(
             {
@@ -121,14 +122,14 @@ export class BetterRollTable {
             ...this.childOverrides,
             roll: null,
             rollAsTableType: this.options.rollAsTableTypeAllTheTables ? this.rollAsTableType : undefined,
-        });
+        }, this.forTokenRestock);
         await child.initialize();
         return child;
     }
 
     /** Resolve the draw options and reset per-draw state. */
     async initialize(amountRolls = null) {
-        let optionsTmp = await BRTUtils.updateOptions(this.table, this.options, amountRolls);
+        let optionsTmp = await BRTUtils.updateOptions(this.table, this.options, amountRolls, this.forTokenRestock);
         this.options = foundry.utils.mergeObject(
             {
                 roll: null,
@@ -624,7 +625,7 @@ export class BetterRollTable {
                 roll = await roll.reroll();
                 results = this.getResultsForRoll(roll.total, packDraws);
                 // A failed harvest check is an outcome, not a reason to roll a different result.
-                if (this.rollAsTableType === CONSTANTS.TABLE_TYPE_HARVEST &&
+                if (!this.forTokenRestock && this.rollAsTableType === CONSTANTS.TABLE_TYPE_HARVEST &&
                     available.some((r) => roll.total >= r.range[0] && roll.total <= r.range[1])) break;
                 iter++;
             }
