@@ -1,5 +1,5 @@
 {
-  "__MODULE_ID__": {
+  "better-rolltables": {
     "TokenRewards": {
       "SharedTags": "Wspólne tagi · {tags}",
       "FilterTables": "Filtruj według nazwy, tagu, typu lub kolekcji",

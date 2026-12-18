@@ -27,7 +27,6 @@ const ALLOWED_FILES = new Set([
   "build/packs.js",
   "build/publish-release.js",
   "build/release.js",
-  "build/rename.js",
   "build/types.js",
   "build/verify-package.js",
   "build/zip.js",

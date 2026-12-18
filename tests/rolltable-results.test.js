@@ -102,10 +102,10 @@ test("every declared locale has the restock, currency and relink messages with t
   const src = new URL("../src/", import.meta.url);
   const readJson = async (path) => JSON.parse(await readFile(new URL(path, src), "utf8"));
   const { languages } = await readJson("module.json");
-  const english = (await readJson("lang/en.json")).__MODULE_ID__;
+  const english = (await readJson("lang/en.json"))[MODULE_ID];
   const placeholders = (value) => [...value.matchAll(/\{\w+\}/g)].map(([name]) => name).sort();
   for (const { lang, path } of languages) {
-    const locale = (await readJson(path)).__MODULE_ID__;
+    const locale = (await readJson(path))[MODULE_ID];
     assert.ok(locale.label?.skill, `${lang}.label.skill`);
     for (const section of ["TokenRewards", "RowCurrencies", "ResultLinks"]) {
       for (const [key, reference] of Object.entries(english[section])) {

@@ -1,5 +1,5 @@
 {
-  "__MODULE_ID__": {
+  "better-rolltables": {
     "TokenRewards": {
       "SharedTags": "공통 태그 · {tags}",
       "FilterTables": "이름, 태그, 유형 또는 컬렉션으로 검색",
