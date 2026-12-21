@@ -24,6 +24,7 @@
       "Add": "Añadir la cantidad obtenida",
       "TopUp": "Reponer hasta la cantidad obtenida",
       "IncludeCurrency": "Añadir también las monedas obtenidas",
+      "ActorInventory": "Inventario del actor del mundo",
       "ActorGroup": "{actor} · Tokens vinculados seleccionados: {count}",
       "LocalInventory": "Ya desvinculado · Inventario del token",
       "UnlinkChoice": "Desvincular del actor antes de reabastecer",

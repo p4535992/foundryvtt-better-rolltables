@@ -24,6 +24,7 @@
       "Add": "Add the rolled quantity",
       "TopUp": "Top up to the rolled quantity",
       "IncludeCurrency": "Also add the rolled currencies",
+      "ActorInventory": "World actor inventory",
       "ActorGroup": "{actor} · Selected linked tokens: {count}",
       "LocalInventory": "Already unlinked · Token inventory",
       "UnlinkChoice": "Unlink from actor before restocking",

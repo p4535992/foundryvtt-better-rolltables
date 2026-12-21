@@ -24,6 +24,7 @@
       "Add": "굴림으로 나온 수량 추가",
       "TopUp": "굴림으로 나온 수량까지 보충",
       "IncludeCurrency": "굴림으로 나온 화폐도 추가",
+      "ActorInventory": "월드 액터의 소지품",
       "ActorGroup": "{actor} · 선택한 연결 토큰: {count}개",
       "LocalInventory": "이미 연결 해제됨 · 토큰 전용 인벤토리",
       "UnlinkChoice": "재보급 전에 액터와 연결 해제",

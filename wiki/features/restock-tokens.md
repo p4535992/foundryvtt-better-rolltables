@@ -8,6 +8,8 @@ Only Game Masters and Assistant Game Masters can use **Restock tokens**. A deliv
 
 Drag a RollTable from the sidebar or a compendium onto a token on the scene to open the same dialog for that token, even if other tokens are selected. Closing the dialog cancels the drop. To restock several tokens, select them on the canvas and choose **Restock tokens** in the BRT table sheet, the table’s sidebar context menu or an Item Piles merchant, pile and vault window.
 
+You can also drop the table onto an open Item Piles inventory, merchant or vault. The dialog targets the token that opened that window. When the window was opened directly from a world actor, the dialog names that actor as the inventory owner. A Loot table dropped on a pile starts with **Also add the rolled currencies** selected. Confirm to deliver items and currencies together, or clear the checkbox for items only. Dropping the same table again opens a new confirmation for another draw.
+
 With tokens from different actors selected, enable **Choose a table per group** to see a searchable selector for each base actor. For three wolves and a bandit, you can assign **Wolf harvest** to the wolves and leave the bandit on the common **Bandit loot** table. Each group has its own suggestions. The **Unlink** choice determines whether each wolf rolls separately or the linked wolves share one draw.
 
 Selected tokens linked to the same actor appear in one row with their names, count and an **Unlink from actor before restocking** checkbox. BRT checks required actor values, prepares the draw and checks the stock before detaching a token for delivery or conversion. A missing challenge rating, failed draw or empty delivery leaves the token linked when no conversion is requested.

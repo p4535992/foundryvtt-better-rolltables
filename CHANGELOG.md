@@ -2,7 +2,14 @@
 
 ## [Unreleased]
 
+### Added
+
+- GMs can drop a world or compendium RollTable onto an Item Piles inventory, merchant or vault window. The restock dialog targets the open pile and preselects currency delivery for Loot tables.
+
 ### Fixed
+
+- Changing a result’s linked document updates the UUID and original name used for future repairs, preserving custom labels.
+- Story definitions accept styled paragraphs. Comparisons treat a line break in a drawn result as a space while keeping the break on the chat card.
 
 - Auto-population rejects inventory replacement on an actor before rolling. A cancelled or empty item delivery leaves the inventory eligible for another attempt and skips the associated currency payment.
 - The link column shows and repairs explicit BRT references on legacy text results while preserving the row text.

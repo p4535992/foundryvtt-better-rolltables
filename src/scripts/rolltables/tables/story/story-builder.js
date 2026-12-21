@@ -15,8 +15,10 @@ function storyResultValue(result) {
         const template = document.createElement("template");
         template.innerHTML = description;
         for (const paragraph of template.content.querySelectorAll("p")) paragraph.replaceWith(...paragraph.childNodes, " ");
-        const text = template.content.textContent.trim();
-        if (text || template.content.querySelector("img")) return { text, html: template.innerHTML.trim() };
+        const html = template.innerHTML.trim();
+        for (const br of template.content.querySelectorAll("br")) br.replaceWith(" ");
+        const text = template.content.textContent.replace(/\s+/gu, " ").trim();
+        if (text || template.content.querySelector("img")) return { text, html };
     }
     const text = result.name?.trim() ?? "";
     return { text, html: foundry.utils.escapeHTML(text) };
@@ -93,7 +95,7 @@ export class StoryBuilder {
             else if (parseMode === PARSE_MODE.STORY) this._story += line;
             else if (parseMode === PARSE_MODE.STORYGM) this._storyGm += line;
             else if (parseMode === PARSE_MODE.DEFINITION) {
-                const matches = /\s*<p>(.+)\sas\s(.+)<\/p>/i.exec(line);
+                const matches = /^\s*<p\b[^>]*>(.+)\s+as\s+(.+)<\/p>\s*$/i.exec(line);
                 if (matches) await this._processDefinition(matches[1], matches[2]);
             }
         }

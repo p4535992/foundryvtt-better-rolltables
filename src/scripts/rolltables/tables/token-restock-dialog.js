@@ -8,6 +8,13 @@ import { COMMON_TABLE, mountGroupTablePickers, mountRestockPicker } from "./toke
 const key = name => `${CONSTANTS.MODULE_ID}.TokenRewards.${name}`;
 const label = name => game.i18n.localize(key(name));
 
+async function readableTable(uuid) {
+    const table = typeof uuid === "string" && uuid ? await foundry.utils.fromUuid(uuid, { strict: false }).catch(() => null) : null;
+    if (table?.documentName === "RollTable" && table.testUserPermission(game.user, "OBSERVER")) return table;
+    ui.notifications.warn(label("DropFailed"));
+    return null;
+}
+
 function checkbox(content, name, title, checked) {
     const field = document.createElement("label");
     field.className = "checkbox";
@@ -26,7 +33,7 @@ function groupSelection(tokens) {
     for (const [index, token] of tokens.entries()) {
         const actor = token.actorLink ? token.actor : null;
         const id = actor?.uuid ?? token.uuid;
-        if (!groups.has(id)) groups.set(id, { actor, tokens: [], index: groups.size });
+        if (!groups.has(id)) groups.set(id, { actor, directActor: token.documentName === "Actor", tokens: [], index: groups.size });
         groups.get(id).tokens.push({ id: token.id, uuid: token.uuid, name: token.name, actorId: token.actorId, actorLink: token.actorLink, index });
     }
     return [...groups.values()];
@@ -56,7 +63,8 @@ function appendGroup(list, group, pileTypes, inventoryLinks) {
         checkbox(row, `unlink${group.index}`, "UnlinkChoice", true);
     } else {
         heading.textContent = first.name;
-        row.append(heading, label(first.actorId ? "LocalInventory" : "TargetChanged"));
+        row.append(heading);
+        if (!group.directActor) row.append(label(first.actorId ? "LocalInventory" : "TargetChanged"));
     }
     for (const token of group.tokens) {
         const member = document.createElement("div");
@@ -117,14 +125,15 @@ export async function promptTokenRestock(table, targets, options = {}, pile = nu
     const tokens = [...new Map(documents.map(token => [token.uuid, token])).values()];
     if (!tokens.length) return ui.notifications.warn(label("Select"));
     const groups = groupSelection(tokens);
-    const pileTypes = availablePileTypes();
+    const actorInventory = tokens.length === 1 && tokens[0].documentName === "Actor" ? tokens[0] : null;
+    const pileTypes = actorInventory ? new Map() : availablePileTypes();
     const merchant = tokens.every(token => game.itempiles.API.isItemPileMerchant?.(token));
     const choices = await restockTableChoices(tokens, pile, merchant);
     if (!table && !choices.groups.length) return ui.notifications.warn(label("NoTables"));
     const content = document.createElement("div");
     const selection = document.createElement("fieldset");
     const summary = document.createElement("legend");
-    summary.textContent = game.i18n.format(key("Selection"), { count: tokens.length, linked: tokens.filter(token => token.actorLink).length });
+    summary.textContent = actorInventory ? label("ActorInventory") : game.i18n.format(key("Selection"), { count: tokens.length, linked: tokens.filter(token => token.actorLink).length });
     const list = document.createElement("ul");
     list.className = "brt-restock-targets";
     const inventoryLinks = await describeTokenInventoryLinks(tokens);
@@ -164,12 +173,26 @@ export async function promptTokenRestock(table, targets, options = {}, pile = nu
         hint.textContent = label("MerchantModes");
         content.append(hint);
     }
-    checkbox(content, "includeCurrency", "IncludeCurrency", false);
+    const pileDrop = Boolean(pile && table);
+    const isLoot = source => (source?.flags?.[CONSTANTS.MODULE_ID]?.[CONSTANTS.FLAGS.TABLE_TYPE_KEY]
+        || source?.sheet?.constructor.brtTableType) === CONSTANTS.TABLE_TYPE_LOOT;
+    checkbox(content, "includeCurrency", "IncludeCurrency", pileDrop && isLoot(table));
     const choice = await foundry.applications.api.DialogV2.input({
         window: { title: label("Action") },
         content, modal: true, rejectClose: false, ok: { label: key("Action") },
         render: (_event, dialog) => {
             mountRestockPicker(dialog.element.querySelector(".brt-restock-common"), choices, table, { name: "tableUuid", title: label("Table") });
+            if (pileDrop) {
+                const currency = dialog.element.querySelector('[name="includeCurrency"]');
+                const selector = dialog.element.querySelector('[name="tableUuid"]');
+                let userSetCurrency = false;
+                currency.addEventListener("change", () => { userSetCurrency = true; });
+                const syncCurrency = () => {
+                    if (!userSetCurrency) currency.checked = isLoot(selector.value === table.uuid ? table : choices.tables.get(selector.value));
+                };
+                selector.addEventListener("change", syncCurrency);
+                dialog.element.querySelector('.brt-restock-common input[type="search"]').addEventListener("input", syncCurrency);
+            }
             const byGroup = dialog.element.querySelector('[name="byGroup"]');
             if (byGroup) mountGroupTablePickers(byGroup, dialog.element.querySelector(".brt-restock-group-tables"), assignments, choices, table);
             for (const row of dialog.element.querySelectorAll(".brt-restock-targets > li")) {
@@ -203,7 +226,7 @@ export async function promptTokenRestock(table, targets, options = {}, pile = nu
         },
     });
     if (!choice || !["add", "topUp"].includes(choice.stockMode)) return;
-    const worldActors = new Map();
+    const worldActors = new Map(actorInventory ? [[actorInventory.uuid, actorInventory.uuid]] : []);
     const conversions = new Map();
     for (const group of groups) {
         const unlink = choice[`unlink${group.index}`];
@@ -259,19 +282,36 @@ export async function openTokenRestock({ tokens, tableUuid } = {}) {
     const documents = (Array.isArray(targets) ? targets : [targets]).map(token => token?.document ?? token);
     let table;
     if (documents.length && tableUuid !== undefined) {
-        table = typeof tableUuid === "string" && tableUuid
-            ? await foundry.utils.fromUuid(tableUuid, { strict: false }).catch(() => null)
-            : null;
-        if (table?.documentName !== "RollTable" || !table.testUserPermission(game.user, "OBSERVER")) {
-            ui.notifications.warn(label("DropFailed"));
-            return;
-        }
+        table = await readableTable(tableUuid);
+        if (!table) return;
     }
     if (documents.some(token => !token?.actor || globalThis.canvas?.scene?.tokens.get(token.id) !== token)) {
         ui.notifications.warn(label("TargetChanged"));
         return;
     }
     await promptTokenRestock(table, documents);
+}
+
+function reportDropError(error) {
+    console.error(`${CONSTANTS.MODULE_ID} | Could not restock from the dropped RollTable`, error);
+    ui.notifications.error(label("DropFailed"));
+}
+
+async function restockPileWindow(app, uuid) {
+    const pile = app.merchant ?? app.actor;
+    const tokenUuid = app.tokenUuid ?? pile?.token?.uuid;
+    const table = await readableTable(uuid);
+    if (!table) return;
+    if (tokenUuid) {
+        const token = fromUuidSync(tokenUuid, { strict: false });
+        // Unlinking replaces the synthetic actor while the same pile window can remain open.
+        if (!token?.actor || token.actorId !== pile?.id || canvas.scene?.tokens.get(token.id) !== token) {
+            return ui.notifications.warn(label("TargetChanged"));
+        }
+        return promptTokenRestock(table, [token], {}, token.actor);
+    }
+    if (!pile || game.actors.get(pile.id) !== pile) return ui.notifications.warn(label("TargetChanged"));
+    return promptTokenRestock(table, [pile], {}, pile);
 }
 
 /** Register the canvas drop and the restock action in Item Piles windows. */
@@ -309,14 +349,30 @@ export function registerItemPilesRestock() {
         const target = board.tokens?.placeables.findLast(token => token.visible && token.renderable &&
             token.hitArea?.contains(data.x - token.x, data.y - token.y));
         if (!target?.actor) return;
-        openTokenRestock({ tableUuid: data.uuid, tokens: target.document }).catch(error => {
-            console.error(`${CONSTANTS.MODULE_ID} | Could not restock from the dropped RollTable`, error);
-            ui.notifications.error(label("DropFailed"));
-        });
+        openTokenRestock({ tableUuid: data.uuid, tokens: target.document }).catch(reportDropError);
         // Foundry checks the hook result synchronously, including for compendium drops.
         return false;
     });
+    const mounted = new WeakSet();
     for (const appName of ["MerchantApp", "ItemPileInventoryApp", "VaultApp"]) {
+        Hooks.on(`render${appName}`, app => {
+            // Item Piles mounts a Svelte shell. Foundry's render hook also passes a detached template.
+            const panel = app.element?.[0] ?? app.element;
+            if (!game.user.isGM || !panel || mounted.has(panel)) return;
+            mounted.add(panel);
+            panel.addEventListener("dragover", event => {
+                if (event.dataTransfer?.types.includes("text/plain")) event.preventDefault();
+            });
+            // Capture before the native pile drop zone can roll and deliver the same table.
+            panel.addEventListener("drop", event => {
+                if (!game.user.isGM) return;
+                const data = foundry.applications.ux.TextEditor.implementation.getDragEventData(event);
+                if (data?.type !== "RollTable" || !data.uuid) return;
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                restockPileWindow(app, data.uuid).catch(reportDropError);
+            }, true);
+        });
         Hooks.on(`get${appName}HeaderButtons`, (app, buttons) => {
             if (game.user.isGM) buttons.unshift({
                 class: "brt-restock-tokens", icon: "fa-solid fa-box-open", label: key("Action"),

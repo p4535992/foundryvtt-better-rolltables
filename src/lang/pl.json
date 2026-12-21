@@ -24,6 +24,7 @@
       "Add": "Dodaj wylosowaną ilość",
       "TopUp": "Uzupełnij zapas do wylosowanej ilości",
       "IncludeCurrency": "Dodaj również wylosowane środki pieniężne",
+      "ActorInventory": "Ekwipunek aktora świata",
       "ActorGroup": "{actor} · Wybrane połączone tokeny: {count}",
       "LocalInventory": "Już odłączony · Ekwipunek tokenu",
       "UnlinkChoice": "Odłącz od aktora przed uzupełnieniem zapasów",

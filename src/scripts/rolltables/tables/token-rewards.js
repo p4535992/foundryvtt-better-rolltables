@@ -17,13 +17,19 @@ function sceneToken(reference) {
     return token;
 }
 
-function selectedToken(reference) {
+function selectedTarget(reference) {
+    if (reference.directActor) {
+        const actor = game.actors.get(reference.id);
+        if (!actor || actor.uuid !== reference.uuid) throw new Error("The selected world actor has changed.");
+        return actor;
+    }
     const token = sceneToken(reference);
     if (token.actorLink !== reference.actorLink) throw new Error("Token link changed after selection.");
     return token;
 }
 
 function inventoryActor(reference, worldActorUuid) {
+    if (reference.directActor) return selectedTarget(reference);
     const token = sceneToken(reference);
     if (worldActorUuid) {
         if (token.actorLink !== true || token.actor.uuid !== worldActorUuid || game.actors.get(token.actorId) !== token.actor) {
@@ -107,7 +113,7 @@ export async function populateSceneTokens(table, targets = null, options = {}, r
         const worldActorUuid = restock?.worldActors?.get(uuid);
         const destination = worldActorUuid ?? uuid;
         if (!pending.has(destination)) pending.set(destination, []);
-        pending.get(destination).push({ id, uuid, name, actorId, actorLink, worldActorUuid });
+        pending.get(destination).push({ id, uuid, name, actorId, actorLink, worldActorUuid, directActor: Boolean(worldActorUuid && worldActorUuid === uuid) });
         locks.add(uuid);
         locks.add(destination);
     }
@@ -118,8 +124,8 @@ export async function populateSceneTokens(table, targets = null, options = {}, r
             const { worldActorUuid } = reference;
             let stage = "TargetChanged";
             try {
-                const token = selectedToken(reference);
-                const actor = worldActorUuid ? inventoryActor(reference, worldActorUuid) : token.actor;
+                const target = selectedTarget(reference);
+                const actor = worldActorUuid ? inventoryActor(reference, worldActorUuid) : target.actor;
                 stage = "Draw";
                 const tokenRoll = table => {
                     const path = table.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.GENERIC_TOKEN_ROLL_PATH);
@@ -139,7 +145,7 @@ export async function populateSceneTokens(table, targets = null, options = {}, r
                 const money = Object.entries(currency).filter(([, amount]) => amount > 0)
                     .map(([unit, amount]) => `${amount}${unit}`).join(" ");
                 stage = "TargetChanged";
-                const current = selectedToken(reference);
+                const current = selectedTarget(reference);
                 const unlink = current.actorLink && !worldActorUuid;
                 const targetActor = restock && !unlink ? inventoryActor(reference, worldActorUuid) : current.actor;
                 stage = "Stock";
@@ -172,13 +178,14 @@ export async function populateSceneTokens(table, targets = null, options = {}, r
                         ui.notifications.warn(game.i18n.format(key("ConversionFailed"), { name: reference.name }));
                     }
                 }
-                restock?.onRestocked?.(sceneToken(reference), source);
+                const recipient = reference.directActor ? selectedTarget(reference) : sceneToken(reference);
+                restock?.onRestocked?.(recipient, source);
                 if (options.displayChat === false) continue;
                 stage = "Chat";
                 const card = type === CONSTANTS.TABLE_TYPE_HARVEST
                     ? new HarvestChatCard(draw.results, brtTable.rollMode, draw.roll, currency)
                     : new LootChatCard(draw.results, currency, brtTable.rollMode, draw.roll);
-                card.speaker = ChatMessage.getSpeaker({ token: sceneToken(reference) });
+                card.speaker = ChatMessage.getSpeaker(reference.directActor ? { actor: recipient } : { token: recipient });
                 if (restock) card.restockSummary = delivered.length
                     ? game.i18n.format(key("Added"), { items: delivered.map(({ item, quantity }) => `${quantity} × ${item.name}`).join(", ") })
                     : game.i18n.localize(key("NoItems"));

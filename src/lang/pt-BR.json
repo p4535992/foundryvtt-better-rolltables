@@ -24,6 +24,7 @@
       "Add": "Adicionar a quantidade sorteada",
       "TopUp": "Completar o estoque até a quantidade sorteada",
       "IncludeCurrency": "Adicionar também as moedas sorteadas",
+      "ActorInventory": "Inventário do ator do mundo",
       "ActorGroup": "{actor} · Tokens vinculados selecionados: {count}",
       "LocalInventory": "Já desvinculado · Inventário do token",
       "UnlinkChoice": "Desvincular do ator antes de reabastecer",

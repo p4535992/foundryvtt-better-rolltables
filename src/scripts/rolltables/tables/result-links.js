@@ -21,6 +21,32 @@ export function clearConvertedResultLinks(result, changes) {
     }
 }
 
+/** Keep the relink backup aligned with an explicit native target change in the same document update. */
+export function syncResultLinks(result, changes) {
+    if (!result) return;
+    if (["text", 0, "0"].includes(changes.type ?? result.type)) {
+        clearConvertedResultLinks(result, changes);
+        return;
+    }
+    const uuid = changes.documentUuid;
+    if (uuid === undefined || uuid === result.documentUuid) return;
+    const previous = result.flags?.[MODULE_ID] ?? {};
+    const flags = (changes.flags ??= {})[MODULE_ID] ??= {};
+    // Compendium entries only need their indexed name. The pre-update hook is synchronous.
+    const suppliedName = flags[FLAGS.GENERIC_RESULT_UUID] === uuid && flags[FLAGS.GENERIC_RESULT_ORIGINAL_NAME];
+    const name = (uuid && fromUuidSync(uuid, { strict: false })?.name) || suppliedName
+        || (changes.name !== previous[FLAGS.GENERIC_RESULT_CUSTOM_NAME] && changes.name) || "";
+    flags[FLAGS.GENERIC_RESULT_UUID] = uuid || "";
+    flags[FLAGS.GENERIC_RESULT_ORIGINAL_NAME] = name;
+    const alias = flags[FLAGS.GENERIC_RESULT_CUSTOM_NAME] ?? previous[FLAGS.GENERIC_RESULT_CUSTOM_NAME];
+    if (alias && alias === previous[FLAGS.GENERIC_RESULT_ORIGINAL_NAME]) flags[FLAGS.GENERIC_RESULT_CUSTOM_NAME] = name;
+    const page = flags[FLAGS.GENERIC_RESULT_JOURNAL_PAGE_UUID] ?? previous[FLAGS.GENERIC_RESULT_JOURNAL_PAGE_UUID];
+    if (page && !page.startsWith(`${uuid}.JournalEntryPage.`)) {
+        delete flags[FLAGS.GENERIC_RESULT_JOURNAL_PAGE_UUID];
+        flags["-=" + FLAGS.GENERIC_RESULT_JOURNAL_PAGE_UUID] = null;
+    }
+}
+
 /** Read the stored target without invoking Foundry's deprecated field getters. */
 export function resultReference(result) {
     const flags = result.flags?.[MODULE_ID] ?? {};

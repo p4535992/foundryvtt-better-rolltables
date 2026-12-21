@@ -24,6 +24,7 @@
       "Add": "Ausgewürfelte Menge hinzufügen",
       "TopUp": "Bestand auf die ausgewürfelte Menge auffüllen",
       "IncludeCurrency": "Ausgewürfelte Währungen ebenfalls hinzufügen",
+      "ActorInventory": "Inventar des Welt-Akteurs",
       "ActorGroup": "{actor} · Ausgewählte verknüpfte Token: {count}",
       "LocalInventory": "Bereits getrennt · Eigenes Token-Inventar",
       "UnlinkChoice": "Vor dem Auffüllen vom Akteur trennen",

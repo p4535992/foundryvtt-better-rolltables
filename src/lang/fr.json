@@ -24,6 +24,7 @@
       "Add": "Ajouter la quantité tirée",
       "TopUp": "Compléter le stock jusqu’à la quantité tirée",
       "IncludeCurrency": "Ajouter aussi les monnaies tirées",
+      "ActorInventory": "Inventaire de l’acteur du monde",
       "ActorGroup": "{actor} · Pions liés sélectionnés : {count}",
       "LocalInventory": "Déjà dissocié · Inventaire du pion",
       "UnlinkChoice": "Dissocier de l’acteur avant le réapprovisionnement",

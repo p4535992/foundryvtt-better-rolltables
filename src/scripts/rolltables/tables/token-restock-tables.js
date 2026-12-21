@@ -173,7 +173,8 @@ async function choicesForRecipients(tokens, pile, merchant, catalog) {
     }
     for (const token of tokens) {
         if (token.actorLink) configured.push(...ItemPilesHelpers.populationTableUuids(ItemPilesHelpers.getPopulationTables(token)));
-        for (const entry of token.actor?.getFlag?.(MODULE_ID, FLAGS.ACTOR_LIST.ROLL_TABLES_LIST) ?? []) {
+        const actor = token.documentName === "Actor" ? token : token.actor;
+        for (const entry of actor?.getFlag?.(MODULE_ID, FLAGS.ACTOR_LIST.ROLL_TABLES_LIST) ?? []) {
             if (entry?.uuid) configured.push(entry.uuid);
         }
     }

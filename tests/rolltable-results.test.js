@@ -435,6 +435,67 @@ test("the public restock action checks the GM, explicit selection and table befo
   assert.equal(warn.mock.calls.at(-1).arguments[0], `${MODULE_ID}.TokenRewards.TargetChanged`);
 });
 
+test("Item Piles intercepts only GM RollTable drops and registers one handler per panel", async (t) => {
+  const { game, foundry } = globalThis;
+  const { registerItemPilesRestock } = await import("../src/scripts/rolltables/tables/token-restock-dialog.js");
+  const hooks = new Map();
+  const previous = {
+    hooks: globalThis.Hooks,
+    ux: foundry.applications.ux,
+    fromUuid: foundry.utils.fromUuid,
+    ui: globalThis.ui,
+    gm: game.user.isGM,
+  };
+  t.after(() => {
+    globalThis.Hooks = previous.hooks;
+    foundry.applications.ux = previous.ux;
+    foundry.utils.fromUuid = previous.fromUuid;
+    globalThis.ui = previous.ui;
+    game.user.isGM = previous.gm;
+  });
+  const resolve = t.mock.fn(async () => null);
+  const warn = t.mock.fn();
+  foundry.utils.fromUuid = resolve;
+  foundry.applications.ux = { TextEditor: { implementation: { getDragEventData: (event) => event.data } } };
+  globalThis.Hooks = { on: (name, fn) => hooks.set(name, fn) };
+  globalThis.ui = { notifications: { warn } };
+  registerItemPilesRestock();
+  for (const app of ["MerchantApp", "ItemPileInventoryApp", "VaultApp"]) {
+    const listeners = new Map();
+    const panel = {
+      addEventListener(name, fn, capture) {
+        assert.ok(!listeners.has(name));
+        listeners.set(name, { fn, capture });
+      },
+    };
+    const render = hooks.get("render" + app);
+    const window = { element: [panel] };
+    const detachedTemplate = [{}];
+    render(window, detachedTemplate);
+    render(window, detachedTemplate);
+    const drop = listeners.get("drop");
+    assert.equal(drop.capture, true);
+    const stop = t.mock.fn();
+    const event = {
+      preventDefault: t.mock.fn(),
+      stopImmediatePropagation: stop,
+      data: { type: "Item", uuid: "Item.x" },
+    };
+    drop.fn(event);
+    event.data = { type: "RollTable", uuid: "Compendium.pack.tables.RollTable.x" };
+    game.user.isGM = false;
+    drop.fn(event);
+    assert.equal(stop.mock.callCount(), 0);
+    game.user.isGM = true;
+    drop.fn(event);
+    assert.equal(stop.mock.callCount(), 1);
+    assert.equal(event.preventDefault.mock.callCount(), 1);
+  }
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(resolve.mock.callCount(), 3);
+  assert.equal(warn.mock.callCount(), 3);
+});
+
 test("token table suggestions include the named parent and direct inventory children, with recent choices scoped to the recipient", async (t) => {
   const { restockTableChoices, rememberRestockTable } =
     await import("../src/scripts/rolltables/tables/token-restock-tables.js");
@@ -1416,6 +1477,33 @@ test("a document converted to text loses its target and journal page while legac
   assert.deepEqual(edit, { type: "text", name: "New label" });
 });
 
+test("retargeting a native document row updates its repair name, backup and journal page together", async (t) => {
+  const { syncResultLinks } = await import("../src/scripts/rolltables/tables/result-links.js");
+  const old = globalThis.fromUuidSync;
+  t.after(() => {
+    globalThis.fromUuidSync = old;
+  });
+  globalThis.fromUuidSync = () => ({ name: "Lantern" });
+  const result = {
+    type: "document",
+    documentUuid: "JournalEntry.old",
+    flags: flags({
+      [FLAGS.GENERIC_RESULT_UUID]: "JournalEntry.old",
+      [FLAGS.GENERIC_RESULT_ORIGINAL_NAME]: "Cord",
+      [FLAGS.GENERIC_RESULT_CUSTOM_NAME]: "Shop label",
+      [FLAGS.GENERIC_RESULT_JOURNAL_PAGE_UUID]: "JournalEntry.old.JournalEntryPage.page",
+    }),
+  };
+  const change = { documentUuid: "Item.new", name: "My label" };
+  syncResultLinks(result, change);
+  assert.deepEqual(change.flags[MODULE_ID], {
+    [FLAGS.GENERIC_RESULT_UUID]: "Item.new",
+    [FLAGS.GENERIC_RESULT_ORIGINAL_NAME]: "Lantern",
+    ["-=" + FLAGS.GENERIC_RESULT_JOURNAL_PAGE_UUID]: null,
+  });
+  assert.equal(result.flags[MODULE_ID][FLAGS.GENERIC_RESULT_CUSTOM_NAME], "Shop label");
+});
+
 test("relink repairs unique world and pack matches and preserves text, ambiguous, locked and valid results", async (t) => {
   const { relinkResult, relinkTables, resultLinkStatus } =
     await import("../src/scripts/rolltables/tables/result-links.js");
@@ -1964,7 +2052,7 @@ test("Story uses the selected page of the original draw and shares token totals 
     documentName: "JournalEntryPage",
     text: {
       content:
-        "<p>#definition</p><p>[[0]] as {count}</p><p><b>#story</b></p><p>Public {count} #Amber</p><p style='color:#ff0000'>Red</p><p>#storyGM</p><p>Secret {count} mentions #story</p>",
+        "<p>#definition</p><p style='text-align:center'>[[0]] as {count}</p><p><b>#story</b></p><p>Public {count} #Amber</p><p style='color:#ff0000'>Red</p><p>#storyGM</p><p>Secret {count} mentions #story</p>",
     },
   };
   globalThis.fromUuid = async (uuid) => (uuid === "JournalEntry.j.JournalEntryPage.p" ? page : null);
@@ -2021,7 +2109,10 @@ test("Story uses result names, visible descriptions and conditions outside link 
   globalThis.document = {
     createElement(tag) {
       assert.equal(tag, "template");
-      const fragment = { innerHTML: "", content: { textContent: "Blue", querySelectorAll: () => [paragraph] } };
+      const fragment = {
+        innerHTML: "",
+        content: { textContent: "Blue", querySelectorAll: (selector) => (selector === "p" ? [paragraph] : []) },
+      };
       const paragraph = {
         childNodes: [],
         replaceWith() {

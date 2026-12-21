@@ -29,6 +29,7 @@
       "Add": "Aggiungi la quantità estratta",
       "TopUp": "Reintegra fino alla quantità estratta",
       "IncludeCurrency": "Aggiungi anche le valute estratte",
+      "ActorInventory": "Inventario dell’attore del mondo",
       "ActorGroup": "{actor} · Token collegati selezionati: {count}",
       "LocalInventory": "Già scollegato · Inventario del token",
       "UnlinkChoice": "Scollega dall’attore prima del rifornimento",
