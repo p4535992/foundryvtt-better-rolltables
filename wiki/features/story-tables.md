@@ -18,6 +18,19 @@ At dawn, {lanterns} lanterns shine through the river mist.
 
 To try a finished generator, import **Random NPC** from **BRT - Story Tables**. Keep **BRT - Story Generators** and **BRT - Story Tables** accessible, select the Story sheet on the imported table and click **Roll+**.
 
+To choose a definition based on an earlier roll, put the conditional line before the fallback. The first matching definition supplies the value.
+
+```text
+#definition
+[[1d4]] AS {lanterns}
+IF (lanterns == "1") [[2]] AS {guards}
+[[4]] AS {guards}
+#story
+There are {guards} guards at the crossing.
+```
+
+Use `==` or `!=` with a quoted value. Conditions can combine comparisons with `AND` and `OR`. A missing definition fails its comparison.
+
 ## Related
 
 - [Bundled compendiums](compendiums.md)

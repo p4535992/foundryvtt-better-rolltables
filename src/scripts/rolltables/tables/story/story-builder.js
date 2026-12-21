@@ -106,17 +106,12 @@ export class StoryBuilder {
             return;
         }
 
-        // Logger.log("definition ", definition);
-        const regexIF = /IF\s*\((.+)\)/;
-        const ifMatch = regexIF.exec(defValue);
-        let conditionMet = true;
-        if (ifMatch) {
-            const storyCondition = new StoryBoolCondition(defValue);
-            conditionMet = storyCondition.evaluate();
-        }
-
-        if (!conditionMet) {
-            return;
+        const condition = /(?:^|\s)IF\s*\(/i.exec(defValue);
+        if (condition) {
+            const tail = defValue.slice(condition.index + condition[0].length);
+            const expression = /^((?:[^"()]|"[^"]*")*)\)/.exec(tail);
+            if (!expression || !StoryBoolCondition.evaluate(expression[1], this._storyTokens)) return;
+            defValue = defValue.slice(0, condition.index) + tail.slice(expression[0].length);
         }
         const regexTable = /\s*@(RollTable|Compendium|UUID)\[ *([^\]]*?) *\]/;
         const tableMatch = regexTable.exec(defValue);
@@ -144,13 +139,13 @@ export class StoryBuilder {
                 );
                 return;
             }
-            let draw = await table.drawMany(1, { displayChat: false, [NATIVE_TABLE_DRAW]: true });
-            if (!draw) {
+            if (!table.replacement && table.isOwner && !table.compendium?.locked &&
+                table.results.size && !table.results.some(row => !row.drawn)) {
                 await table.resetResults();
-                draw = await table.drawMany(1, { displayChat: false, [NATIVE_TABLE_DRAW]: true });
             }
+            const draw = await table.drawMany(1, { displayChat: false, [NATIVE_TABLE_DRAW]: true });
 
-            if (draw.results.length !== 1) {
+            if (draw?.results?.length !== 1) {
                 Logger.error(
                     `0 or more than 1 result was drawn from table ${table.name}, only 1 result is supported check your table config`,
                     true,

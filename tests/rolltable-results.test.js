@@ -506,7 +506,10 @@ test("token table suggestions include the named parent and direct inventory chil
   const packedParent = makeTable("Compendium.lab.drops.RollTable.vendor", "Falegname", "better", [link(parts.uuid)]);
   const untyped = makeTable("Compendium.lab.drops.RollTable.gear", "Equipaggiamento", "none", [link("Item.hammer")]);
   const prose = makeTable("Compendium.lab.drops.RollTable.prose", "Racconto", "none", [{ type: "text", name: "Fine" }]);
-  const catalog = [packedParent, parts, wolf, untyped, prose];
+  const portrait = makeTable("RollTable.portrait", "Portraits", "none", [link("Actor.smith")]);
+  const atlas = makeTable("Compendium.lab.drops.RollTable.atlas", "Atlas", "none", [link("Scene.forge")]);
+  game.tables.set(portrait.uuid, portrait);
+  const catalog = [packedParent, parts, wolf, untyped, prose, atlas];
   for (const doc of catalog) docs.set(doc.uuid, doc);
   pack.getIndex = async ({ fields }) =>
     catalog.map((doc) => ({
@@ -519,7 +522,13 @@ test("token table suggestions include the named parent and direct inventory chil
   foundry.utils.fromUuid = load;
   const configured = [{ uuid: wolf.uuid, timesToRoll: "2d4" }];
   game.itempiles.API.getActorFlagData = () => ({ tablesForPopulate: configured });
+  const withoutLootType = await restockTableChoices([carpenter], null, true);
+  assert.ok(!withoutLootType.tables.has(portrait.uuid));
+  assert.ok(!withoutLootType.tables.has(atlas.uuid));
+  game.itempiles.API.ITEM_CLASS_LOOT_TYPE = "loot";
   const choices = await restockTableChoices([carpenter], null, true);
+  assert.ok(choices.tables.has(portrait.uuid));
+  assert.ok(choices.tables.has(atlas.uuid));
   const suggested = choices.groups.filter((group) => group.label.includes("Suggested"));
   assert.ok(choices.groups.some((group) => group.label.includes("Configured") && group.docs[0].table === wolf));
   assert.deepEqual(
@@ -1460,6 +1469,15 @@ test("relink repairs unique world and pack matches and preserves text, ambiguous
     [FLAGS.GENERIC_RESULT_JOURNAL_PAGE_UUID]: "JournalEntry.j.JournalEntryPage.old",
   });
   assert.equal(await resultLinkStatus(add("text", "Cave Bear", "Actor.old", "text")), null);
+  const linkedText = add("linkedText", "Merchant label", null, 0);
+  linkedText.flags = flags({ [FLAGS.GENERIC_RESULT_UUID]: "Actor.new" });
+  assert.equal(await resultLinkStatus(linkedText), true);
+  const brokenText = add("brokenText", "Merchant label", null, "text");
+  brokenText.flags = flags({
+    [FLAGS.GENERIC_RESULT_UUID]: "Actor.old",
+    [FLAGS.GENERIC_RESULT_ORIGINAL_NAME]: "Cave Bear",
+  });
+  assert.equal(await resultLinkStatus(brokenText), false);
   const saved = [];
   const table = {
     isOwner: true,
@@ -1476,12 +1494,17 @@ test("relink repairs unique world and pack matches and preserves text, ambiguous
   };
   const locked = { ...table, pack: "pack.gear", compendium: { locked: true } };
   const report = await relinkTables([locked, table]);
-  assert.deepEqual(saved, ["world", "pack", "legacy", "page"]);
+  assert.deepEqual(saved, ["world", "pack", "legacy", "page", "brokenText"]);
+  assert.equal(await resultLinkStatus(brokenText), true);
+  assert.equal(brokenText.flags[MODULE_ID][FLAGS.GENERIC_RESULT_UUID], "Actor.new");
+  assert.equal(brokenText.name, "Merchant label");
+  assert.equal(brokenText.type, "text");
+  assert.equal(brokenText.documentUuid, null);
   assert.equal(rows.get("world").documentUuid, "Actor.new");
   assert.equal(rows.get("pack").documentUuid, packUuid);
   assert.equal(rows.get("legacy").flags[MODULE_ID][FLAGS.GENERIC_RESULT_UUID], packUuid);
   assert.equal(rows.get("page").flags[MODULE_ID][FLAGS.GENERIC_RESULT_JOURNAL_PAGE_UUID], page.uuid);
-  assert.equal(report.repaired, 4);
+  assert.equal(report.repaired, 5);
   assert.equal(report.missing, 2);
   assert.equal(report.skipped, 1);
   assert.equal((await relinkTables([table])).repaired, 0);
@@ -1936,6 +1959,50 @@ test("Story uses the selected page of the original draw and shares token totals 
     assert.equal(result?.documentCollection, `${MODULE_ID}.brt-better-gen`);
     assert.equal(result.text, journal.name);
     assert.match(journal.pages[0].text.content, /#story/i);
+  }
+});
+
+test("Story evaluates conditions against earlier definitions before rolling the first matching branch", async () => {
+  const builder = new StoryBuilder(table);
+  await builder._parseStoryDefinition(
+    [
+      "<p>#definition</p>",
+      "<p>[[1]] AS {flag}</p>",
+      '<p>IF (flag == "2") [[8]] AS {prize}</p>',
+      '<p>IF (flag != "1" OR flag == "1" AND missing != "x") [[7]] AS {prize}</p>',
+      '<p>IF (flag == "2" OR flag == "1" AND flag != "0") [[3]] AS {prize}</p>',
+      "<p>[[9]] AS {prize}</p>",
+      '<p>IF (flag == "1" OR garbage) [[8]] AS {fallback}</p>',
+      "<p>[[4]] AS {fallback}</p>",
+      "<p>#story</p>",
+      "<p>{prize} and {fallback}</p>",
+    ].join("\n"),
+  );
+  assert.equal(builder.getGeneratedStory(), "<p>3 and 4</p>");
+});
+
+test("Story resets an exhausted definition table once and leaves available rows alone", async (t) => {
+  const row = { type: "text", description: "Blue", drawn: false };
+  const definition = {
+    documentName: "RollTable",
+    replacement: false,
+    isOwner: true,
+    results: { size: 1, some: (testRow) => testRow(row) },
+    resetResults: t.mock.fn(async () => (row.drawn = false)),
+    drawMany: async () => {
+      if (row.drawn) return { results: [] };
+      row.drawn = true;
+      return { results: [row] };
+    },
+  };
+  const previous = globalThis.fromUuid;
+  t.after(() => (globalThis.fromUuid = previous));
+  globalThis.fromUuid = async () => definition;
+  for (const resets of [0, 1]) {
+    const builder = new StoryBuilder(table);
+    await builder._parseStoryDefinition("<p>@UUID[RollTable.colors] AS {color}</p>\n<p>#story</p>\n<p>{color}</p>");
+    assert.equal(builder.getGeneratedStory(), "<p>Blue</p>");
+    assert.equal(definition.resetResults.mock.callCount(), resets);
   }
 });
 

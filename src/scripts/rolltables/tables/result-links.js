@@ -12,18 +12,19 @@ export function normalizeTableName(name) {
 
 /** Read the stored target without invoking Foundry's deprecated field getters. */
 export function resultReference(result) {
-    if (["text", 0, "0"].includes(result.type)) return null;
     const flags = result.flags?.[MODULE_ID] ?? {};
+    const stored = flags[FLAGS.GENERIC_RESULT_UUID];
+    const page = flags[FLAGS.GENERIC_RESULT_JOURNAL_PAGE_UUID];
+    const text = ["text", 0, "0"].includes(result.type);
+    if (text && !stored && !page) return null;
     const source = result._source ?? result;
-    let uuid = result.documentUuid;
+    let uuid = text ? stored || page.split(".JournalEntryPage.")[0] : result.documentUuid;
     if (!uuid && Object.hasOwn(source, "collection") && source.collection && source.resultId) {
         uuid = legacyUuid(source.collection, source.resultId);
     }
     if (!uuid && Object.getOwnPropertyDescriptor(source, "documentCollection")?.value && source.documentId) {
         uuid = legacyUuid(source.documentCollection, source.documentId);
     }
-    const stored = flags[FLAGS.GENERIC_RESULT_UUID];
-    const page = flags[FLAGS.GENERIC_RESULT_JOURNAL_PAGE_UUID];
     if (!uuid && !stored && !page) return null;
     const alias = flags[FLAGS.GENERIC_RESULT_CUSTOM_NAME]?.trim();
     const nativeName = source.name?.trim() || result.name?.trim();
@@ -179,10 +180,14 @@ async function resultUpdate(table, id, ref, option) {
     const row = table.results.get(id);
     if (!row || JSON.stringify(resultReference(row)) !== JSON.stringify(ref) || !canRelink(table)) return null;
     const update = {
-        _id: id, name: doc.name, documentUuid: uuid,
+        _id: id,
         [flagPath(FLAGS.GENERIC_RESULT_UUID)]: uuid,
         [flagPath(FLAGS.GENERIC_RESULT_ORIGINAL_NAME)]: ref.page ? doc.parent.name : doc.name,
     };
+    if (!["text", 0, "0"].includes(row.type)) {
+        update.name = doc.name;
+        update.documentUuid = uuid;
+    }
     if (ref.page) update[flagPath(FLAGS.GENERIC_RESULT_JOURNAL_PAGE_UUID)] = doc.uuid;
     return update;
 }

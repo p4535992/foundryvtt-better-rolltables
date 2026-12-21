@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Auto-population rejects inventory replacement on an actor before rolling. A cancelled or empty item delivery leaves the inventory eligible for another attempt and skips the associated currency payment.
+- The link column shows and repairs explicit BRT references on legacy text results while preserving the row text.
+- The token restock chooser includes untyped world and compendium tables that yield actor portraits or scene maps when the Item Piles system adapter supports them.
+- Story definitions respect conditional branches and can draw from an exhausted table without replacement on the next story roll.
+
 ## [14.0.2] - 2026-12-19
 
 ### Fixed

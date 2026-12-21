@@ -13,7 +13,6 @@ function tableType(table) {
 }
 
 function linkedType(row) {
-    if (["text", 0, "0"].includes(row.type)) return undefined;
     const ref = resultReference(row);
     if (ref?.uuid) {
         try {
@@ -21,6 +20,7 @@ function linkedType(row) {
             if (type) return type;
         } catch { /* Older rows can still identify the target collection. */ }
     }
+    if (["text", 0, "0"].includes(row.type)) return undefined;
     const source = row._source ?? row;
     const collection = source.documentCollection ?? source.collection;
     return game.packs.get(collection)?.documentName ?? collection;
@@ -32,7 +32,9 @@ function hasInventory(table) {
     if (table.flags?.[MODULE_ID]?.[FLAGS.LOOT_CURRENCY_STRING_KEY]) return true;
     return table.results?.some(row => {
         const source = row._source ?? row;
-        return ["Item", "RollTable"].includes(linkedType(row)) || row.flags?.[MODULE_ID]?.[FLAGS.GENERIC_RESULT_CURRENCIES]?.length
+        const documentType = linkedType(row);
+        const convertsToLoot = ["Actor", "Scene"].includes(documentType) && game.itempiles?.API?.ITEM_CLASS_LOOT_TYPE;
+        return convertsToLoot || ["Item", "RollTable"].includes(documentType) || row.flags?.[MODULE_ID]?.[FLAGS.GENERIC_RESULT_CURRENCIES]?.length
             || /\/currency\b/i.test(source.description ?? source.text ?? source.name ?? "");
     });
 }

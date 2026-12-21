@@ -594,7 +594,9 @@ export default class ItemPilesHelpers {
             const delivered = await ItemPilesHelpers.addItems(itemTarget, items, {
                 removeExistingActorItems: !!options.removeExistingActorItems,
             });
-            if (delivered === false) return { items: [], skipped: true, reason: "items-cancelled" };
+            if (delivered === false || (Array.isArray(delivered) && !delivered.length)) {
+                return { items: [], skipped: true, reason: "items-cancelled" };
+            }
         }
         await targetDocument.update({
             [`flags.${CONSTANTS.MODULE_ID}.${ItemPilesHelpers.AUTO_POPULATE_FLAGS.ENABLED}`]: true,
@@ -608,7 +610,7 @@ export default class ItemPilesHelpers {
      *
      * @param {TokenDocument|Actor} targetDocument The document that stores the flags.
      * @param {string} settingKey The world setting used when the token has no flag.
-     * @param {{force?: boolean}} [options] Options for this run.
+     * @param {{force?: boolean, removeExistingActorItems?: boolean}} [options] Options for this run.
      * @returns {{run: boolean, reason?: string}} Whether the run should continue.
      */
     static _shouldAutoPopulate(targetDocument, settingKey, options = {}) {
@@ -622,6 +624,9 @@ export default class ItemPilesHelpers {
         const setting = game.settings.get(CONSTANTS.MODULE_ID, settingKey);
         if (!options.force && enabled !== true && (enabled === false || !setting)) {
             return { run: false, reason: "disabled" };
+        }
+        if (options.removeExistingActorItems && targetDocument instanceof Actor) {
+            return { run: false, reason: "token-required" };
         }
         return { run: true };
     }
@@ -737,7 +742,9 @@ export default class ItemPilesHelpers {
             const delivered = await ItemPilesHelpers.addItems(itemTarget, items, {
                 removeExistingActorItems: !!options.removeExistingActorItems,
             });
-            if (delivered === false) return { items: [], skipped: true, reason: "items-cancelled" };
+            if (delivered === false || (Array.isArray(delivered) && !delivered.length)) {
+                return { items: [], skipped: true, reason: "items-cancelled" };
+            }
         }
         return ItemPilesHelpers._finishActorList(targetDocument, itemTarget, items, payment);
     }
