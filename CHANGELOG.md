@@ -2,22 +2,19 @@
 
 ## [Unreleased]
 
+## [14.0.3] - 2026-12-21
+
 ### Added
 
-- GMs can drop a world or compendium RollTable onto an Item Piles inventory, merchant or vault window. The restock dialog targets the open pile and preselects currency delivery for Loot tables.
+- GMs and Assistant GMs can drop a world or compendium RollTable onto an Item Piles inventory, merchant or vault window. The restock dialog targets the token that opened the window, or the world actor if opened directly. Loot tables preselect currency delivery, including currencies from the table and the drawn row. [Item Piles #768](https://github.com/fantasycalendar/FoundryVTT-ItemPiles/issues/768)
 
 ### Fixed
 
-- Changing a result’s linked document updates the UUID and original name used for future repairs, preserving custom labels.
-- Story definitions accept styled paragraphs. Comparisons treat a line break in a drawn result as a space while keeping the break on the chat card.
-
-- Auto-population rejects inventory replacement on an actor before rolling. A cancelled or empty item delivery leaves the inventory eligible for another attempt and skips the associated currency payment.
-- The link column shows and repairs explicit BRT references on legacy text results while preserving the row text.
-- The token restock chooser includes untyped world and compendium tables that yield actor portraits or scene maps when the Item Piles system adapter supports them.
-- Story definitions respect conditional branches and can draw from an exhausted table without replacement on the next story roll.
-- When Foundry cancels a requested token unlink, auto-population stops before delivering items or coins to the shared actor.
-- Changing a document result to text clears its old BRT links. Editing an existing text result preserves its explicit legacy link.
-- Story definitions use the visible result text in comparisons and fall back to the result name when the description is empty. A table label such as `What If (Weather)` can be used in a definition.
+- Changing a result’s linked document updates the UUID and original name used for future repairs while preserving custom labels. Converting a document result to text clears its old link. The link column also shows and repairs explicit BRT links on legacy text rows while preserving their text.
+- Auto-population checks the destination before rolling. If Foundry cancels a token unlink, the shared actor keeps its inventory and coins. A cancelled or empty item delivery skips its currency payment and remains eligible for a retry.
+- The restock chooser includes untyped world and compendium tables that yield actor portraits or scene maps when the Item Piles system adapter supports them.
+- Story definitions respect conditional branches, accept styled paragraphs and can draw again from an exhausted table without replacement. Comparisons use the visible result text, falling back to the result name, and treat line breaks as spaces while preserving them in chat. Link labels such as `What If (Weather)` work in definitions.
+- Release preparation preserves existing artifacts when the requested version has no valid changelog entry.
 
 ## [14.0.2] - 2026-12-19
 
