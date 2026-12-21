@@ -2,6 +2,8 @@
 
 import { CONSTANTS } from "../constants/constants.js";
 import { commercialName, isEmptyObject, itemFilterMatchesResult, normalizeItemFilters } from "./lib.js";
+import { prepareRollPlus } from "../core/brt-table.js";
+import { BetterResults } from "../core/brt-table-results.js";
 import Logger from "./logger.js";
 import { moduleSocket } from "../../socket/module-socket.js";
 import { BRTBetterHelpers } from "../tables/better/brt-helper.js";
@@ -10,6 +12,12 @@ import { RetrieveHelpers } from "./retrieve-helpers.js";
 /** Extra draws allowed to reach the requested number of matching results. */
 const ITEM_FILTER_MAX_ATTEMPTS = 20;
 const activePopulation = new Set();
+
+function addCurrencyTotals(totals, amounts) {
+    for (const [unit, amount] of Object.entries(amounts)) {
+        totals[unit] = (totals[unit] ?? 0) + amount;
+    }
+}
 
 /** Translate table items, stacks and currencies into Item Piles operations. */
 export default class ItemPilesHelpers {
@@ -557,6 +565,7 @@ export default class ItemPilesHelpers {
      * @param {boolean} [options.force=false] Ignore the opt-in flag and the completed marker.
      * @param {boolean} [options.removeExistingActorItems=false] Clear the actor's existing items before adding the rolled ones. Requires a token target.
      * @param {boolean} [options.unlinkToken=false] Unlink the token before adding the rolled items, so they stay on the token's actor.
+     * @param {boolean} [options.addCurrencies=true] Credit the currencies from the configured table draws.
      * @returns {Promise<{items: ItemData[], skipped: boolean, reason?: string}>} The items added and why the run was skipped.
      */
     static async autoPopulateItemPile(target, options = {}) {
@@ -573,6 +582,8 @@ export default class ItemPilesHelpers {
         if (!decision.run) {
             return { items: [], skipped: true, reason: decision.reason };
         }
+        const pending = targetDocument.getFlag(CONSTANTS.MODULE_ID, ItemPilesHelpers.AUTO_POPULATE_FLAGS.PENDING_CURRENCY);
+        if (pending) return ItemPilesHelpers._resumePopulationPayment(targetDocument, options, pending);
         const pileData = actor.getFlag("item-piles", "data") ?? {};
         const tables = Array.isArray(pileData.tablesForPopulate)
             ? pileData.tablesForPopulate
@@ -580,31 +591,19 @@ export default class ItemPilesHelpers {
               ? [pileData.tablesForPopulate]
               : [];
         const items = [];
+        const totals = {};
         let drewTable = false;
         for (const tableData of tables) {
-            const rolledItems = await ItemPilesHelpers._rollPopulationTable(tableData);
-            if (!rolledItems) continue;
+            const draw = await ItemPilesHelpers._rollPopulationTable(tableData);
+            if (!draw) continue;
             drewTable = true;
-            items.push(...rolledItems);
+            items.push(...draw.items);
+            addCurrencyTotals(totals, draw.currencies);
         }
         if (!drewTable) return { items: [], skipped: true, reason: "no-tables" };
-        if (items.length && !await ItemPilesHelpers._beginAutoPopulateDelivery(targetDocument, options)) {
-            return { items: [], skipped: true, reason: "inventory-changed" };
-        }
-        const itemTarget = ItemPilesHelpers._autoPopulateTarget(targetDocument, actor, options);
-        if (items.length) {
-            const delivered = await ItemPilesHelpers.addItems(itemTarget, items, {
-                removeExistingActorItems: !!options.removeExistingActorItems,
-            });
-            if (delivered === false || (Array.isArray(delivered) && !delivered.length)) {
-                return { items: [], skipped: true, reason: "items-cancelled" };
-            }
-        }
-        await targetDocument.update({
-            [`flags.${CONSTANTS.MODULE_ID}.${ItemPilesHelpers.AUTO_POPULATE_FLAGS.ENABLED}`]: true,
-            [`flags.${CONSTANTS.MODULE_ID}.${ItemPilesHelpers.AUTO_POPULATE_FLAGS.COMPLETED_AT}`]: new Date().toISOString(),
-        });
-        return { items, skipped: false };
+        const currency = options.addCurrencies !== false && Object.entries(totals)
+            .filter(([, amount]) => amount > 0).map(([unit, amount]) => `${amount}${unit}`).join(" ");
+        return ItemPilesHelpers._deliverPopulation(targetDocument, actor, options, items, currency);
     }
 
     /**
@@ -643,7 +642,7 @@ export default class ItemPilesHelpers {
         const changes = {};
         const completed = ItemPilesHelpers.AUTO_POPULATE_FLAGS.COMPLETED_AT;
         if (options.force && targetDocument.getFlag(CONSTANTS.MODULE_ID, completed)) {
-            changes[`flags.${CONSTANTS.MODULE_ID}.-=${completed}`] = null;
+            changes[`flags.${CONSTANTS.MODULE_ID}.${completed}`] = new foundry.data.operators.ForcedDeletion();
         }
         const needsLocalActor = options.unlinkToken && targetDocument instanceof TokenDocument;
         const actorId = targetDocument.actorId;
@@ -698,27 +697,7 @@ export default class ItemPilesHelpers {
             return { items: [], skipped: true, reason: decision.reason };
         }
         const pending = targetDocument.getFlag(CONSTANTS.MODULE_ID, ItemPilesHelpers.AUTO_POPULATE_FLAGS.PENDING_CURRENCY);
-        if (pending) {
-            if (options.addCurrencies === false) return { items: [], skipped: true, reason: "currency-pending" };
-            const payment = Object.hasOwn(pending, "currency") ? pending : { currency: pending };
-            if (targetDocument instanceof TokenDocument) {
-                if (payment.actorId != null && targetDocument.actorId !== payment.actorId) {
-                    return { items: [], skipped: true, reason: "inventory-changed" };
-                }
-                // A legacy payment has no recipient identity. A linked token needs an explicit choice.
-                if (payment.actorLink == null && targetDocument.actorLink && options.unlinkToken == null) {
-                    return { items: [], skipped: true, reason: "inventory-changed" };
-                }
-                if (payment.actorLink === true && (!targetDocument.actorLink || options.unlinkToken)) {
-                    return { items: [], skipped: true, reason: "inventory-changed" };
-                }
-                if (targetDocument.actorLink && options.unlinkToken) await targetDocument.update({ actorLink: false });
-                if (options.unlinkToken && targetDocument.actorLink) {
-                    return { items: [], skipped: true, reason: "inventory-changed" };
-                }
-            }
-            return ItemPilesHelpers._finishActorList(targetDocument, targetDocument.actor ?? targetDocument, [], payment, true);
-        }
+        if (pending) return ItemPilesHelpers._resumePopulationPayment(targetDocument, options, pending);
         const api = game.modules.get(CONSTANTS.MODULE_ID).api;
         const actorList = await api.retrieveActorList(actor, { brtTypes: options.brtTypes });
         const tables = (actorList?.rollTableList ?? []).filter(entry => entry.rollTable);
@@ -736,11 +715,16 @@ export default class ItemPilesHelpers {
                 })),
             );
         }
-        if ((items.length || hasCurrencies) && !await ItemPilesHelpers._beginAutoPopulateDelivery(targetDocument, options)) {
+        return ItemPilesHelpers._deliverPopulation(targetDocument, actor, options, items, hasCurrencies && actorList.currencies);
+    }
+
+    /** Deliver the draw to the selected inventory before completing its currency payment. */
+    static async _deliverPopulation(targetDocument, actor, options, items, currency) {
+        if ((items.length || currency) && !await ItemPilesHelpers._beginAutoPopulateDelivery(targetDocument, options)) {
             return { items: [], skipped: true, reason: "inventory-changed" };
         }
         const itemTarget = ItemPilesHelpers._autoPopulateTarget(targetDocument, actor, options);
-        const payment = { currency: hasCurrencies && actorList.currencies };
+        const payment = { currency };
         if (targetDocument instanceof TokenDocument) {
             payment.actorId = targetDocument.actorId;
             payment.actorLink = targetDocument.actorLink;
@@ -753,15 +737,38 @@ export default class ItemPilesHelpers {
                 return { items: [], skipped: true, reason: "items-cancelled" };
             }
         }
-        return ItemPilesHelpers._finishActorList(targetDocument, itemTarget, items, payment);
+        return ItemPilesHelpers._finishPopulation(targetDocument, itemTarget, items, payment);
+    }
+
+    /** Resume a saved payment only against its original inventory. */
+    static async _resumePopulationPayment(targetDocument, options, pending) {
+        if (options.addCurrencies === false) return { items: [], skipped: true, reason: "currency-pending" };
+        const payment = Object.hasOwn(pending, "currency") ? pending : { currency: pending };
+        if (targetDocument instanceof TokenDocument) {
+            if (payment.actorId != null && targetDocument.actorId !== payment.actorId) {
+                return { items: [], skipped: true, reason: "inventory-changed" };
+            }
+            // A legacy payment has no recipient identity. A linked token needs an explicit choice.
+            if (payment.actorLink == null && targetDocument.actorLink && options.unlinkToken == null) {
+                return { items: [], skipped: true, reason: "inventory-changed" };
+            }
+            if (payment.actorLink === true && (!targetDocument.actorLink || options.unlinkToken)) {
+                return { items: [], skipped: true, reason: "inventory-changed" };
+            }
+            if (targetDocument.actorLink && options.unlinkToken) await targetDocument.update({ actorLink: false });
+            if (options.unlinkToken && targetDocument.actorLink) {
+                return { items: [], skipped: true, reason: "inventory-changed" };
+            }
+        }
+        return ItemPilesHelpers._finishPopulation(targetDocument, targetDocument.actor ?? targetDocument, [], payment, true);
     }
 
     /** Resume only the currency step if the items of this delivery have already been added. */
-    static async _finishActorList(targetDocument, itemTarget, items, payment, resuming = false) {
+    static async _finishPopulation(targetDocument, itemTarget, items, payment, resuming = false) {
         const { ENABLED, COMPLETED_AT, PENDING_CURRENCY } = ItemPilesHelpers.AUTO_POPULATE_FLAGS;
         const scope = `flags.${CONSTANTS.MODULE_ID}`;
-        const mixedDelivery = Boolean(payment.currency && items.length);
-        if (mixedDelivery) await targetDocument.update({ [`${scope}.${PENDING_CURRENCY}`]: payment });
+        // Persist the evaluated amount even for a coins-only draw that Item Piles may decline.
+        if (payment.currency && !resuming) await targetDocument.update({ [`${scope}.${PENDING_CURRENCY}`]: payment });
         if (payment.currency && targetDocument instanceof TokenDocument &&
             ((payment.actorId != null && payment.actorId !== targetDocument.actorId) ||
              (payment.actorLink != null && payment.actorLink !== targetDocument.actorLink))) {
@@ -771,7 +778,7 @@ export default class ItemPilesHelpers {
             return { items, skipped: true, reason: "currency-cancelled" };
         }
         const update = { [`${scope}.${ENABLED}`]: true, [`${scope}.${COMPLETED_AT}`]: new Date().toISOString() };
-        if (resuming || mixedDelivery) update[`${scope}.-=${PENDING_CURRENCY}`] = null;
+        if (payment.currency) update[`${scope}.${PENDING_CURRENCY}`] = new foundry.data.operators.ForcedDeletion();
         await targetDocument.update(update);
         return { items, skipped: false };
     }
@@ -786,7 +793,7 @@ export default class ItemPilesHelpers {
      * @param {boolean} [options.removeExistingActorItems=false] Clear the actor's existing items before adding the rolled ones. Requires a token target.
      * @param {boolean} [options.unlinkToken=false] Unlink the token before adding the rolled items, so they stay on the token's actor.
      * @param {('none'|'better'|'loot'|'harvest'|'story')[]} [options.brtTypes] Roll only these actor-list table types; omit to roll every entry.
-     * @param {boolean} [options.addCurrencies=true] Add the currencies saved in the actor list.
+     * @param {boolean} [options.addCurrencies=true] Credit the pile table rewards or the currencies configured on the actor list.
      * @returns {Promise<{items: ItemData[], skipped: boolean, reason?: string}>} The items added and why the run was skipped.
      */
     static async autoPopulateToken(target, options = {}) {
@@ -818,7 +825,7 @@ export default class ItemPilesHelpers {
     /**
      * Roll one entry of `flags.item-piles.data.tablesForPopulate`.
      * @param {{uuid?: string, id?: string, timesToRoll?: string|number, addAll?: boolean, items?: Object<string,string>, customCategory?: string}} tableData
-     * @returns {Promise<ItemData[]|null>} Null when the configured reference cannot be resolved.
+     * @returns {Promise<{items: ItemData[], currencies: Record<string, number>}|null>} Null when the configured reference cannot be resolved.
      */
     static async _rollPopulationTable(tableData) {
         const [uuid] = ItemPilesHelpers.populationTableUuids(tableData);
@@ -832,11 +839,16 @@ export default class ItemPilesHelpers {
         if (tableData.addAll) {
             return await ItemPilesHelpers._rollAddAllPopulationTable(table, tableData, customCategory);
         }
-        return await ItemPilesHelpers.rollTable(table, {
-            timesToRoll: tableData.timesToRoll ?? "1",
-            resetTable: true,
-            customCategory,
-        });
+        return ItemPilesHelpers._drawPileStock(table, tableData.timesToRoll ?? "1", customCategory);
+    }
+
+    /** Convert the accepted Roll+ rows and retain the currency totals from that same draw. */
+    static async _drawPileStock(table, rollsAmount, customCategory, itemFilters) {
+        const { draw, resolvedItems } = await prepareRollPlus(table, {
+            rollsAmount, resetTable: true, displayChat: false, stackResultsWithBRTLogic: false, itemFilters,
+        }, { filterInventory: true });
+        const items = await ItemPilesHelpers._convertResultsToStackedItems(draw.results, { customCategory }, resolvedItems);
+        return { items, currencies: draw.currenciesData, awarded: draw.results.length > 0 || Object.keys(draw.currenciesData).length > 0 };
     }
 
     /**
@@ -844,11 +856,14 @@ export default class ItemPilesHelpers {
      * @param {RollTable} table
      * @param {{items?: Object<string,string>}} tableData
      * @param {string|false} customCategory
-     * @returns {Promise<ItemData[]>}
+     * @returns {Promise<{items: ItemData[], currencies: Record<string, number>}>}
      */
     static async _rollAddAllPopulationTable(table, tableData, customCategory) {
         const api = game.modules.get(CONSTANTS.MODULE_ID).api;
         const items = [];
+        const currencies = {};
+        const awarded = [];
+        const textRows = [];
         const filters = ItemPilesHelpers.inventoryFilters(table, {});
         const rowFilters = filters.filter(filter => filter.scope === "result");
         const itemFilters = filters.filter(filter => filter.scope !== "result");
@@ -859,21 +874,27 @@ export default class ItemPilesHelpers {
             if (roll.total <= 0) {
                 continue;
             }
+            if (result.type === CONST.TABLE_RESULT_TYPES.TEXT && !result.flags?.[CONSTANTS.MODULE_ID]?.[CONSTANTS.FLAGS.GENERIC_RESULT_UUID]) {
+                textRows.push(result);
+                awarded.push(result);
+                continue;
+            }
             const itemData = await api.resultToItemData(result);
             const document = itemData ?? (await BRTBetterHelpers.resolveResultLink(result)).document;
             if (document instanceof RollTable) {
                 const childFilters = [...ItemPilesHelpers.inventoryFilters(document, {}), ...itemFilters];
-                items.push(
-                    ...(await ItemPilesHelpers.rollTable(document, {
-                        itemFilters: childFilters,
-                        timesToRoll: roll.total,
-                        resetTable: true,
-                        customCategory,
-                    })),
-                );
+                const child = await ItemPilesHelpers._drawPileStock(document, roll.total, customCategory, childFilters);
+                items.push(...child.items);
+                addCurrencyTotals(currencies, child.currencies);
+                if (child.awarded) awarded.push(result);
                 continue;
             }
-            if (!itemData || !itemFilters.every(filter => itemFilterMatchesResult(result, itemData, filter))) continue;
+            if (!itemData) {
+                if (document && !itemFilters.length) awarded.push(result);
+                continue;
+            }
+            if (!itemFilters.every(filter => itemFilterMatchesResult(result, itemData, filter))) continue;
+            awarded.push(result);
             const quantity = roll.total * Math.max(ItemPilesHelpers.getItemQuantity(itemData), 1);
             const item = ItemPilesHelpers.setItemQuantity(itemData, quantity);
             if (commercialName(item)) delete item._id;
@@ -882,7 +903,12 @@ export default class ItemPilesHelpers {
             }
             items.push(item);
         }
-        return items;
+        // Item Piles selects these rows explicitly. Their item quantity does not multiply the row's currency.
+        const builder = new BetterResults(table, textRows, false);
+        const rowCurrencies = awarded.flatMap(row => row.flags?.[CONSTANTS.MODULE_ID]?.[CONSTANTS.FLAGS.GENERIC_RESULT_CURRENCIES] ?? []);
+        await builder.buildResults(rowCurrencies, [], awarded.length > 0 || !table.results.size);
+        addCurrencyTotals(currencies, builder.currencyData);
+        return { items, currencies };
     }
 
     /**

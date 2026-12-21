@@ -5,6 +5,8 @@ const MODULE_ID = "better-rolltables";
 const ACTOR_LIST_SETTING = "auto-populate-actor-list";
 const ITEM_PILE_SETTING = "auto-populate-item-piles";
 
+class ForcedDeletion {}
+
 class Actor {
   constructor(name = "Actor") {
     this.name = name;
@@ -21,7 +23,7 @@ class Actor {
     for (const [path, value] of Object.entries(data)) {
       if (path.startsWith("flags.")) {
         const key = path.slice("flags.".length);
-        if (key.includes(".-=")) delete this.flags[key.replace(".-=", ".")];
+        if (value instanceof ForcedDeletion) delete this.flags[key];
         else this.flags[key] = value;
       }
     }
@@ -48,7 +50,7 @@ class TokenDocument {
     for (const [path, value] of Object.entries(data)) {
       if (path.startsWith("flags.")) {
         const key = path.slice("flags.".length);
-        if (key.includes(".-=")) delete this.flags[key.replace(".-=", ".")];
+        if (value instanceof ForcedDeletion) delete this.flags[key];
         else this.flags[key] = value;
       }
     }
@@ -69,7 +71,10 @@ Object.defineProperty(globalThis, "Hooks", {
   configurable: true,
 });
 Object.defineProperty(globalThis, "CONFIG", { value: { queries: {} }, configurable: true });
-Object.defineProperty(globalThis, "foundry", { value: { utils: {} }, configurable: true });
+Object.defineProperty(globalThis, "foundry", {
+  value: { utils: {}, data: { operators: { ForcedDeletion } } },
+  configurable: true,
+});
 
 const { default: ItemPilesHelpers } = await import("../src/scripts/rolltables/lib/item-piles-helpers.js");
 
@@ -283,9 +288,9 @@ test("unresolved pile tables leave the linked token eligible for a later retry",
   assert.equal(token.updates.length, 0);
   table = { name: "Supplies" };
   const goods = [{ name: "Linen" }];
-  stub(t, ItemPilesHelpers, "rollTable", async (doc) => {
+  stub(t, ItemPilesHelpers, "_drawPileStock", async (doc) => {
     assert.equal(doc, table);
-    return goods;
+    return { items: goods, currencies: {} };
   });
   stub(t, ItemPilesHelpers, "addItems", async (target, items) => {
     assert.equal(target, token);
@@ -321,7 +326,7 @@ test("autoPopulateActorList adds currencies when the list has no tables", async 
   assert.equal(addCurrenciesCalls.length, 1);
   assert.equal(addCurrenciesCalls[0][0], actor);
   assert.equal(addCurrenciesCalls[0][1], "2gp");
-  assert.equal(actor.updates.length, 1);
+  assert.equal(actor.getFlag(MODULE_ID, ItemPilesHelpers.AUTO_POPULATE_FLAGS.PENDING_CURRENCY), undefined);
 });
 
 test("autoPopulateActorList leaves item piles to the item pile path", async (t) => {
@@ -439,7 +444,10 @@ test("autoPopulateItemPile unlinks the token and targets it when requested", asy
   const addItemsCalls = [];
 
   stub(t, ItemPilesHelpers, "isValidItemPile", () => true);
-  stub(t, ItemPilesHelpers, "_rollPopulationTable", async () => [{ item: { name: "Gold" }, quantity: 1 }]);
+  stub(t, ItemPilesHelpers, "_rollPopulationTable", async () => ({
+    items: [{ item: { name: "Gold" }, quantity: 1 }],
+    currencies: {},
+  }));
   stub(t, ItemPilesHelpers, "addItems", async (target, items, options) => {
     addItemsCalls.push([target, items, options]);
     return items;
@@ -468,7 +476,7 @@ for (const pile of [false, true]) {
       currencies: "7gp",
     });
     stub(t, ItemPilesHelpers, "isValidItemPile", () => pile);
-    stub(t, ItemPilesHelpers, "_rollPopulationTable", async () => goods);
+    stub(t, ItemPilesHelpers, "_rollPopulationTable", async () => ({ items: goods, currencies: { gp: 7 } }));
     stub(t, ItemPilesHelpers, "rollTable", async () => goods);
     const addItems = t.mock.method(ItemPilesHelpers, "addItems", async () => goods);
     const coins = t.mock.method(ItemPilesHelpers, "addCurrencies", async () => true);
@@ -488,7 +496,7 @@ for (const pile of [false, true]) {
     assert.deepEqual(await stock(), { items: goods, skipped: false });
     assert.equal(token.actorLink, false);
     assert.equal(addItems.mock.callCount(), 1);
-    assert.equal(coins.mock.callCount(), pile ? 0 : 1);
+    assert.equal(coins.mock.callCount(), 1);
   });
 
   test(`cancelled ${pile ? "merchant" : "actor-list"} item delivery leaves the next stocking attempt eligible`, async (t) => {
@@ -500,7 +508,7 @@ for (const pile of [false, true]) {
     const goods = [{ item: { name: "Rope" }, quantity: 1 }];
     game.modules.get(MODULE_ID).api.retrieveActorList = async () => ({ rollTableList: [{ rollTable: {} }] });
     stub(t, ItemPilesHelpers, "isValidItemPile", () => pile);
-    stub(t, ItemPilesHelpers, "_rollPopulationTable", async () => goods);
+    stub(t, ItemPilesHelpers, "_rollPopulationTable", async () => ({ items: goods, currencies: {} }));
     stub(t, ItemPilesHelpers, "rollTable", async () => goods);
     const rejected = await ItemPilesHelpers.autoPopulateToken(actor, { removeExistingActorItems: true, force: true });
     assert.deepEqual(rejected, { items: [], skipped: true, reason: "token-required" });
@@ -519,6 +527,34 @@ for (const pile of [false, true]) {
     assert.equal((await stock()).reason, "already-populated");
   });
 }
+
+test("coin-only pile tables share one evaluated payment across retries", async (t) => {
+  const game = (globalThis.game = createGame());
+  game.settings.values.set(ITEM_PILE_SETTING, true);
+  const target = new TokenDocument(new Actor(), { actorLink: false });
+  target.actor.flags["item-piles.data"] = { tablesForPopulate: [{ id: "gold" }, { id: "change" }] };
+  stub(t, ItemPilesHelpers, "isValidItemPile", () => true);
+  const draw = t.mock.method(ItemPilesHelpers, "_rollPopulationTable", async ({ id }) => ({
+    items: [],
+    currencies: id === "gold" ? { gp: 3 } : { gp: 1, sp: 4 },
+  }));
+  t.mock.method(ItemPilesHelpers, "addItems", assert.fail);
+  let accept = false;
+  const pay = t.mock.method(ItemPilesHelpers, "addCurrencies", async () => accept);
+  const stock = (options) => ItemPilesHelpers.autoPopulateToken(target, options);
+  assert.equal((await stock()).reason, "currency-cancelled");
+  assert.equal((await stock({ addCurrencies: false })).reason, "currency-pending");
+  accept = true;
+  assert.deepEqual(await stock({ force: true }), { items: [], skipped: false });
+  assert.equal((await stock()).reason, "already-populated");
+  assert.equal(draw.mock.callCount(), 2);
+  assert.deepEqual(
+    pay.mock.calls.map((call) => call.arguments[1]),
+    ["4gp 4sp", "4gp 4sp"],
+  );
+  assert.deepEqual(await stock({ force: true, addCurrencies: false }), { items: [], skipped: false });
+  assert.equal(pay.mock.callCount(), 2);
+});
 
 test("retrying coin delivery after items arrived neither rerolls nor duplicates the items", async (t) => {
   const game = (globalThis.game = createGame());

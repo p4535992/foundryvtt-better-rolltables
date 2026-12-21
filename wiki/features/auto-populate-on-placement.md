@@ -2,6 +2,10 @@
 
 A GM can fill a pile as soon as its token is placed on the canvas. Enable **Auto-populate item piles on placement** in **Configure Settings → Better Roll Tables**. When the GM creates a token whose Item Piles data has population tables, BRT rolls them and adds the results to the pile.
 
+For example, configure a merchant with a Loot table that awards `1d6gp` and an item row that awards `4sp`. Placing the merchant gives it the selected item, the rolled gold and four silver from that row. A table containing only currency can also fill a pile. In Item Piles’ **Add All** mode, each selected row contributes its currency once, regardless of the item quantity. Use `addCurrencies: false` in the API to deliver items alone.
+
+Drawing an Actor result from another RollTable has no effect on that actor’s inventory. Placing the actor’s token on the scene triggers auto-population.
+
 The token flag `better-rolltables.brt-auto-populated` decides per token:
 
 | Value | Effect |

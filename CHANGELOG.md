@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [14.0.4] - 2026-12-21
+
+### Fixed
+
+- Placing a merchant or pile with BRT auto-population enabled credits the currencies awarded by its configured tables and selected rows, including draws that yield only coins. Items and currency come from the same draw. [Item Piles #768](https://github.com/fantasycalendar/FoundryVTT-ItemPiles/issues/768)
+
 ## [14.0.3] - 2026-12-21
 
 ### Added

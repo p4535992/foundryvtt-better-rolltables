@@ -49,12 +49,12 @@ function percentageBound(value, fallback) {
 }
 
 /** Draw once with Roll+ and retain the same rows, currency totals and dice for delivery and chat. */
-export async function prepareRollPlus(tableEntity, options, { number = null, forTokenRestock = false, tokenRoll = null, packDraws = new Set() } = {}) {
+export async function prepareRollPlus(tableEntity, options, { number = null, forTokenRestock = false, filterInventory = forTokenRestock, tokenRoll = null, packDraws = new Set() } = {}) {
     const additionalRolls = [];
     const chatRolls = tableEntity.displayRoll && options.displayChat !== false ? additionalRolls : null;
     const brtTable = new BetterRollTable(tableEntity, options, forTokenRestock, tokenRoll);
     await brtTable.initialize(number == null && !options.customRole && !options.customRoll ? chatRolls : null);
-    const filters = forTokenRestock ? ItemPilesHelpers.inventoryFilters(tableEntity, options) : [];
+    const filters = filterInventory ? ItemPilesHelpers.inventoryFilters(tableEntity, options) : [];
     // Each accepted copy keeps the currency awards along its path through nested tables.
     const currencyByResult = filters.length ? new WeakMap() : null;
     const rolled = await brtTable.betterRoll(number, { poolRolls: number != null, additionalRolls: chatRolls, currencyByResult, packDraws });

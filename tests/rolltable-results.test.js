@@ -3502,6 +3502,36 @@ test("a rowless nested currency reward carries the link and table awards through
   assert.deepEqual((await run(0)).draw.currenciesData, {});
 });
 
+test("placing a pile credits the selected money row and the table currency from a single draw", async (t) => {
+  const { RetrieveHelpers } = await import("../src/scripts/rolltables/lib/retrieve-helpers.js");
+  const selected = {
+    type: 0,
+    text: "/currency 2sp",
+    flags: flags({ [FLAGS.GENERIC_RESULT_CURRENCIES]: [{ unit: "cp", formula: "7" }] }),
+  };
+  const skipped = { type: 0, text: "/currency 99gp" };
+  const source = {
+    ...table,
+    results: [selected, skipped],
+    getFlag: (_, key) => (key === FLAGS.LOOT_CURRENCY_STRING_KEY ? "1d4gp" : undefined),
+  };
+  t.mock.method(RetrieveHelpers, "getRollTableAsync", async () => source);
+  t.mock.method(BetterRollTable.prototype, "initialize", async function () {
+    this.options.rollsAmount = 1;
+  });
+  const draw = t.mock.method(BetterRollTable.prototype, "drawMany", async () => ({
+    roll: { total: 1 },
+    results: [selected],
+  }));
+  t.mock.method(globalThis.game.modules, "get", () => ({
+    api: { resultToItemData: async () => null, getPackageDebugValue: () => false },
+  }));
+  const { items, currencies } = await ItemPiles._rollPopulationTable({ uuid: "RollTable.money" });
+  assert.equal(draw.mock.callCount(), 1);
+  assert.deepEqual(items, []);
+  assert.deepEqual(currencies, { gp: 3, sp: 2, cp: 7 });
+});
+
 test("merchant addAll applies saved item and row filters and keeps the configured quantity", async (t) => {
   const { game } = globalThis;
   const old = [globalThis.RollTable, game.modules];
@@ -3513,23 +3543,33 @@ test("merchant addAll applies saved item and row filters and keeps the configure
     { path: "type", scope: "item", value: "loot" },
     { path: "enabled", scope: "result", value: true },
   ];
+  const reward = (formula) => flags({ [FLAGS.GENERIC_RESULT_CURRENCIES]: [{ unit: "sp", formula }] });
   const rows = new Map([
-    ["allowed", { enabled: true, item: { name: "Gem", type: "loot" } }],
-    ["itemRejected", { enabled: true, item: { name: "Knife", type: "weapon" } }],
-    ["rowRejected", { enabled: false, item: { name: "Box", type: "loot" } }],
+    ["allowed", { enabled: true, flags: reward("3"), item: { name: "Gem", type: "loot" } }],
+    ["itemRejected", { enabled: true, flags: reward("99"), item: { name: "Knife", type: "weapon" } }],
+    ["rowRejected", { enabled: false, flags: reward("99"), item: { name: "Box", type: "loot" } }],
   ]);
   const child = new globalThis.RollTable();
   child.getFlag = () => [{ path: "system.rarity", scope: "item", value: "rare" }];
   rows.set("child", { enabled: true });
-  const source = { results: rows, getFlag: () => filters };
+  rows.set("currency", { type: globalThis.CONST.TABLE_RESULT_TYPES.TEXT, text: "/currency 4cp", enabled: true });
+  const source = {
+    results: rows,
+    getFlag: (_, key) =>
+      key === FLAGS.GENERIC_ITEM_FILTERS_KEY ? filters : key === FLAGS.LOOT_CURRENCY_STRING_KEY ? "3gp" : undefined,
+  };
   game.modules = new Map([[MODULE_ID, { api: { resultToItemData: async (row) => row.item } }]]);
   t.mock.method(BRTBetterHelpers, "resolveResultLink", async () => ({ document: child }));
-  const nested = t.mock.method(ItemPiles, "rollTable", async () => [{ name: "Ruby" }]);
+  const nested = t.mock.method(ItemPiles, "_drawPileStock", async () => ({
+    items: [{ name: "Ruby" }],
+    currencies: { gp: 2 },
+    awarded: true,
+  }));
   t.mock.method(ItemPiles, "getItemQuantity", () => 1);
   t.mock.method(ItemPiles, "setItemQuantity", (item, quantity) => ({ ...item, quantity }));
-  const items = await ItemPiles._rollAddAllPopulationTable(
+  const { items, currencies } = await ItemPiles._rollAddAllPopulationTable(
     source,
-    { items: { allowed: "2", itemRejected: "1", rowRejected: "1", child: "1" } },
+    { items: { allowed: "2", itemRejected: "1", rowRejected: "1", child: "1", currency: "1" } },
     false,
   );
   assert.deepEqual(
@@ -3539,8 +3579,9 @@ test("merchant addAll applies saved item and row filters and keeps the configure
       ["Ruby", undefined],
     ],
   );
+  assert.deepEqual(currencies, { gp: 5, sp: 3, cp: 4 });
   assert.deepEqual(
-    nested.mock.calls[0].arguments[1].itemFilters.map((f) => f.path),
+    nested.mock.calls[0].arguments[3].map((f) => f.path),
     ["system.rarity", "type"],
   );
 });
