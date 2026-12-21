@@ -29,7 +29,7 @@ IF (lanterns == "1") [[2]] AS {guards}
 There are {guards} guards at the crossing.
 ```
 
-Use `==` or `!=` with a quoted value. Conditions can combine comparisons with `AND` and `OR`. A missing definition fails its comparison.
+Use `==` or `!=` with a quoted value. Conditions can combine comparisons with `AND` and `OR`. A missing definition fails its comparison. For a table draw, comparisons use the text of the result description, or its name when the description is empty. Inline formatting is preserved in the generated story.
 
 ## Related
 

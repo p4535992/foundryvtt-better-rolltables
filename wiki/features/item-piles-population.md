@@ -32,7 +32,7 @@ The **Auto-populate item piles on placement** setting fills a pile as soon as it
 | `autoPopulateItemPile(target, options)` | Rolls the population tables of a pile and adds the results; `force` ignores the opt-in flag and the completed marker. |
 | `autoPopulateToken(target, options)` | Uses the pile tables for an item pile and the actor list for every other actor. |
 
-Passing an actor to auto-population with `removeExistingActorItems: true` returns `token-required` before drawing. Pass the scene token to replace its inventory.
+Passing an actor to auto-population with `removeExistingActorItems: true` returns `token-required` before drawing. Pass the scene token to replace its inventory. If Foundry cancels a requested unlink, the call returns `inventory-changed` before delivering items or coins.
 
 A cancelled item delivery returns `skipped: true`, `reason: "items-cancelled"`, and an empty `items` array. The next eligible attempt can retry. If the items arrived and Item Piles cancels the coins, the result contains the delivered items and `reason: "currency-cancelled"`. Calling the population action again pays the outstanding currency once. A retry with `addCurrencies: false` leaves the payment pending. Completion is recorded after payment. If the token was relinked, use `unlinkToken: true` to resume a payment to its original local inventory. A different actor or an incompatible inventory choice returns `inventory-changed` and keeps the payment pending. For older pending payments on linked tokens, explicitly choose `unlinkToken: true` for the local inventory or `false` for the shared actor. Concurrent calls for the same target return `in-progress` while the active GM finishes the delivery.
 

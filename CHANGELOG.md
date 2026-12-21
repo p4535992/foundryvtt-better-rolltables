@@ -8,6 +8,9 @@
 - The link column shows and repairs explicit BRT references on legacy text results while preserving the row text.
 - The token restock chooser includes untyped world and compendium tables that yield actor portraits or scene maps when the Item Piles system adapter supports them.
 - Story definitions respect conditional branches and can draw from an exhausted table without replacement on the next story roll.
+- When Foundry cancels a requested token unlink, auto-population stops before delivering items or coins to the shared actor.
+- Changing a document result to text clears its old BRT links. Editing an existing text result preserves its explicit legacy link.
+- Story definitions use the visible result text in comparisons and fall back to the result name when the description is empty. A table label such as `What If (Weather)` can be used in a definition.
 
 ## [14.0.2] - 2026-12-19
 

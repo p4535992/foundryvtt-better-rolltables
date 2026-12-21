@@ -1391,6 +1391,31 @@ test("the Foundry 14 footer dispatches Roll+ from the actual button and renders 
   assert.equal((await sheet._prepareResult(result)).documentLink, "parent link");
 });
 
+test("a document converted to text loses its target and journal page while legacy text links survive edits", async () => {
+  const { clearConvertedResultLinks } = await import("../src/scripts/rolltables/tables/result-links.js");
+  const saved = flags({
+    [FLAGS.GENERIC_RESULT_UUID]: "JournalEntry.j",
+    [FLAGS.GENERIC_RESULT_JOURNAL_PAGE_UUID]: "JournalEntry.j.JournalEntryPage.p",
+  });
+  const changes = {
+    type: "text",
+    name: "A rumour",
+    flags: flags({
+      [FLAGS.GENERIC_RESULT_UUID]: "JournalEntry.j",
+      [FLAGS.GENERIC_RESULT_CURRENCIES]: [{ unit: "gp", formula: "1" }],
+    }),
+  };
+  clearConvertedResultLinks({ type: "document", flags: saved }, changes);
+  assert.deepEqual(changes.flags[MODULE_ID], {
+    ["-=" + FLAGS.GENERIC_RESULT_UUID]: null,
+    ["-=" + FLAGS.GENERIC_RESULT_JOURNAL_PAGE_UUID]: null,
+    [FLAGS.GENERIC_RESULT_CURRENCIES]: [{ unit: "gp", formula: "1" }],
+  });
+  const edit = { type: "text", name: "New label" };
+  clearConvertedResultLinks({ type: "text", flags: saved }, edit);
+  assert.deepEqual(edit, { type: "text", name: "New label" });
+});
+
 test("relink repairs unique world and pack matches and preserves text, ambiguous, locked and valid results", async (t) => {
   const { relinkResult, relinkTables, resultLinkStatus } =
     await import("../src/scripts/rolltables/tables/result-links.js");
@@ -1979,6 +2004,61 @@ test("Story evaluates conditions against earlier definitions before rolling the 
     ].join("\n"),
   );
   assert.equal(builder.getGeneratedStory(), "<p>3 and 4</p>");
+});
+
+test("Story uses result names, visible descriptions and conditions outside link labels", async (t) => {
+  const { foundry } = globalThis;
+  const oldFromUuid = globalThis.fromUuid;
+  const oldDocument = globalThis.document;
+  const oldEscape = foundry.utils.escapeHTML;
+  t.after(() => {
+    globalThis.fromUuid = oldFromUuid;
+    globalThis.document = oldDocument;
+    foundry.utils.escapeHTML = oldEscape;
+  });
+  foundry.utils.escapeHTML = (text) => text.replaceAll("&", "&amp;");
+  const rich = "<p><strong>Blue</strong></p>";
+  globalThis.document = {
+    createElement(tag) {
+      assert.equal(tag, "template");
+      const fragment = { innerHTML: "", content: { textContent: "Blue", querySelectorAll: () => [paragraph] } };
+      const paragraph = {
+        childNodes: [],
+        replaceWith() {
+          assert.equal(fragment.innerHTML, rich);
+          fragment.innerHTML = "<strong>Blue</strong> ";
+        },
+      };
+      return fragment;
+    },
+  };
+  for (const [row, display] of [
+    [{ name: "Blue" }, "Blue"],
+    [{ description: "Blue" }, "Blue"],
+    [{ description: "", text: "Blue" }, "Blue"],
+    [{ description: rich }, "<strong>Blue</strong>"],
+  ]) {
+    const draws = t.mock.fn(async () => ({ results: [{ type: "text", ...row }] }));
+    globalThis.fromUuid = async () => ({ documentName: "RollTable", replacement: true, drawMany: draws });
+    const builder = new StoryBuilder(table);
+    const link = "@UUID[RollTable.colors]{What If (Weather)}";
+    await builder._parseStoryDefinition(
+      [
+        "<p>[[1]] AS {flag}</p>",
+        `<p>${link} IF (flag == "2") AS {color}</p>`,
+        `<p>${link} AS {color}</p>`,
+        '<p>IF (color == "Blue") [[1]] AS {prize}</p>',
+        "<p>[[2]] AS {prize}</p>",
+        "<p>#story</p>",
+        "<p>{color} {prize}</p>",
+        "<p>#storyGM</p>",
+        "<p>{color}</p>",
+      ].join("\n"),
+    );
+    assert.equal(builder.getGeneratedStory(), `<p>${display} 1</p>`);
+    assert.equal(builder.getGeneratedStoryGM(), `<p>${display}</p>`);
+    assert.equal(draws.mock.callCount(), 1);
+  }
 });
 
 test("Story resets an exhausted definition table once and leaves available rows alone", async (t) => {

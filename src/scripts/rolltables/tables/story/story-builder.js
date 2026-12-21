@@ -7,6 +7,21 @@ import { BetterRollTable } from "../../core/brt-table.js";
 import Logger from "../../lib/logger.js";
 import { RetrieveHelpers } from "../../lib/retrieve-helpers.js";
 
+/** Read a text result as a comparison value and an inline HTML fragment for chat. */
+function storyResultValue(result) {
+    const description = result.description?.trim() || Object.getOwnPropertyDescriptor(result, "text")?.value?.trim();
+    if (description) {
+        if (!/[<&]/.test(description)) return { text: description, html: description };
+        const template = document.createElement("template");
+        template.innerHTML = description;
+        for (const paragraph of template.content.querySelectorAll("p")) paragraph.replaceWith(...paragraph.childNodes, " ");
+        const text = template.content.textContent.trim();
+        if (text || template.content.querySelector("img")) return { text, html: template.innerHTML.trim() };
+    }
+    const text = result.name?.trim() ?? "";
+    return { text, html: foundry.utils.escapeHTML(text) };
+}
+
 /** Substitute definitions and nested table results into a story. */
 export class StoryBuilder {
     constructor(tableEntity) {
@@ -14,6 +29,7 @@ export class StoryBuilder {
         this.table = brtTable;
         /** the story tokens with the respective values, either pulled from a rolltable or rolled with a formula */
         this._storyTokens = {};
+        this._resultHtml = new Map();
         /** string containing the story, to be replaced with the tokens */
         this._story = "";
         /** a story part that will only be showned to the GM */
@@ -106,12 +122,13 @@ export class StoryBuilder {
             return;
         }
 
-        const condition = /(?:^|\s)IF\s*\(/i.exec(defValue);
+        // A condition may precede the draw or follow the complete draw and its optional link label.
+        const condition = /^\s*(?:(@(?:RollTable|Compendium|UUID)\[[^\]]+\](?:\{[^}]*\})?|\[\[[^\]]+\]\])\s+)?IF\s*\(/i.exec(defValue);
         if (condition) {
-            const tail = defValue.slice(condition.index + condition[0].length);
+            const tail = defValue.slice(condition[0].length);
             const expression = /^((?:[^"()]|"[^"]*")*)\)/.exec(tail);
-            if (!expression || !StoryBoolCondition.evaluate(expression[1], this._storyTokens)) return;
-            defValue = defValue.slice(0, condition.index) + tail.slice(expression[0].length);
+            if (!expression || !StoryBoolCondition.evaluate(TextEditor.decodeHTML(expression[1]), this._storyTokens)) return;
+            defValue = (condition[1] ?? "") + tail.slice(expression[0].length);
         }
         const regexTable = /\s*@(RollTable|Compendium|UUID)\[ *([^\]]*?) *\]/;
         const tableMatch = regexTable.exec(defValue);
@@ -157,7 +174,9 @@ export class StoryBuilder {
             if (tableResult.type !== CONST.TABLE_RESULT_TYPES.TEXT && tableResult.type !== "text") {
                 Logger.warn(`only text result from table are supported at the moment, check table ${table.name}`, true);
             }
-            valueResult = tableResult?.description || tableResult?.text;
+            const { text, html } = storyResultValue(tableResult);
+            valueResult = text;
+            this._resultHtml.set(definition, html);
         } else {
             const regexRoll = /\s*\[\[ *([^\]]*?) *\]\]/;
             /** if no table match, lets check for a formula */
@@ -203,17 +222,13 @@ export class StoryBuilder {
             return story;
         }
         const regex = /{ *([^}]*?) *}/g;
-        let replacedStory = story;
-        let matches;
-
-        while ((matches = regex.exec(story)) != null) {
-            const value = foundry.utils.getProperty(this._storyTokens, matches[1]);
+        return story.replace(regex, (placeholder, key) => {
+            const value = this._resultHtml.get(key) ?? foundry.utils.getProperty(this._storyTokens, key);
             if (value == null) {
-                Logger.error(`cannot find a value for token ${matches[1]} in #story definition`, true);
-                continue;
+                Logger.error(`cannot find a value for token ${key} in #story definition`, true);
+                return placeholder;
             }
-            replacedStory = replacedStory.replace(matches[0], () => String(value));
-        }
-        return replacedStory;
+            return String(value);
+        });
     }
 }

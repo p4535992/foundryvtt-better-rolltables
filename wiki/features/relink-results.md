@@ -4,7 +4,7 @@ A result that points to a deleted or renamed document is shown as a broken link.
 
 The colored icon beside a table identifies its BRT type (default, Better, Harvest, Loot or Story).
 
-The **L** column shows a green chain when a result links to an existing document and a red broken chain when its target is missing. Plain text results have an empty cell. An orange broken chain beside a table in the Rollable Tables sidebar means at least one of its document links needs attention.
+The **L** column shows a green chain when a result links to an existing document and a red broken chain when its target is missing. Plain text results have an empty cell. Converting a document result to text removes its saved link. Older text rows with an explicit BRT link keep it when edited. An orange broken chain beside a table in the Rollable Tables sidebar means at least one of its document links needs attention.
 
 1. Open the table. The rows with a missing target show the red chain in **L**.
 2. Click the red chain. The picker compares names in world documents and visible compendiums, using the original document type when available. It handles spelling mistakes, word prefixes and words in a different order. For example, **Potion Healing** lists **Healing Potion** before **Greater Healing Potion**. A search for **Dagger +1** can suggest **Dagger +2**.

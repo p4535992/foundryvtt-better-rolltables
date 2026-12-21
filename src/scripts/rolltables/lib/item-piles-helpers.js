@@ -588,7 +588,9 @@ export default class ItemPilesHelpers {
             items.push(...rolledItems);
         }
         if (!drewTable) return { items: [], skipped: true, reason: "no-tables" };
-        if (items.length) await ItemPilesHelpers._beginAutoPopulateDelivery(targetDocument, options);
+        if (items.length && !await ItemPilesHelpers._beginAutoPopulateDelivery(targetDocument, options)) {
+            return { items: [], skipped: true, reason: "inventory-changed" };
+        }
         const itemTarget = ItemPilesHelpers._autoPopulateTarget(targetDocument, actor, options);
         if (items.length) {
             const delivered = await ItemPilesHelpers.addItems(itemTarget, items, {
@@ -635,7 +637,7 @@ export default class ItemPilesHelpers {
      * Start a new delivery and detach the token if its inventory should be local.
      * @param {TokenDocument|Actor} targetDocument The document that stores the flags.
      * @param {{force?: boolean, unlinkToken?: boolean}} [options] Options for this run.
-     * @returns {Promise<void>}
+     * @returns {Promise<boolean>} Whether delivery can proceed to the requested inventory.
      */
     static async _beginAutoPopulateDelivery(targetDocument, options = {}) {
         const changes = {};
@@ -643,8 +645,11 @@ export default class ItemPilesHelpers {
         if (options.force && targetDocument.getFlag(CONSTANTS.MODULE_ID, completed)) {
             changes[`flags.${CONSTANTS.MODULE_ID}.-=${completed}`] = null;
         }
-        if (options.unlinkToken && targetDocument instanceof TokenDocument && targetDocument.actorLink) changes.actorLink = false;
+        const needsLocalActor = options.unlinkToken && targetDocument instanceof TokenDocument;
+        const actorId = targetDocument.actorId;
+        if (needsLocalActor && targetDocument.actorLink) changes.actorLink = false;
         if (Object.keys(changes).length) await targetDocument.update(changes);
+        return !needsLocalActor || (targetDocument.actorLink === false && targetDocument.actorId === actorId && !!targetDocument.actor);
     }
 
     /**
@@ -731,7 +736,9 @@ export default class ItemPilesHelpers {
                 })),
             );
         }
-        if (items.length || hasCurrencies) await ItemPilesHelpers._beginAutoPopulateDelivery(targetDocument, options);
+        if ((items.length || hasCurrencies) && !await ItemPilesHelpers._beginAutoPopulateDelivery(targetDocument, options)) {
+            return { items: [], skipped: true, reason: "inventory-changed" };
+        }
         const itemTarget = ItemPilesHelpers._autoPopulateTarget(targetDocument, actor, options);
         const payment = { currency: hasCurrencies && actorList.currencies };
         if (targetDocument instanceof TokenDocument) {

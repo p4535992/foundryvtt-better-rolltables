@@ -457,6 +457,40 @@ test("autoPopulateItemPile unlinks the token and targets it when requested", asy
 });
 
 for (const pile of [false, true]) {
+  test(`a vetoed unlink stops ${pile ? "pile" : "actor-list"} delivery before changing the shared inventory`, async (t) => {
+    const game = (globalThis.game = createGame());
+    const actor = new Actor("Shared");
+    const token = new TokenDocument(actor);
+    actor.flags["item-piles.data"] = { tablesForPopulate: [{ uuid: "RollTable.goods" }] };
+    const goods = [{ item: { name: "Rope" }, quantity: 1 }];
+    game.modules.get(MODULE_ID).api.retrieveActorList = async () => ({
+      rollTableList: [{ rollTable: {} }],
+      currencies: "7gp",
+    });
+    stub(t, ItemPilesHelpers, "isValidItemPile", () => pile);
+    stub(t, ItemPilesHelpers, "_rollPopulationTable", async () => goods);
+    stub(t, ItemPilesHelpers, "rollTable", async () => goods);
+    const addItems = t.mock.method(ItemPilesHelpers, "addItems", async () => goods);
+    const coins = t.mock.method(ItemPilesHelpers, "addCurrencies", async () => true);
+    const veto = t.mock.method(token, "update", async () => {});
+    const stock = () =>
+      ItemPilesHelpers.autoPopulateToken(token, { force: true, unlinkToken: true, removeExistingActorItems: true });
+
+    assert.deepEqual(await stock(), { items: [], skipped: true, reason: "inventory-changed" });
+    assert.equal(token.actorLink, true);
+    assert.deepEqual(
+      veto.mock.calls.map((call) => call.arguments[0]),
+      [{ actorLink: false }],
+    );
+    assert.equal(addItems.mock.callCount(), 0);
+    assert.equal(coins.mock.callCount(), 0);
+    veto.mock.restore();
+    assert.deepEqual(await stock(), { items: goods, skipped: false });
+    assert.equal(token.actorLink, false);
+    assert.equal(addItems.mock.callCount(), 1);
+    assert.equal(coins.mock.callCount(), pile ? 0 : 1);
+  });
+
   test(`cancelled ${pile ? "merchant" : "actor-list"} item delivery leaves the next stocking attempt eligible`, async (t) => {
     const game = (globalThis.game = createGame());
     const actor = new Actor();

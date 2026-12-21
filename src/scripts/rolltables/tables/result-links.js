@@ -10,6 +10,17 @@ export function normalizeTableName(name) {
     return NameSearch.normalize(name?.replace(/^\s*(?:brt-(?:better|harvest|loot)|Better Harvester)\s*\|\s*/iu, ""));
 }
 
+/** Remove saved document references on an explicit transition to a text result. */
+export function clearConvertedResultLinks(result, changes) {
+    if (!result || !["text", 0, "0"].includes(changes.type) || ["text", 0, "0"].includes(result.type)) return;
+    for (const key of [FLAGS.GENERIC_RESULT_UUID, FLAGS.GENERIC_RESULT_JOURNAL_PAGE_UUID]) {
+        if (result.flags?.[MODULE_ID]?.[key] === undefined && changes.flags?.[MODULE_ID]?.[key] === undefined) continue;
+        const flags = (changes.flags ??= {})[MODULE_ID] ??= {};
+        delete flags[key];
+        flags["-=" + key] = null;
+    }
+}
+
 /** Read the stored target without invoking Foundry's deprecated field getters. */
 export function resultReference(result) {
     const flags = result.flags?.[MODULE_ID] ?? {};

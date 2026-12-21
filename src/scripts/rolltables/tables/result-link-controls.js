@@ -1,5 +1,5 @@
 import { CONSTANTS } from "../constants/constants.js";
-import { canRelink, relinkResult, relinkTables, resultLinkStatus } from "./result-links.js";
+import { canRelink, clearConvertedResultLinks, relinkResult, relinkTables, resultLinkStatus } from "./result-links.js";
 
 const key = (name) => `${CONSTANTS.MODULE_ID}.ResultLinks.${name}`;
 const localize = (name) => game.i18n.localize(key(name));
@@ -214,6 +214,11 @@ export function registerResultLinkControls() {
         Hooks.on(`create${type}`, scheduleRefresh);
         Hooks.on(`delete${type}`, scheduleRefresh);
     }
+    Hooks.on("preUpdateTableResult", clearConvertedResultLinks);
+    Hooks.on("preUpdateRollTable", (table, changes) => {
+        if (!Array.isArray(changes.results)) return;
+        for (const row of changes.results) clearConvertedResultLinks(table.results.get(row._id), row);
+    });
     Hooks.on("updateTableResult", scheduleRefresh);
     Hooks.on("updateRollTable", scheduleRefresh);
     Hooks.on("updateCompendium", scheduleRefresh);
