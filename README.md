@@ -1,5 +1,8 @@
 # Better Roll Tables (powered from Item Piles)
 
+> [!NOTE]
+> Please [report any issues or feature requests here](https://github.com/p4535992/foundryvtt-better-rolltables/issues)!
+
 ![Latest Release Download Count](https://img.shields.io/github/downloads/p4535992/foundryvtt-better-rolltables/latest/module.zip?color=2b82fc&label=DOWNLOADS&style=for-the-badge)
 
 [![Forge Installs](https://img.shields.io/badge/dynamic/json?label=Forge%20Installs&query=package.installs&suffix=%25&url=https%3A%2F%2Fforge-vtt.com%2Fapi%2Fbazaar%2Fpackage%2Fbetter-rolltables&colorB=006400&style=for-the-badge)](https://forge-vtt.com/bazaar#package=better-rolltables)
