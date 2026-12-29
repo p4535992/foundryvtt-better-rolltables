@@ -1,8 +1,8 @@
 import { CONSTANTS } from "./constants/constants.js";
+import { WORLD_SUBTYPES } from "./tables/subtypes.js";
 import SETTINGS from "./constants/settings.js";
-// import { BetterRolltableSettingsConfig } from "./core/settingsConfig";
+import { craftingProviders } from "./crafting/integrations/registry.js";
 import Logger from "./lib/logger.js";
-// import { SYSTEMS } from "./systems";
 
 export const WORLD = "world";
 export const GROUP_DEFAULT = "defaults";
@@ -61,6 +61,10 @@ export function addIssueTrackerLink(_app, html) {
 
 /** Register world and client options for BRT gameplay. */
 export function registerSettings() {
+    game.settings.register(CONSTANTS.MODULE_ID, WORLD_SUBTYPES, {
+        scope: WORLD, config: false, type: Array, default: [],
+        onChange: () => ui.tables?.render(),
+    });
     game.settings.register(CONSTANTS.MODULE_ID, SETTINGS.DEFAULT_ROLL_PLUS, {
         name: `${CONSTANTS.MODULE_ID}.Settings.DefaultRollPlus.Title`,
         hint: `${CONSTANTS.MODULE_ID}.Settings.DefaultRollPlus.Description`,
@@ -89,9 +93,9 @@ export function registerSettings() {
         default: false,
     });
 
-    for (const id of ["beavers-crafting", "mastercrafted"]) {
-        game.settings.register(CONSTANTS.MODULE_ID, `integration-${id}`, {
-            name: `${CONSTANTS.MODULE_ID}.Settings.CraftingIntegrations.${id}`,
+    for (const provider of craftingProviders) {
+        game.settings.register(CONSTANTS.MODULE_ID, provider.settingKey, {
+            name: `${CONSTANTS.MODULE_ID}.Settings.CraftingIntegrations.${provider.id}`,
             hint: `${CONSTANTS.MODULE_ID}.Settings.CraftingIntegrations.Hint`,
             scope: WORLD,
             config: true,

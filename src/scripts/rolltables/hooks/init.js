@@ -3,8 +3,10 @@ import { registerDefaultRollPlus } from "../default-roll-plus.js";
 import { CONSTANTS } from "../constants/constants.js";
 import { BetterTables } from "../better-tables.js";
 import { registerResultLinkControls } from "../tables/result-link-controls.js";
+import { registerRestockButtonHooks } from "../tables/rolltable-sheet.js";
 import { registerItemPilesRestock } from "../tables/token-restock-dialog.js";
 import { BRTUtils } from "../core/utils.js";
+import { addSubtypeSettings } from "../tables/subtype-controls.js";
 import { addIssueTrackerLink, registerSettings } from "../settings.js";
 import { BetterRollTableBetterConfig } from "../tables/better/brt-rolltable-config.js";
 import SETTINGS from "../constants/settings.js";
@@ -63,9 +65,10 @@ class BetterRolltableHooks {
         //   Hooks.on("renderRollTableConfig", BetterRT.enhanceRollTableView);
         // }
         Hooks.on("renderSettingsConfig", addIssueTrackerLink);
+        Hooks.on("renderSettingsConfig", addSubtypeSettings);
         registerItemPilesRestock();
+        registerRestockButtonHooks();
         Hooks.on("renderRollTableConfig", BetterTables.checkRenderDefaultRollTableConfig);
-        Hooks.on("renderChatMessage", BetterTables.handleChatMessageButtons);
         Hooks.on("createToken", (tokenDocument) => {
             if (game.users.activeGM !== game.user) return;
             API.autoPopulateToken(tokenDocument).catch((error) => {
@@ -125,12 +128,13 @@ class BetterRolltableHooks {
         });
 
         Handlebars.registerHelper("format-currencies", function (currenciesData) {
-            let currencyString = "";
-            for (const key in currenciesData) {
-                if (currencyString !== "") currencyString += ", ";
-                currencyString += `${currenciesData[key]}${key}`;
-            }
-            return currencyString;
+            const api = game.itempiles?.API;
+            const units = api?.getCurrenciesAbbreviations?.() ?? [...(api?.CURRENCIES ?? []), ...(api?.SECONDARY_CURRENCIES ?? [])].map(c => c.abbreviation);
+            const labels = new Map(units.filter(Boolean).map(unit => {
+                const label = unit.replace("{#}", "").trim();
+                return [label.toLowerCase(), label];
+            }));
+            return Object.entries(currenciesData).map(([unit, amount]) => `${amount} ${labels.get(unit.toLowerCase()) ?? unit}`).join(", ");
         });
 
         Handlebars.registerHelper("switch", function (value, options) {
@@ -171,6 +175,7 @@ class BetterRolltableHooks {
     static foundryInit() {
         registerSettings();
         registerResultLinkControls();
+        Hooks.on("renderChatMessageHTML", BetterTables.handleChatMessageButtons);
 
         Hooks.on("getCompendiumDirectoryEntryContext", BetterTables.enhanceCompendiumContextMenu);
         Hooks.on("getRollTableContextOptions", BetterTables.enhanceRolltableContextMenu);

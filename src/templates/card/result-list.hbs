@@ -1,0 +1,26 @@
+{{#if itemsData.length}}
+<ol class="table-results">
+    {{#each itemsData as |row|}}
+    <li class="table-result flexrow" data-result-id="{{row.item._id}}" {{#unless row.item.isHidden}}data-result-uuid="{{row.item.uuid}}"{{/unless}}>
+        {{#if row.item.isHidden}}
+        <img class="result-image" alt="" src="modules/better-rolltables/assets/artwork/unidentified-result.webp">
+        <div class="result-text">{{localize "better-rolltables.label.tableResultTextHiddenOnChat"}}</div>
+        {{else}}
+        <img class="result-image" alt="" src="{{row.item.img}}">
+        <div class="result-text">
+            {{#if row.isText}}
+            {{{row.item.text}}}
+            {{else}}
+            <a class="content-link" draggable="true" data-link="" data-uuid="{{row.item.uuid}}"
+                data-id="{{row.item.id}}" data-type="{{row.documentName}}" data-document="{{row.documentName}}"
+                data-entity="{{row.documentName}}" {{#if row.compendiumName}}data-pack="{{row.compendiumName}}"{{/if}}>
+                <i class="fas {{entity-icon row.documentName}}" aria-hidden="true"></i> {{row.item.name}}
+            </a>
+            {{/if}}
+        </div>
+        {{/if}}
+        {{#unless row.item.isHidden}}{{#ifgt row.quantity 1}}<strong class="brt-result-quantity">× {{row.quantity}}</strong>{{/ifgt}}{{/unless}}
+    </li>
+    {{/each}}
+</ol>
+{{/if}}

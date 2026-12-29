@@ -58,15 +58,23 @@ export class BetterResults {
                     result.text = result.html = CONSTANTS.PRE_RESULT_TEXT_ROLLED + total;
                     foundry.utils.setProperty(result, `flags.${CONSTANTS.MODULE_ID}.${CONSTANTS.FLAGS.GENERIC_RESULT_CUSTOM_NAME}`, result.text);
                 } else {
-                    const explicit = text.startsWith(CONSTANTS.PRE_RESULT_TEXT_CURRENCY);
+                    const command = CONSTANTS.PRE_RESULT_TEXT_CURRENCY;
+                    const name = result.name?.trim() ?? "";
+                    const alias = result.flags?.[CONSTANTS.MODULE_ID]?.[CONSTANTS.FLAGS.GENERIC_RESULT_CUSTOM_NAME]?.trim();
+                    // A Foundry text row can put its command in the name and narrative in the description, or vice versa.
+                    const source = text.startsWith(command) ? text : name.startsWith(command) ? name : text;
+                    const explicit = source.startsWith(command);
                     if (explicit || this.rollAsTableType === CONSTANTS.TABLE_TYPE_LOOT) {
-                        const value = explicit ? text.slice(CONSTANTS.PRE_RESULT_TEXT_CURRENCY.length).trim() : text;
-                        if (explicit) result.text = value;
-                        if (rollTextCurrency) {
-                            const extra = await ItemPilesHelpers.retrieveCurrenciesSimpleFromString(value);
-                            for (const [key, quantity] of Object.entries(extra)) {
-                                this.currencyData[key] = (this.currencyData[key] ?? 0) + quantity;
-                            }
+                        const value = explicit ? source.slice(command.length).trim() : source;
+                        const extra = rollTextCurrency ? await ItemPilesHelpers.retrieveCurrenciesSimpleFromString(value) : null;
+                        const recognized = extra ? Object.keys(extra).length > 0 : ItemPilesHelpers.currencyFormulas(value).length > 0;
+                        if (recognized) {
+                            result.currencyRowLabel = [alias, text !== source ? result.text : "", name]
+                                .find(label => label && label !== source && label !== value && !label.startsWith(command)) ?? "";
+                        }
+                        if (explicit && text === source) result.text = value;
+                        for (const [key, quantity] of Object.entries(extra ?? {})) {
+                            this.currencyData[key] = (this.currencyData[key] ?? 0) + quantity;
                         }
                     }
                 }

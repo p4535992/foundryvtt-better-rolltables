@@ -13,7 +13,10 @@ import { moduleSocket } from "../socket/module-socket.js";
  * @returns {Promise<void>}
  */
 export async function onReady() {
-  await foundry.applications.handlebars.loadTemplates([`${MODULE_PATH}/templates/module-settings.hbs`]);
+  await foundry.applications.handlebars.loadTemplates([
+    `${MODULE_PATH}/templates/module-settings.hbs`,
+    `${MODULE_PATH}/templates/card/result-list.hbs`,
+  ]);
   moduleSocket.activate();
   try {
     registerModuleSocket(moduleSocket);

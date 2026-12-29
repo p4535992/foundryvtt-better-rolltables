@@ -31,7 +31,8 @@ export function mountRestockPicker(host, choices, original, { name, title, inher
     const rows = new Map();
     for (const [uuid, table] of catalog) {
         const text = restockTableLabel(table);
-        const row = { uuid, text, search: NameSearch.normalize([text, ...NameSearch.getTaggerTags(table)].join(" ")) };
+        const tags = [text, ...NameSearch.getTaggerTags(table)];
+        const row = { uuid, text, name: table.name, tags, searchText: NameSearch.normalize(tags.join(" ")) };
         rows.set(uuid, row);
         const pack = table.compendium ?? null;
         if (!sources.has(pack)) sources.set(pack, { label: pack.title ?? pack.metadata?.label, rows: [] });
@@ -53,15 +54,22 @@ export function mountRestockPicker(host, choices, original, { name, title, inher
     };
     const refresh = () => {
         const query = NameSearch.normalize(filter.value);
-        const terms = query.split(" ");
         const fragment = document.createDocumentFragment();
         if (inherit && !query) fragment.append(new Option(label("UseCommonTable"), COMMON_TABLE));
         for (const section of query ? sources.values() : sections) {
             const group = section.label ? document.createElement("optgroup") : fragment;
             if (section.label) group.label = section.label;
-            for (const row of section.rows) {
-                if (!query || terms.every(term => row.search.includes(term))) group.append(new Option(row.text, row.uuid));
+            let matches = section.rows;
+            if (query) {
+                section.index ??= new NameSearch(section.rows, { getTags: row => row.tags });
+                const ranked = new Set(section.index.search(query, { suggestions: true }));
+                const terms = query.split(" ");
+                for (const row of section.rows) {
+                    if (terms.every(term => row.searchText.includes(term))) ranked.add(row);
+                }
+                matches = ranked;
             }
+            for (const row of matches) group.append(new Option(row.text, row.uuid));
             if (group !== fragment && group.childElementCount) fragment.append(group);
         }
         select.replaceChildren(fragment);

@@ -107,3 +107,33 @@ $module-id: null !default;
     font-weight: 700;
     display: block;
 }
+
+.chat-message .brt-chat-card {
+    .table-result {
+        display: grid;
+        grid-template-columns: 2rem minmax(0, 1fr) auto;
+        align-items: start;
+        gap: 0.4em;
+    }
+
+    .table-result > img.result-image {
+        width: 2rem;
+        height: 2rem;
+        min-width: 0;
+        max-width: 100%;
+        object-fit: contain;
+    }
+
+    .result-text, .result-text .content-link {
+        min-width: 0;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        font-size: inherit;
+    }
+
+    .brt-result-quantity { white-space: nowrap; }
+    .brt-card-currency { margin-block: 0.4em; }
+}
+
+.chat-message .brt-table-type { margin-inline-end: 0.35em; }
+.chat-message .brt-card-actions { display: flex; flex-wrap: wrap; gap: 0.25em; margin-block-start: 0.4em; }

@@ -23,11 +23,10 @@ export class RollFromCompendiumAsRollTableHelpers {
         const item = await BRTUtils.getRandomItemFromCompendium(compendium);
 
         // prepare card data
-        const fontSize = Math.max(60, 100 - Math.max(0, item.name.length - 27) * 2);
         const chatCardData = {
             id: "",
             compendium: compendium,
-            itemsData: [{ item: item, quantity: 1, fontSize: fontSize, type: 2 }],
+            itemsData: [{ item: item, quantity: 1, documentName: item.documentName, compendiumName: item.pack, type: "pack" }],
         };
         const cardHtml = await renderTemplate(
             `modules/${CONSTANTS.MODULE_ID}/templates/card/loot-chat-card.hbs`,

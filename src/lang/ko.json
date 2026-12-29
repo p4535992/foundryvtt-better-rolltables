@@ -1,5 +1,42 @@
 {
   "better-rolltables": {
+    "Crafting": {
+      "Recipe": "제작법",
+      "ChooseRecipe": "제작법 연결",
+      "ClearRecipe": "연결 해제",
+      "ChangeRecipe": "변경",
+      "Link": "연결",
+      "CurrentRecipe": "연결됨",
+      "AllProviders": "모든 모듈",
+      "NoRecipes": "활성화된 제작 모듈에서 사용할 수 있는 제작법이 없습니다.",
+      "PreviousPage": "이전 페이지",
+      "NextPage": "다음 페이지",
+      "LinkedStepHint": "이 판정의 합계에 따라 보상 아이템이 결정됩니다.",
+      "SearchRecipes": "제작법, 시스템, 책 또는 모듈로 검색",
+      "NoMatches": "일치하는 제작법 없음",
+      "PendingSave": "저장되지 않은 변경 사항",
+      "DropRecipe": "제작법을 여기에 끌어 놓거나 검색하세요. 표를 저장하면 연결이 적용됩니다.",
+      "InvalidRecipe": "활성화된 제작 연동 모듈의 제작법을 선택하세요.",
+      "Off": "사용 안 함",
+      "Unavailable": "사용할 수 없음",
+      "Step": "아이템 보상을 결정할 제작 판정",
+      "Hint": "제작법의 첫 판정은 1, 두 번째 판정은 2입니다. 판정 합계에 해당하는 범위의 아이템을 지급합니다. 0을 입력하면 비활성화됩니다."
+    },
+    "Subtypes": {
+      "Subtype": "하위 유형",
+      "None": "없음",
+      "Inherit": "표에서 상속",
+      "World": "표 하위 유형",
+      "Type": "표 유형",
+      "Label": "표시 이름",
+      "Icon": "Font Awesome 아이콘",
+      "Invalid": "유형별로 고유한 영문 소문자 ID, 표시 이름 및 fa-hammer와 같은 아이콘을 입력하세요."
+    },
+    "TableActions": {
+      "Draw": "Foundry의 표 규칙으로 추첨하고 결과를 채팅에 표시합니다.",
+      "RollPlus": "이 표의 BRT 규칙으로 굴리고 결과를 채팅에 표시합니다.",
+      "Restock": "확인하면 이 표를 굴려 선택한 토큰의 소지품에 아이템을 추가합니다. 선택에 따라 화폐도 추가합니다."
+    },
     "TokenRewards": {
       "SharedTags": "공통 태그 · {tags}",
       "FilterTables": "이름, 태그, 유형 또는 컬렉션으로 검색",
@@ -58,6 +95,7 @@
       "NoUnits": "Item Piles에 이 시스템용 화폐가 설정되어 있지 않습니다."
     },
     "ResultLinks": {
+      "NextMissing": "다음 끊어진 링크로 이동 ({count})",
       "Column": "문서 연결",
       "Linked": "연결된 항목",
       "Unlinked": "연결이 끊긴 항목",
@@ -129,6 +167,11 @@
     "OpenRolltable": "Open rolltable",
     "Settings": {
       "CraftingIntegrations": {
+        "fabricate": "Fabricate 연동 활성화",
+        "Recipe": "Fabricate 제작법",
+        "RecipeHint": "위 번호의 단계에 성공하면 Fabricate가 주사위 합계에 해당하는 아이템을 보상에 추가합니다.",
+        "NoRecipe": "제작법 없음",
+        "MissingRecipe": "사용할 수 없는 제작법",
         "beavers-crafting": "Beaver’s Crafting 연동 활성화 (D&D 5e)",
         "mastercrafted": "Mastercrafted 연동 활성화",
         "Hint": "제작 판정의 합계로 설정된 BRT 표에서 아이템 보상을 선택합니다. 변경 사항을 적용하려면 월드를 다시 불러오세요."

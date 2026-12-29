@@ -47,7 +47,7 @@ For the complete and most up-to-date guide, including installation, configuratio
 - [Roll+ from the Rollable Tables directory context menu](wiki/features/rolltable-context-menu.md)
 - [Repair broken document links](wiki/features/relink-results.md)
 - [Player draws with Observer permission and GM-assisted results](wiki/features/player-draws.md)
-- [Crafting rewards with Beaver’s Crafting and Mastercrafted](wiki/features/crafting-rewards.md)
+- [Crafting rewards with Beaver’s Crafting, Mastercrafted and Fabricate](wiki/features/crafting-rewards.md)
 - [Dice So Nice! formulas and 3D dice](wiki/features/dice-so-nice.md)
 - [Compendium tools: build a table from a compendium](wiki/features/compendium-tools.md)
 - [Actor table lists](wiki/features/actor-list.md)
@@ -56,6 +56,22 @@ For the complete and most up-to-date guide, including installation, configuratio
 - [Macro and module API](wiki/api/api.md)
 
 Each feature page ends with a **Demonstrations** section: a short GM video and a short player video, each with a GIF preview and a WebM download.
+
+## Crafting rewards
+
+Use a RollTable when the **quality of a successful craft** should depend on the crafter’s check. For example, put a minor healing draught in the **1–14** range and two greater healing draughts in **15–20**. A successful check of **15** awards two greater draughts. BRT uses the existing check total, so there is no second table roll. The crafting module handles ingredients, success, inventory and its chat message.
+
+1. As GM, enable your provider in **Configure Settings → Better Roll Tables**, then reload the world.
+2. Open the RollTable in **Edit → Summary**. Click **Link a recipe**, search by name and optionally filter by crafting module. Click **Link** beside the matching recipe, select its check or stage and save the table. You can also drag a recipe directly onto the field. [Follow the illustrated steps](wiki/features/crafting-rewards.md#link-a-recipe-to-a-table).
+3. In **Results**, link Item documents and set their ranges. A quantity or dice formula on a row controls how many items the craft awards. The results remain available for subsequent crafts.
+
+| Provider                   | What to link                                             | When the reward is added                                                                                                                        |
+| -------------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fabricate                  | A recipe from the crafting browser or the system manager | When the selected stage succeeds with a numeric total. Stage 1 is the only stage of a simple recipe.                                            |
+| Beaver’s Crafting (D&D 5e) | A recipe Item                                            | On successful completion, using the selected skill, ability or tool check. Beaver 4.20 also supports placing the table in a native output slot. |
+| Mastercrafted              | A recipe page from a recipe book                         | On successful crafting, using the selected check. For a table specific to one product option, drag the table into that product slot.            |
+
+A table-side link can reference a recipe in a read-only compendium. For each stage, accessible world reward tables take precedence over compendium reward tables. **Disabled (0)** turns off the table-side reward. [See the crafting guide](wiki/features/crafting-rewards.md).
 
 ## API
 
@@ -84,14 +100,15 @@ The installer uses the latest published release.
 
 See **[Third-party notices](THIRD_PARTY_NOTICES.md)** for the bundled shim’s copyright and permission notice and the upstream license references.
 
-### Optional crafting integrations
+### Crafting module credits
 
-The Better Roll Tables contributors wrote both crafting wrappers specifically for this project. They call the separately installed modules at runtime. Better Roll Tables distributes only its own integration code for these modules. Each crafting module retains its own license or terms.
+The Better Roll Tables contributors wrote the crafting integrations specifically for this project. They call the separately installed modules at runtime. Better Roll Tables distributes only its own integration code for these modules. Each crafting module retains its own license or terms.
 
-| Module                                                               | Author      | License or terms                                                                                                               |
-| -------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| [Beaver’s Crafting](https://github.com/AngryBeaver/beavers-crafting) | AngryBeaver | [MIT License](https://github.com/AngryBeaver/beavers-crafting/blob/main/LICENSE) for the module code                           |
-| Mastercrafted                                                        | TheRipper93 | Premium module distributed under [TheRipper93’s Terms of Use](https://www.patreon.com/theripper93/posts/terms-of-use-65901721) |
+| Module                                                               | Author       | License or terms                                                                                                               |
+| -------------------------------------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| [Beaver’s Crafting](https://github.com/AngryBeaver/beavers-crafting) | AngryBeaver  | [MIT License](https://github.com/AngryBeaver/beavers-crafting/blob/main/LICENSE) for the module code                           |
+| [Fabricate](https://github.com/mistersilver-uk/fabricate)            | MisterSilver | PolyForm Noncommercial 1.0.0                                                                                                   |
+| Mastercrafted                                                        | TheRipper93  | Premium module distributed under [TheRipper93’s Terms of Use](https://www.patreon.com/theripper93/posts/terms-of-use-65901721) |
 
 ## Credit
 

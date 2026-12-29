@@ -1,5 +1,42 @@
 {
   "better-rolltables": {
+    "Crafting": {
+      "Recipe": "Receta de fabricación",
+      "ChooseRecipe": "Vincular receta",
+      "ClearRecipe": "Desvincular",
+      "ChangeRecipe": "Cambiar",
+      "Link": "Vincular",
+      "CurrentRecipe": "Vinculada",
+      "AllProviders": "Todos los módulos",
+      "NoRecipes": "Los módulos de fabricación activos no tienen recetas disponibles.",
+      "PreviousPage": "Página anterior",
+      "NextPage": "Página siguiente",
+      "LinkedStepHint": "El total de esta prueba determina los objetos que se conceden.",
+      "SearchRecipes": "Buscar por receta, sistema, libro o módulo",
+      "NoMatches": "No hay recetas coincidentes",
+      "PendingSave": "Cambios sin guardar",
+      "DropRecipe": "Arrastra aquí una receta o búscala. Guarda la tabla para aplicar el enlace.",
+      "InvalidRecipe": "Elige una receta de una integración de fabricación activa.",
+      "Off": "Desactivado",
+      "Unavailable": "No disponible",
+      "Step": "Prueba de fabricación para las recompensas",
+      "Hint": "Introduce 1 para la primera prueba de la receta, 2 para la segunda. El total selecciona los objetos del intervalo correspondiente. Usa 0 para desactivar."
+    },
+    "Subtypes": {
+      "Subtype": "Subtipo",
+      "None": "Ninguno",
+      "Inherit": "Heredar de la tabla",
+      "World": "Subtipos de tabla",
+      "Type": "Tipo de tabla",
+      "Label": "Nombre visible",
+      "Icon": "Icono de Font Awesome",
+      "Invalid": "Usa un ID único en minúsculas por tipo, un nombre y un icono como fa-hammer."
+    },
+    "TableActions": {
+      "Draw": "Realiza una tirada con las reglas de Foundry y muestra el resultado en el chat.",
+      "RollPlus": "Realiza una tirada con las reglas BRT de esta tabla y muestra el resultado en el chat.",
+      "Restock": "Tras confirmar, tira en esta tabla para añadir objetos y, si lo deseas, monedas al inventario de las fichas seleccionadas."
+    },
     "TokenRewards": {
       "SharedTags": "Etiquetas en común · {tags}",
       "FilterTables": "Filtrar por nombre, etiqueta, tipo o colección",
@@ -58,6 +95,7 @@
       "NoUnits": "Item Piles no tiene monedas configuradas para este sistema."
     },
     "ResultLinks": {
+      "NextMissing": "Ir al siguiente enlace roto ({count})",
       "Column": "Vínculo al documento",
       "Linked": "Elemento vinculado",
       "Unlinked": "Elemento sin vincular",
@@ -131,6 +169,11 @@
     "DrawResultZero": "Lanzar de {name}",
     "Settings": {
       "CraftingIntegrations": {
+        "fabricate": "Activar la integración con Fabricate",
+        "Recipe": "Receta de Fabricate",
+        "RecipeHint": "Si tiene éxito la etapa indicada arriba, Fabricate añade a las recompensas los objetos que corresponden al total de la tirada.",
+        "NoRecipe": "Ninguna receta",
+        "MissingRecipe": "Receta no disponible",
         "beavers-crafting": "Activar la integración con Beaver’s Crafting (D&D 5e)",
         "mastercrafted": "Activar la integración con Mastercrafted",
         "Hint": "Usa el total de una prueba de fabricación para elegir objetos de una tabla BRT configurada. Recarga el mundo para aplicar el cambio."

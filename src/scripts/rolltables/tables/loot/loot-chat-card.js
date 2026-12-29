@@ -37,8 +37,6 @@ export class LootChatCard {
 
     /** Prepare the drawn items and their quantities for the chat card. */
     async findOrCreateItems() {
-        // we will scale down the font size if an item name is too long
-        // TODO transfer this property on the better result data ?
         for (const result of ItemPilesHelpers.stackTableResults(this.betterResults)) {
             this.numberOfDraws++;
             const quantity = result.quantity;
@@ -70,6 +68,10 @@ export class LootChatCard {
                     ) || "";
             }
 
+            if (result.isText && result.currencyRowLabel !== undefined) {
+                if (!result.currencyRowLabel) continue;
+                customResultName = result.currencyRowLabel;
+            }
             let customResultImg = undefined;
             if (
                 foundry.utils.hasProperty(
@@ -112,10 +114,6 @@ export class LootChatCard {
             );
             let itemEntity = entityUuid ? await fromUuid(entityUuid) : null;
 
-            const fontSize = itemEntity
-                ? Math.max(60, 100 - Math.max(0, (customResultName || itemEntity.name || result.text).length - 27) * 2)
-                : Math.max(60, 100 - Math.max(0, (result.name || result.text).length - 27) * 2);
-
             if (result.type === CONST.TABLE_RESULT_TYPES.TEXT || !itemEntity) {
                 type = "text";
                 Logger.debug(`Cannot find document with '${entityUuid}'`);
@@ -138,12 +136,12 @@ export class LootChatCard {
                         isHidden: false,
                         quantity: quantity,
                         // weight: weight,
-                        fontSize: fontSize,
+
                     },
                     isHidden: false,
                     quantity: quantity,
                     // weight: weight,
-                    fontSize: fontSize,
+
                 });
                 if (
                     !foundry.utils.getProperty(
@@ -186,12 +184,12 @@ export class LootChatCard {
                             isHidden: isResultHidden,
                             quantity: quantity,
                             // weight: weight,
-                            fontSize: fontSize,
+
                         },
                         isHidden: isResultHidden,
                         quantity: quantity,
                         // weight: weight,
-                        fontSize: fontSize,
+
                     });
                 } else {
                     this.itemsData.push({
@@ -218,12 +216,12 @@ export class LootChatCard {
                             isHidden: isResultHidden,
                             quantity: quantity,
                             // weight: weight,
-                            fontSize: fontSize,
+
                         },
                         isHidden: isResultHidden,
                         quantity: quantity,
                         // weight: weight,
-                        fontSize: fontSize,
+
                     });
                 }
 
@@ -256,12 +254,12 @@ export class LootChatCard {
                     isHidden: false,
                     quantity: quantity,
                     // weight: weight,
-                    fontSize: fontSize,
+
                 },
                 isHidden: false,
                 quantity: quantity,
                 // weight: weight,
-                fontSize: fontSize,
+
             });
 
             if (isResultHidden) {
@@ -299,12 +297,12 @@ export class LootChatCard {
                         isHidden: isResultHidden,
                         quantity: quantity,
                         // weight: weight,
-                        fontSize: fontSize,
+
                     },
                     isHidden: isResultHidden,
                     quantity: quantity,
                     // weight: weight,
-                    fontSize: fontSize,
+
                 });
             } else {
                 this.itemsData.push({
@@ -325,12 +323,12 @@ export class LootChatCard {
                         isHidden: isResultHidden,
                         quantity: quantity,
                         // weight: weight,
-                        fontSize: fontSize,
+
                     },
                     isHidden: isResultHidden,
                     quantity: quantity,
                     // weight: weight,
-                    fontSize: fontSize,
+
                 });
             }
 

@@ -1,4 +1,5 @@
 import { CONSTANTS } from "../constants/constants.js";
+import { setTableTypeIcon } from "./subtypes.js";
 import { canRelink, syncResultLinks, relinkResult, relinkTables, resultLinkStatus } from "./result-links.js";
 
 const key = (name) => `${CONSTANTS.MODULE_ID}.ResultLinks.${name}`;
@@ -7,28 +8,14 @@ const views = new Map();
 const generations = new WeakMap();
 let refreshTimer;
 
-const tableTypes = {
-    none:    { glyph: "fa-table-list", label: "TypeDefault" },
-    better:  { glyph: "fa-dice-d20", label: "BetterTable" },
-    harvest: { glyph: "fa-leaf", label: "TypeHarvest" },
-    loot:    { glyph: "fa-coins", label: "TypeLoot" },
-    story:   { glyph: "fa-book-open", label: "TypeStory" },
-};
-
 function showTableType(entry, table) {
-    const saved = table.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.TABLE_TYPE_KEY);
-    const type = Object.hasOwn(tableTypes, saved) ? saved : "none";
     let marker = entry.querySelector(".brt-table-type");
-    if (marker?.dataset.brtType === type) return;
     if (!marker) {
         marker = entry.ownerDocument.createElement("i");
         marker.setAttribute("role", "img");
         entry.querySelector(".entry-name")?.before(marker);
     }
-    marker.dataset.brtType = type;
-    marker.className = `brt-table-type fa-solid ${tableTypes[type].glyph}`;
-    marker.title = game.i18n.localize(`${CONSTANTS.MODULE_ID}.${tableTypes[type].label}`);
-    marker.setAttribute("aria-label", marker.title);
+    setTableTypeIcon(marker, table);
 }
 
 function icon(document, state) {
@@ -164,6 +151,29 @@ async function decorateSheet(sheet, html, current) {
         target.replaceChildren();
         if (status !== null) target.append(icon(html.ownerDocument, status ? "Linked" : "Unlinked"));
     }));
+    if (!current()) return;
+    const missing = table.querySelectorAll("tbody .brt-link-cell button.brt-link-unlinked");
+    let next = table.parentElement.querySelector(".brt-next-missing");
+    if (!missing.length) {
+        next?.remove();
+        return;
+    }
+    if (!next) {
+        next = html.ownerDocument.createElement("button");
+        next.type = "button";
+        next.className = "brt-next-missing";
+        table.before(next);
+        next.addEventListener("click", () => {
+            const buttons = [...table.querySelectorAll("tbody .brt-link-cell button.brt-link-unlinked")];
+            if (!buttons.length) return;
+            const last = buttons.findIndex(control => control.closest("tr").dataset.resultId === next.dataset.lastResult);
+            const target = buttons[(last + 1) % buttons.length];
+            next.dataset.lastResult = target.closest("tr").dataset.resultId;
+            target.focus({ preventScroll: true });
+            target.scrollIntoView({ block: "nearest", inline: "nearest" });
+        });
+    }
+    next.textContent = game.i18n.format(key("NextMissing"), { count: missing.length });
 }
 
 async function decorateDirectory(directory, html, current) {

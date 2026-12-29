@@ -10,6 +10,10 @@ The Loot sheet draws Item documents and currency formulas. Item Piles receives t
 
 A linked item can carry a rollable quantity, so one result can award more than one copy. The chat card includes the quantity dice and Dice So Nice! can animate them.
 
+### Using the chat card
+
+With the reroll button enabled in world settings, a GM can reroll from the card. If the warning is enabled, cancelling leaves the table and chat message untouched. A confirmed reroll replaces the displayed draw, including its dice. Inventory delivery is a separate action. A text result such as `/currency 7gp 3sp` displays the evaluated coins once. To label the reward, use a descriptive result name and put the formula in its description.
+
 ## Related
 
 - [Populate Item Piles from a table](item-piles-population.md)

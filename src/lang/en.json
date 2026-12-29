@@ -1,5 +1,20 @@
 {
   "better-rolltables": {
+    "Subtypes": {
+      "Subtype": "Subtype",
+      "None": "None",
+      "Inherit": "Inherit from table",
+      "World": "Table subtypes",
+      "Type": "Table type",
+      "Label": "Display name",
+      "Icon": "Font Awesome icon",
+      "Invalid": "Use a unique lowercase ID per type, a display name and an icon such as fa-hammer."
+    },
+    "TableActions": {
+      "Draw": "Draw using Foundry’s table rules and post the result in chat.",
+      "RollPlus": "Draw using this table’s BRT rules and post the result in chat.",
+      "Restock": "Roll this table to add items and optional currency to the selected tokens’ inventories after confirmation."
+    },
     "TokenRewards": {
       "SharedTags": "Shared tags · {tags}",
       "FilterTables": "Filter tables by name, tag, type or collection",
@@ -58,6 +73,7 @@
       "NoUnits": "Item Piles has no currencies configured for this system."
     },
     "ResultLinks": {
+      "NextMissing": "Next missing link ({count})",
       "Column": "Document link",
       "Linked": "Linked element",
       "Unlinked": "Unlinked element",
@@ -79,6 +95,24 @@
     },
     "JumpToResult": "Jump to result ({count})",
     "Crafting": {
+      "Recipe": "Crafting recipe",
+      "ChooseRecipe": "Link a recipe",
+      "ClearRecipe": "Unlink",
+      "ChangeRecipe": "Change",
+      "Link": "Link",
+      "CurrentRecipe": "Linked",
+      "AllProviders": "All modules",
+      "NoRecipes": "No recipes are available from the enabled crafting modules.",
+      "PreviousPage": "Previous page",
+      "NextPage": "Next page",
+      "LinkedStepHint": "The total of this check selects the item rewards.",
+      "SearchRecipes": "Search by recipe, system, book or module",
+      "NoMatches": "No matching recipes",
+      "PendingSave": "Unsaved changes",
+      "DropRecipe": "Drop a recipe here or search for one. Save the table to apply the link.",
+      "InvalidRecipe": "Choose a recipe from an enabled crafting integration.",
+      "Off": "Disabled",
+      "Unavailable": "Unavailable",
       "Step": "Crafting check for item rewards",
       "Hint": "Set to 0 to disable. Enter 1 for the first recipe check, 2 for the second, and so on. Its total selects the matching Item rows.",
       "MissingCheck": "{name}: the configured crafting check is unavailable. Check the step number and recipe.",
@@ -212,6 +246,11 @@
     "OpenRolltable": "Open rolltable",
     "Settings": {
       "CraftingIntegrations": {
+        "fabricate": "Enable Fabricate integration",
+        "Recipe": "Fabricate recipe",
+        "RecipeHint": "A successful Fabricate stage with the number above adds the matching Item rows to its rewards.",
+        "NoRecipe": "No recipe",
+        "MissingRecipe": "Unavailable recipe",
         "beavers-crafting": "Enable Beaver’s Crafting integration (D&D 5e)",
         "mastercrafted": "Enable Mastercrafted integration",
         "Hint": "Use a recipe check total to select item rewards from a configured BRT table. Reload the world to apply."

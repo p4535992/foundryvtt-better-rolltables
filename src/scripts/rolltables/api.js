@@ -8,6 +8,7 @@ import { BetterTables } from "./better-tables.js";
 import { CONSTANTS } from "./constants/constants.js";
 import { RollTableToActorHelpers } from "./apps/rolltable-to-actor/rolltable-to-actor-helpers.js";
 import { BRTHarvestHelpers } from "./tables/harvest/harvest-helpers.js";
+import { registerTableSubtype, listTableSubtypes, getTableSubtype } from "./tables/subtypes.js";
 import { openTokenRestock } from "./tables/token-restock-dialog.js";
 import { BetterChatCard } from "./tables/better/brt-chat-card.js";
 import { BetterResults } from "./core/brt-table-results.js";
@@ -34,6 +35,12 @@ const API = {
 
     /** Open the GM's restock dialog with optional scene tokens and a preselected RollTable. */
     openTokenRestock,
+    /** Register a table subtype on this client for an optional integration. */
+    registerTableSubtype,
+    /** List built-in, registered and world definitions for a parent type. */
+    listTableSubtypes,
+    /** Read a table subtype or resolve a result override. */
+    getTableSubtype,
 
     /**
      * Get better rolltable tags from settings

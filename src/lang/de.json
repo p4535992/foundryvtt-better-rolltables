@@ -1,5 +1,42 @@
 {
   "better-rolltables": {
+    "Crafting": {
+      "Recipe": "Herstellungsrezept",
+      "ChooseRecipe": "Rezept verknüpfen",
+      "ClearRecipe": "Trennen",
+      "ChangeRecipe": "Ändern",
+      "Link": "Verknüpfen",
+      "CurrentRecipe": "Verknüpft",
+      "AllProviders": "Alle Module",
+      "NoRecipes": "In den aktivierten Handwerksmodulen sind keine Rezepte verfügbar.",
+      "PreviousPage": "Vorherige Seite",
+      "NextPage": "Nächste Seite",
+      "LinkedStepHint": "Das Ergebnis dieser Probe bestimmt die Gegenstandsbelohnungen.",
+      "SearchRecipes": "Nach Rezept, System, Buch oder Modul suchen",
+      "NoMatches": "Keine passenden Rezepte",
+      "PendingSave": "Ungespeicherte Änderungen",
+      "DropRecipe": "Rezept hier ablegen oder suchen. Speichere die Tabelle, um die Verknüpfung zu übernehmen.",
+      "InvalidRecipe": "Wähle ein Rezept einer aktiven Herstellungsintegration.",
+      "Off": "Deaktiviert",
+      "Unavailable": "Nicht verfügbar",
+      "Step": "Herstellungsprobe für Belohnungen",
+      "Hint": "1 steht für die erste Probe des Rezepts, 2 für die zweite. Das Ergebnis bestimmt die passenden Gegenstände. Mit 0 deaktivieren."
+    },
+    "Subtypes": {
+      "Subtype": "Untertyp",
+      "None": "Keiner",
+      "Inherit": "Von Tabelle übernehmen",
+      "World": "Tabellenuntertypen",
+      "Type": "Tabellentyp",
+      "Label": "Anzeigename",
+      "Icon": "Font-Awesome-Symbol",
+      "Invalid": "Verwende pro Typ eine eindeutige ID in Kleinbuchstaben, einen Namen und ein Symbol wie fa-hammer."
+    },
+    "TableActions": {
+      "Draw": "Nach den Tabellenregeln von Foundry ziehen und das Ergebnis im Chat anzeigen.",
+      "RollPlus": "Mit den BRT-Regeln dieser Tabelle würfeln und das Ergebnis im Chat anzeigen.",
+      "Restock": "Nach der Bestätigung auf dieser Tabelle würfeln und den Inventaren der ausgewählten Token Gegenstände und auf Wunsch Währung hinzufügen."
+    },
     "TokenRewards": {
       "SharedTags": "Gemeinsame Tags · {tags}",
       "FilterTables": "Nach Name, Tag, Typ oder Sammlung filtern",
@@ -58,6 +95,7 @@
       "NoUnits": "In Item Piles sind für dieses System keine Währungen eingerichtet."
     },
     "ResultLinks": {
+      "NextMissing": "Zum nächsten fehlenden Link ({count})",
       "Column": "Dokumentverknüpfung",
       "Linked": "Verknüpftes Element",
       "Unlinked": "Nicht verknüpftes Element",
@@ -137,6 +175,11 @@
     "OpenRolltable": "Öffne Würfeltabelle",
     "Settings": {
       "CraftingIntegrations": {
+        "fabricate": "Integration für Fabricate aktivieren",
+        "Recipe": "Fabricate-Rezept",
+        "RecipeHint": "Gelingt die oben angegebene Phase, fügt Fabricate die zum Wurf passenden Gegenstände zur Belohnung hinzu.",
+        "NoRecipe": "Kein Rezept",
+        "MissingRecipe": "Rezept nicht verfügbar",
         "beavers-crafting": "Integration für Beaver’s Crafting aktivieren (D&D 5e)",
         "mastercrafted": "Integration für Mastercrafted aktivieren",
         "Hint": "Das Ergebnis einer Herstellungsprobe bestimmt die Gegenstände aus einer konfigurierten BRT-Tabelle. Die Änderung wird nach dem Neuladen der Welt wirksam."

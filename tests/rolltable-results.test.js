@@ -139,6 +139,76 @@ test("D&D 5e loot evaluates dice once per term and sums repeated denominations, 
   assert.deepEqual(builder.getCurrencyData(), { gp: 25, sp: 4 });
 });
 
+test("currency rows keep the narrative and evaluate each denomination only once", async () => {
+  const sources = [
+    { type: 0, name: "/currency 4gp", description: "/currency 4gp" },
+    { type: 0, name: "Pouch", description: "/currency 3sp" },
+    { type: 0, name: "/currency 2gp", description: "<p>Under the floorboards</p>" },
+    { type: 0, name: "Rumour", description: "They owe me 7gp." },
+  ];
+  const builder = new BetterResults(table, sources, false, "loot");
+  const results = await builder.buildResults();
+  assert.deepEqual(builder.getCurrencyData(), { gp: 6, sp: 3 });
+  assert.equal(results[0].currencyRowLabel, "");
+  assert.equal(results[1].currencyRowLabel, "Pouch");
+  assert.equal(results[2].currencyRowLabel, "<p>Under the floorboards</p>");
+  assert.equal(results[3].currencyRowLabel, undefined);
+});
+
+test("reroll waits for confirmation, ignores repeated clicks and updates the complete card once", async (t) => {
+  const { BetterTables } = await import("../src/scripts/rolltables/better-tables.js");
+  const { foundry, game } = globalThis;
+  const previousData = foundry.data;
+  foundry.data = { ...previousData, operators: { ForcedReplacement: { create: (value) => ({ replacement: value }) } } };
+  t.after(() => {
+    if (previousData) foundry.data = previousData;
+    else delete foundry.data;
+  });
+  const dialogApi = foundry.applications.api;
+  const previous = dialogApi.DialogV2;
+  t.after(() => {
+    if (previous) dialogApi.DialogV2 = previous;
+    else delete dialogApi.DialogV2;
+  });
+  let reply;
+  dialogApi.DialogV2 = {
+    confirm: () =>
+      new Promise((resolve) => {
+        reply = resolve;
+      }),
+  };
+  t.mock.method(game.settings, "get", () => true);
+  const updated = { id: "table", currency: { sp: 3 } };
+  const expected = {
+    content: "Three silver",
+    rolls: [{ total: 3 }],
+    flavor: "Second draw",
+    flags: { [MODULE_ID]: { loot: updated } },
+  };
+  const draw = t.mock.method(BetterTables, "prepareCardData", async () => expected);
+  const message = {
+    whisper: ["gm"],
+    flags: { [MODULE_ID]: { loot: { id: "table", currency: { gp: 7 } } } },
+    update: t.mock.fn(),
+  };
+  const cancel = BetterTables.rerollMessage(message, table, "loot");
+  await BetterTables.rerollMessage(message, table, "loot");
+  assert.equal(draw.mock.callCount(), 0);
+  reply(false);
+  await cancel;
+  assert.equal(message.update.mock.callCount(), 0);
+  const confirm = BetterTables.rerollMessage(message, table, "loot");
+  reply(true);
+  await confirm;
+  assert.equal(draw.mock.callCount(), 1);
+  assert.deepEqual(message.update.mock.calls[0].arguments[0], {
+    content: expected.content,
+    flavor: expected.flavor,
+    rolls: expected.rolls,
+    [`flags.${MODULE_ID}.loot`]: { replacement: updated },
+  });
+});
+
 test("ordinary table results and custom card labels contain the /roll total without changing the saved formula", async () => {
   for (const kind of [null, "better", "loot", "harvest"]) {
     const source = { type: 0, text: "<p>/roll 0</p>", flags: flags({ [FLAGS.GENERIC_RESULT_CUSTOM_NAME]: "old" }) };
@@ -1406,6 +1476,37 @@ test("editing a table keeps its resized height while initial and explicit render
   assert.deepEqual(sheet._configureRenderOptions({}), { height: "auto" });
 });
 
+test("sheet restocking requires a controlled, owned token with an actor and the GM role", async (t) => {
+  const { BetterRollTableSheet: Sheet } = await import("../src/scripts/rolltables/tables/rolltable-sheet.js");
+  const { foundry, game } = globalThis;
+  const parent = foundry.applications.sheets.RollTableSheet.prototype;
+  const before = [globalThis.canvas, game.user.isGM, parent._preparePartContext];
+  t.after(() => {
+    [globalThis.canvas, game.user.isGM, parent._preparePartContext] = before;
+  });
+  parent._preparePartContext = (_part, context) => context;
+  const sheet = Object.assign(new Sheet(), { document: { testUserPermission: () => true } });
+  const button = async () => {
+    const footer = await sheet._preparePartContext("footer", { buttons: [] }, {});
+    return footer.buttons.find((entry) => entry.action === "brtPopulateTokens");
+  };
+  const controlled = [];
+  globalThis.canvas = { ready: true, tokens: { controlled } };
+  game.user.isGM = true;
+  assert.equal((await button()).hidden, true);
+  controlled.push({ document: { isOwner: false }, actor: {} }, { document: { isOwner: true }, actor: null });
+  assert.equal((await button()).hidden, true);
+  assert.equal(await Sheet.DEFAULT_OPTIONS.actions.brtPopulateTokens.call(sheet), undefined);
+  controlled.push({ document: { isOwner: true }, actor: {} });
+  assert.equal((await button()).hidden, false);
+  globalThis.canvas.ready = false;
+  assert.equal((await button()).hidden, true);
+  globalThis.canvas.ready = true;
+  game.user.isGM = false;
+  assert.equal(await button(), undefined);
+  assert.equal(await Sheet.DEFAULT_OPTIONS.actions.brtPopulateTokens.call(sheet), undefined);
+});
+
 test("the Foundry 14 footer dispatches Roll+ from the actual button and renders existing journal page links", async (t) => {
   const { BetterRollTableSheet: Sheet } = await import(
     new URL("../src/scripts/rolltables/tables/rolltable-sheet.js", import.meta.url).href
@@ -1428,8 +1529,16 @@ test("the Foundry 14 footer dispatches Roll+ from the actual button and renders 
   });
   const footer = await sheet._preparePartContext("footer", { buttons: [{ action: "drawResult" }] }, {});
   assert.deepEqual(
-    footer.buttons.map((b) => b.action),
+    footer.buttons.filter((b) => !b.hidden).map((b) => b.action),
     ["drawResult", "brtRollPlus"],
+  );
+  assert.deepEqual(
+    footer.buttons.map((b) => b.tooltip),
+    [
+      "better-rolltables.TableActions.Draw",
+      "better-rolltables.TableActions.RollPlus",
+      "better-rolltables.TableActions.Restock",
+    ],
   );
   const event = { preventDefault() {}, currentTarget: { disabled: true } };
   assert.equal(await Sheet.DEFAULT_OPTIONS.actions.brtRollPlus.call(sheet, event, button), true);
@@ -2586,7 +2695,8 @@ test("BRT sheet submissions persist the linked weapon and preserve explicit disp
 
 test("crafting integrations require independent world settings and active modules", async (t) => {
   const { game } = globalThis;
-  const { craftingIntegrationEnabled } = await import("../src/scripts/rolltables/crafting/tables.js");
+  const { craftingProviders } = await import("../src/scripts/rolltables/crafting/integrations/registry.js");
+  const providers = new Map(craftingProviders.map((provider) => [provider.id, provider]));
   const { registerSettings } = await import("../src/scripts/rolltables/settings.js");
   const modules = new Map();
   const settings = new Map();
@@ -2600,14 +2710,14 @@ test("crafting integrations require independent world settings and active module
     else delete game.settings.register;
   });
   registerSettings();
-  for (const id of ["beavers-crafting", "mastercrafted"]) {
+  for (const id of ["beavers-crafting", "fabricate", "mastercrafted"]) {
     const option = settings.get(`integration-${id}`);
     assert.deepEqual(
       [option.scope, option.type, option.default, option.requiresReload],
       ["world", Boolean, false, true],
     );
     modules.set(id, { active: true });
-    assert.equal(craftingIntegrationEnabled(id), false);
+    assert.equal(providers.get(id).isEnabled(), false);
   }
   for (const [id, other] of [
     ["beavers-crafting", "mastercrafted"],
@@ -2615,10 +2725,10 @@ test("crafting integrations require independent world settings and active module
   ]) {
     values.clear();
     values.set(`integration-${id}`, true);
-    assert.equal(craftingIntegrationEnabled(id), true);
-    assert.equal(craftingIntegrationEnabled(other), false);
+    assert.equal(providers.get(id).isEnabled(), true);
+    assert.equal(providers.get(other).isEnabled(), false);
     modules.set(id, { active: false });
-    assert.equal(craftingIntegrationEnabled(id), false);
+    assert.equal(providers.get(id).isEnabled(), false);
     modules.set(id, { active: true });
   }
   for (const id of ["hexplorer", "monks-active-tiles"]) {
@@ -2627,6 +2737,256 @@ test("crafting integrations require independent world settings and active module
     assert.equal(settings.get("default-roll-plus").default, true);
     modules.delete(id);
   }
+});
+
+test("crafting providers activate on the correct hook and forward the Beaver API", async (t) => {
+  const { craftingProviders, registerCraftingHooks, activateReadyCraftingProviders } =
+    await import("../src/scripts/rolltables/crafting/integrations/registry.js");
+  const calls = [];
+  for (const provider of craftingProviders) {
+    t.mock.method(provider, "activate", (...args) => calls.push([provider.id, ...args]));
+  }
+  const hooks = new Map();
+  const previous = globalThis.Hooks;
+  globalThis.Hooks = { once: (name, callback) => hooks.set(name, callback) };
+  t.after(() => (globalThis.Hooks = previous));
+
+  registerCraftingHooks();
+  assert.deepEqual([...hooks.keys()], ["beavers-crafting.ready", "fabricate.ready"]);
+  activateReadyCraftingProviders();
+  const api = {};
+  hooks.get("beavers-crafting.ready")(api);
+  hooks.get("fabricate.ready")();
+  assert.deepEqual(calls, [["mastercrafted"], ["beavers-crafting", api], ["fabricate"]]);
+});
+
+test("Fabricate keeps native rewards and scopes range matches to the successful recipe stage", async (t) => {
+  const originalDocument = globalThis.document;
+  globalThis.document = new EventTarget();
+  t.after(() => (globalThis.document = originalDocument));
+  const { game } = globalThis;
+  const { default: provider } =
+    await import("../src/scripts/rolltables/crafting/integrations/fabricate/index.js?rewards");
+  t.mock.method(game.settings, "get", () => true);
+  t.mock.method(game.modules, "get", () => ({ active: true }));
+  t.mock.method(BRTBetterHelpers, "resolveResultLink", async (row) => ({ document: row.item }));
+  const old = { fabricate: game.fabricate, tables: game.tables, packs: game.packs };
+  t.after(() => Object.assign(game, old));
+  const native = [{ results: [{ itemUuid: "Item.original", quantity: 1 }] }];
+  const service = { resolveResultGroups: (disposition) => ({ groups: native, meta: { disposition } }) };
+  const engine = {
+    resolutionModeService: service,
+    _isMisconfigurationDisposition: (disposition) => disposition === "error",
+    _isFailureAwardDisposition: (disposition) => disposition === "failure",
+    async _createResultItems(actor) {
+      await Promise.resolve();
+      return this.resolutionModeService.resolveResultGroups(actor.disposition).groups;
+    },
+  };
+  game.fabricate = { getRecipeManager: () => ({ getRecipes: () => [] }), getCraftingEngine: () => engine };
+  assert.equal(provider.activate(), true);
+  assert.equal(provider.activate(), true);
+  const table = (uuid) => ({
+    flags: flags({ "fabricate-recipe": "recipe", "crafting-check-step": 2 }),
+    testUserPermission: () => true,
+    getResultsForRoll: (total) => (total === 15 ? [{ item: { uuid, documentName: "Item" }, getFlag: () => 2 }] : []),
+  });
+  const world = table("Item.world");
+  const packed = table("Item.packed");
+  const index = t.mock.fn(async () => [{ _id: "table", flags: packed.flags }]);
+  game.tables = [world];
+  game.packs = [{ visible: true, documentName: "RollTable", getIndex: index, getDocument: async () => packed }];
+  const attempt = (check, stage = "second", disposition = "success") =>
+    engine._createResultItems(
+      { disposition },
+      { id: "recipe", steps: [{ id: "first" }, { id: "second" }] },
+      { id: stage },
+      null,
+      [],
+      [],
+      check,
+    );
+  const success = { success: true, value: 3, data: { total: 15 } };
+  const expected = (uuid) => [...native, { results: [{ itemUuid: uuid, quantity: 2 }] }];
+  const [yes, no] = await Promise.all([attempt(success), attempt({ success: true, value: 6 })]);
+  assert.deepEqual(yes, expected("Item.world"));
+  assert.equal(no, native);
+  assert.equal(index.mock.callCount(), 0);
+  for (const check of [
+    { ...success, success: false },
+    { ...success, cancelled: true },
+    { ...success, misconfigured: true },
+    { success: true, value: null },
+    { success: true, value: 15, data: { zeroPool: true } },
+  ]) {
+    assert.equal(await attempt(check), native);
+  }
+  assert.equal(await attempt(success, "first"), native);
+  for (const disposition of ["error", "failure", "miss"])
+    assert.equal(await attempt(success, "second", disposition), native);
+  game.tables = [];
+  assert.deepEqual(await attempt(success), expected("Item.packed"));
+  assert.equal(engine.resolutionModeService, service);
+});
+
+test("Beaver 5 records the chosen DC, awards once on success and leaves unrelated recipes alone", async (t) => {
+  const { game, foundry } = globalThis;
+  const { default: provider } =
+    await import("../src/scripts/rolltables/crafting/integrations/beavers-crafting/index.js?modern-rewards");
+  const hooks = new Map();
+  const original = { tables: game.tables, hooks: globalThis.Hooks, resolve: foundry.utils.fromUuid };
+  t.after(() => {
+    game.tables = original.tables;
+    globalThis.Hooks = original.hooks;
+    foundry.utils.fromUuid = original.resolve;
+  });
+  globalThis.Hooks = { on: (name, fn) => hooks.set(name.split(".").at(-1), fn) };
+  t.mock.method(game.settings, "get", () => true);
+  t.mock.method(game.modules, "get", () => ({ active: true }));
+  assert.equal(provider.activate({ recipeOf() {}, craftingsOf() {}, registerKind() {} }), true);
+  const item = { uuid: "Item.potion", documentName: "Item", name: "Potion", img: "potion.svg" };
+  const totals = [];
+  const table = {
+    uuid: "RollTable.reward",
+    flags: flags({ "beavers-crafting-recipe": "Item.recipe", "crafting-check-step": 2 }),
+    testUserPermission: () => true,
+    getFlag: (_ns, key) => table.flags[MODULE_ID][key],
+    getResultsForRoll: (total) => {
+      totals.push(total);
+      return [{ getFlag: () => 2 }];
+    },
+  };
+  t.mock.method(BRTBetterHelpers, "resolveResultLink", async () => ({ document: item }));
+  foundry.utils.fromUuid = async (uuid) => (uuid === table.uuid ? table : { getFlag: () => null });
+  game.tables = [table];
+  const add = t.mock.fn();
+  const tasks = [];
+  const ctx = {
+    recipeUuid: "Item.recipe",
+    data: {},
+    recipe: {
+      checks: {
+        steps: [
+          { hits: 2, options: [{}] },
+          { hits: 1, options: [{}] },
+        ],
+      },
+      results: [],
+    },
+    crafting: { checks: { log: [] } },
+    results: { add },
+    waitFor: (task) => tasks.push(task),
+  };
+  const start = () => hooks.get("start")(null, null, ctx.waitFor, ctx);
+  start();
+  await Promise.all(tasks.splice(0));
+  for (const [success, margin, dc] of [
+    [1, 2, 10],
+    [1, 1, 10],
+    [1, 3, 12],
+  ]) {
+    hooks.get("check")(ctx, { check: { type: "SkillTest", data: { dc } } });
+    ctx.crafting.checks.log.push({ success, margin });
+  }
+  hooks.get("finish")(ctx, false);
+  assert.equal(tasks.length, 0);
+  hooks.get("finish")(ctx, true);
+  await Promise.all(tasks.splice(0));
+  assert.deepEqual(totals, [15]);
+  assert.deepEqual(add.mock.calls[0].arguments[0], {
+    kind: "item",
+    ref: item.uuid,
+    name: item.name,
+    img: item.img,
+    qty: 2,
+  });
+  ctx.data = {};
+  ctx.recipe.results = [{ options: [{ kind: "table", ref: table.uuid }] }];
+  start();
+  await Promise.all(tasks.splice(0));
+  assert.deepEqual(ctx.data, {});
+  ctx.recipeUuid = "Item.unrelated";
+  ctx.recipe.results = [];
+  start();
+  await Promise.all(tasks.splice(0));
+  assert.deepEqual(ctx.data, {});
+});
+
+test("Beaver wraps all three legacy crafting methods only when the full API is present", async (t) => {
+  const { default: beaver } = await import(
+    new URL(
+      "../src/scripts/rolltables/crafting/integrations/beavers-crafting/index.js?legacy-api-test",
+      import.meta.url,
+    ).href
+  );
+  const { game } = globalThis;
+  t.mock.method(game.modules, "get", () => ({ active: true }));
+  t.mock.method(game.settings, "get", () => true);
+  t.mock.method(console, "warn", () => {});
+  const previous = {
+    wrapper: Object.getOwnPropertyDescriptor(globalThis, "libWrapper"),
+    systemInterface: Object.getOwnPropertyDescriptor(globalThis, "beaversSystemInterface"),
+  };
+  t.after(() => {
+    for (const [key, descriptor] of [
+      ["libWrapper", previous.wrapper],
+      ["beaversSystemInterface", previous.systemInterface],
+    ]) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else delete globalThis[key];
+    }
+  });
+  const register = t.mock.fn();
+  globalThis.libWrapper = { is_fallback: false, register };
+  globalThis.beaversSystemInterface = {};
+  class Crafting {
+    _rollTableToComponents() {}
+    checkTests() {}
+  }
+  assert.equal(beaver.activate({ Crafting }), false);
+  assert.equal(register.mock.callCount(), 0);
+  Crafting.prototype.executeOutputMacros = () => {};
+  assert.equal(beaver.activate({ Crafting }), true);
+  assert.equal(beaver.activate({ Crafting }), true);
+  assert.deepEqual(
+    register.mock.calls.map(({ arguments: args }) => args[1]),
+    [
+      'game["beavers-crafting"].Crafting.prototype._rollTableToComponents',
+      'game["beavers-crafting"].Crafting.prototype.checkTests',
+      'game["beavers-crafting"].Crafting.prototype.executeOutputMacros',
+    ],
+  );
+});
+
+test("crafting provider installs once, on a supported system with a usable API", async (t) => {
+  const { CraftingProvider } = await import("../src/scripts/rolltables/crafting/crafting-provider.js");
+  const { game } = globalThis;
+  const install = t.mock.fn((api) => api?.ready === true);
+  const provider = new CraftingProvider({ id: "example", systems: ["dnd5e"], install });
+  t.mock.method(console, "warn", () => {});
+  t.mock.method(game.modules, "get", () => ({ active: true }));
+  t.mock.method(game.settings, "get", () => true);
+  const originalSystem = game.system;
+  t.after(() => (game.system = originalSystem));
+
+  game.system = { id: "pf2e" };
+  assert.equal(provider.activate(), false);
+  assert.equal(install.mock.callCount(), 0);
+  game.system = { id: "dnd5e" };
+  assert.equal(provider.activate(), false);
+  assert.equal(provider.active, false);
+  assert.equal(provider.activate({ ready: true }), true);
+  assert.equal(provider.activate(), true);
+  assert.equal(provider.active, true);
+  assert.equal(install.mock.callCount(), 2);
+
+  const brokenInstall = t.mock.fn(() => {
+    throw new Error("Partial installation");
+  });
+  const broken = new CraftingProvider({ id: "broken", install: brokenInstall });
+  assert.equal(broken.activate(), false);
+  assert.equal(broken.activate(), false);
+  assert.equal(brokenInstall.mock.callCount(), 1);
 });
 
 test("the Roll+ world setting is opt-in without tile integrations and external draws preserve caller contracts", async (t) => {
@@ -2867,6 +3227,45 @@ test("the v14 adapter sends a player's private draw to the GM using native queri
   doc.testUserPermission = () => false;
   await assert.rejects(requestChatCardAsGM(doc, [{ uuid: row.uuid }], "gmroll", null, "better"), /not authorized/);
   assert.equal(messages.length, 5);
+});
+
+test("changing a crafting recipe retains Disabled while a first link selects an available check", async () => {
+  const { stepForRecipeLink } = await import("../src/scripts/rolltables/crafting/tables.js");
+  assert.equal(stepForRecipeLink(0, 3, true), 0);
+  assert.equal(stepForRecipeLink(0, 3, false), 1);
+  assert.equal(stepForRecipeLink(2, 3, true), 2);
+  assert.equal(stepForRecipeLink(2, 3, false), 2);
+  assert.equal(stepForRecipeLink(3, 1, true), 1);
+  assert.equal(stepForRecipeLink(2, 0, true), 0);
+  assert.equal(stepForRecipeLink(0, 0, false), 0);
+});
+
+test("recipe hint follows the saved recipe and stage, including saves without a render", async () => {
+  const { updateRecipeSaveHint } = await import("../src/scripts/rolltables/crafting/recipe-controls.js");
+  const saved = { "fabricate-recipe": "first", "crafting-check-step": 0 };
+  const table = { getFlag: (_module, key) => saved[key] };
+  const step = { value: "0" };
+  const recipe = { name: "flags.better-rolltables.fabricate-recipe", value: "first" };
+  const hint = { classList: { toggle() {} }, textContent: "" };
+  const zone = { querySelectorAll: () => [recipe], querySelector: () => hint };
+  const root = { querySelector: (selector) => (selector === ".brt-recipe-control" ? zone : step) };
+  function expectHint(key) {
+    updateRecipeSaveHint(root, table);
+    assert.equal(hint.textContent, "better-rolltables.Crafting." + key);
+  }
+  expectHint("DropRecipe");
+  step.value = "1";
+  expectHint("PendingSave");
+  step.value = "0";
+  expectHint("DropRecipe");
+  recipe.value = "";
+  expectHint("PendingSave");
+  recipe.value = "first";
+  expectHint("DropRecipe");
+  recipe.value = "second";
+  expectHint("PendingSave");
+  saved["fabricate-recipe"] = "second";
+  expectHint("DropRecipe");
 });
 
 test("crafting rewards select the available matching Item rows and respect zero and formula quantities", async (t) => {

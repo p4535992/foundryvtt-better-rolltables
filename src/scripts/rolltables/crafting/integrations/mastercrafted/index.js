@@ -1,4 +1,7 @@
-import { craftingIntegrationEnabled, craftingNotice, craftingRewards, craftingStep } from "./tables.js";
+import { CraftingProvider } from "../../crafting-provider.js";
+import { craftingNotice, craftingRewards, craftingStep } from "../../tables.js";
+
+import { recipeRewardTables } from "../recipe-tables.js";
 
 const MODULE = "mastercrafted";
 const PAGE_TYPE = "mastercrafted.mastercrafted";
@@ -17,14 +20,15 @@ async function addTableProducts(selections, totals, product, productData, rsa) {
       throw canceled;
     }
     for (const { item, quantity } of await craftingRewards(table, total)) {
-      const amount = quantity * Number(component.quantity);
+      const amount = quantity * Number(component?.quantity ?? 1);
       const data = item.toObject();
       if (customPath) foundry.utils.setProperty(data.system, customPath, amount);
       else if (rsa.item.isStackable(item)) {
         const changes = rsa.item.setQuantity(item, amount, { update: false });
         foundry.utils.mergeObject(data, foundry.utils.expandObject(changes));
       }
-      product.components.push(component.clone({ uuid: item.uuid, name: item.name, img: item.img, quantity: amount }));
+      if (component) product.components.push(component.clone({ uuid: item.uuid, name: item.name, img: item.img, quantity: amount }));
+      else product.addComponent(item.uuid, item.name, item.img).quantity = amount;
       productData.push(data);
     }
   }
@@ -33,7 +37,7 @@ async function addTableProducts(selections, totals, product, productData, rsa) {
 function wrapCraft(prototype, rsa) {
   const craft = prototype._craft;
   prototype._craft = async function (actor, inventory, ingredients, product, options) {
-    if (!product?.components.some(isTableComponent)) return craft.apply(this, arguments);
+    if (!product?.components) return craft.apply(this, arguments);
     const checks = this.checks.filter(Boolean);
     const selections = [];
     for (const component of product.components.filter(isTableComponent)) {
@@ -45,6 +49,18 @@ function wrapCraft(prototype, rsa) {
       }
       selections.push({ component, table, step });
     }
+
+    const nativeTables = new Set(selections.map(entry => entry.table.uuid));
+    for (const table of await recipeRewardTables(MODULE, this.pageUuid)) {
+      if (nativeTables.has(table.uuid)) continue;
+      const step = craftingStep(table);
+      if (step > checks.length) {
+        craftingNotice("MissingCheck", table);
+        return;
+      }
+      selections.push({ table, step });
+    }
+    if (!selections.length) return craft.apply(this, arguments);
 
     // Mastercrafted prepares its product data before making its checks. Use its pre-check
     // macro callback to resolve this attempt's checks and fill both native product arrays.
@@ -98,18 +114,21 @@ function wrapProductDrop(sheet) {
 }
 
 /** Mastercrafted exposes its recipe model through the recipe book's page adapter. */
-export function registerMastercrafted() {
-  if (!craftingIntegrationEnabled(MODULE)) return;
+function install() {
   const book = game.modules.get(MODULE)?.API?.RecipeBookApplication?.prototype;
   const rsa = game.modules.get("ripper-system-abstraction")?.API;
-  if (!book?.toRecipe || !rsa?.tests?.processCheck) return;
+  if (typeof book?.toRecipe !== "function" || typeof rsa?.tests?.processCheck !== "function") return false;
   // Resolve the registered model and sheet even in a world whose first recipe is yet to be created.
   const parent = new CONFIG.JournalEntry.documentClass({ name: MODULE });
   const page = new CONFIG.JournalEntryPage.documentClass({ name: MODULE, type: PAGE_TYPE }, { parent });
-  const recipe = Object.getPrototypeOf(book.toRecipe(page));
+  const model = book.toRecipe(page);
+  const recipe = model && Object.getPrototypeOf(model);
   const sheets = Object.values(CONFIG.JournalEntryPage.sheetClasses[PAGE_TYPE] ?? {});
   const sheet = sheets.find((entry) => entry.id.startsWith(MODULE + "."))?.cls.prototype;
-  if (typeof recipe._craft !== "function" || typeof recipe._executeMacro !== "function" || !sheet?._onDrop) return;
+  if (typeof recipe?._craft !== "function" || typeof recipe?._executeMacro !== "function" || typeof sheet?._onDrop !== "function") return false;
   wrapCraft(recipe, rsa);
   wrapProductDrop(sheet);
+  return true;
 }
+
+export default new CraftingProvider({ id: MODULE, install });

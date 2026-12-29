@@ -117,10 +117,20 @@ export default class ItemPilesHelpers {
      * @returns {Array<Record<string,number>>}                                 An array of object containing the data and quantity for each currency
      */
     static async retrieveCurrenciesSimpleFromString(currenciesS) {
+        const totals = {};
+        for (const [formula, unit] of ItemPilesHelpers.currencyFormulas(currenciesS)) {
+            const roll = await Roll.create(formula).evaluate();
+            totals[unit] = (totals[unit] ?? 0) + roll.total;
+        }
+        return totals;
+    }
+
+    /** Parse validated Item Piles denominations without rolling their formulas. */
+    static currencyFormulas(currenciesS) {
         const input = ItemPilesHelpers.generateCurrenciesStringFromString(currenciesS);
-        if (!input) return {};
+        if (!input) return [];
         const abbreviations = ItemPilesHelpers.currencyUnits();
-        if (!abbreviations.length) return {};
+        if (!abbreviations.length) return [];
         const units = abbreviations.sort((a, b) => b.length - a.length).map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
         // Validate the entire input before rolling: ordinary text rows are not currency.
         const token = new RegExp(`\\s*(.+?)\\s*(${units})(?=\\s|[0-9(]|$)`, "giy");
@@ -128,16 +138,11 @@ export default class ItemPilesHelpers {
         const parts = [];
         while (offset < input.length) {
             const match = token.exec(input);
-            if (!match || !Roll.validate(match[1].trim())) return {};
+            if (!match || !Roll.validate(match[1].trim())) return [];
             parts.push([match[1].trim(), match[2].toLowerCase()]);
             offset = token.lastIndex;
         }
-        const totals = {};
-        for (const [formula, unit] of parts) {
-            const roll = await Roll.create(formula).evaluate();
-            totals[unit] = (totals[unit] ?? 0) + roll.total;
-        }
-        return totals;
+        return parts;
     }
 
     /**

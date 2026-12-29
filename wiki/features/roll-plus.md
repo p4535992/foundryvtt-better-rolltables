@@ -2,7 +2,7 @@
 
 **Roll+** draws from the table sheet and posts the result in chat. Browsing the rows first does not consume them, so you can read the possible results before you draw.
 
-1. Open a BRT table in **View**. The footer shows **Reset Results**, **Draw Result** and **Roll+**.
+1. Open a BRT table in **View**. Hover over **Draw Result** for the native Foundry draw or **Roll+** for the BRT draw. GMs and assistant GMs also see **Restock Tokens** when they select an owned token with an actor. It opens a confirmation dialog for inventory delivery.
 2. Use **Jump to result** to move the focus to a row. Tab reaches the selector, the arrow keys choose a row and Enter confirms. The rows stay available.
 3. Click **Roll+**. The chat card names the table, shows the drawn result and keeps the evaluated dice.
 4. A GM can use **Reset Results** to make previously drawn rows available again. **Draw with Replacement** on an editable table lets the same result appear more than once.

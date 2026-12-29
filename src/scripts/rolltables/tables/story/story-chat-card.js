@@ -30,6 +30,12 @@ export class StoryChatCard {
 
     /** Publish one audience's passage from the same evaluated story. */
     async publishText(table, story, options) {
+        const data = this.prepareText(table, story, options);
+        if (data) return ChatMessage.create(data);
+    }
+
+    /** Prepare a single Story passage for its intended audience. */
+    prepareText(table, story, options) {
         if (!story) return;
         // quickfix for textselection of stories
         story = '<div class="better-rolltables-story-text-selectable">' + story + "</div>";
@@ -39,7 +45,10 @@ export class StoryChatCard {
 
         const chatData = {
             rolls: table.displayRoll && this.roll && (options.gmOnly || !hidden) ? [this.roll, ...(options.additionalRolls ?? [])] : [],
-            flags: { core: { RollTable: table.id } },
+            flags: { core: { RollTable: table.id }, [CONSTANTS.MODULE_ID]: { story: {
+                id: table.id, compendium: table.pack, gmOnly: Boolean(options.gmOnly),
+                tableData: { flags: { [CONSTANTS.MODULE_ID]: { "table-subtype": table.flags?.[CONSTANTS.MODULE_ID]?.["table-subtype"] } } },
+            } } },
             flavor: table.name,
             sound: "sounds/dice.wav",
             user: game.user._id,
@@ -47,6 +56,6 @@ export class StoryChatCard {
         };
 
         BRTUtils.addRollModeToChatData(chatData, options.gmOnly ? "gmroll" : this.rollMode);
-        return ChatMessage.create(chatData);
+        return chatData;
     }
 }

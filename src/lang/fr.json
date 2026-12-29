@@ -1,5 +1,42 @@
 {
   "better-rolltables": {
+    "Crafting": {
+      "Recipe": "Recette de fabrication",
+      "ChooseRecipe": "Lier une recette",
+      "ClearRecipe": "Délier",
+      "ChangeRecipe": "Changer",
+      "Link": "Lier",
+      "CurrentRecipe": "Liée",
+      "AllProviders": "Tous les modules",
+      "NoRecipes": "Aucune recette disponible dans les modules de fabrication activés.",
+      "PreviousPage": "Page précédente",
+      "NextPage": "Page suivante",
+      "LinkedStepHint": "Le total de ce test détermine les objets attribués.",
+      "SearchRecipes": "Rechercher par recette, système, livre ou module",
+      "NoMatches": "Aucune recette correspondante",
+      "PendingSave": "Modifications à enregistrer",
+      "DropRecipe": "Déposez une recette ici ou recherchez-en une. Enregistrez la table pour appliquer le lien.",
+      "InvalidRecipe": "Choisissez une recette d’une intégration de fabrication active.",
+      "Off": "Désactivé",
+      "Unavailable": "Indisponible",
+      "Step": "Test de fabrication pour les récompenses",
+      "Hint": "Saisissez 1 pour le premier test de la recette, 2 pour le deuxième. Le total détermine les objets à attribuer. Saisissez 0 pour désactiver."
+    },
+    "Subtypes": {
+      "Subtype": "Sous-type",
+      "None": "Aucun",
+      "Inherit": "Hériter de la table",
+      "World": "Sous-types des tables",
+      "Type": "Type de table",
+      "Label": "Nom affiché",
+      "Icon": "Icône Font Awesome",
+      "Invalid": "Utilisez un identifiant unique en minuscules par type, un nom et une icône comme fa-hammer."
+    },
+    "TableActions": {
+      "Draw": "Tirer selon les règles de Foundry et afficher le résultat dans le chat.",
+      "RollPlus": "Tirer selon les règles BRT de cette table et afficher le résultat dans le chat.",
+      "Restock": "Après confirmation, tirer sur cette table pour ajouter des objets et, si demandé, de la monnaie aux inventaires des pions sélectionnés."
+    },
     "TokenRewards": {
       "SharedTags": "Tags en commun · {tags}",
       "FilterTables": "Filtrer par nom, tag, type ou collection",
@@ -58,6 +95,7 @@
       "NoUnits": "Aucune monnaie n’est configurée dans Item Piles pour ce système."
     },
     "ResultLinks": {
+      "NextMissing": "Aller au prochain lien manquant ({count})",
       "Column": "Lien vers le document",
       "Linked": "Élément lié",
       "Unlinked": "Élément sans lien",
@@ -130,6 +168,11 @@
     "OpenRolltable": "Ouvrir la table",
     "Settings": {
       "CraftingIntegrations": {
+        "fabricate": "Activer l’intégration avec Fabricate",
+        "Recipe": "Recette Fabricate",
+        "RecipeHint": "Si l’étape indiquée ci-dessus réussit, Fabricate ajoute aux récompenses les objets correspondant au total du jet.",
+        "NoRecipe": "Aucune recette",
+        "MissingRecipe": "Recette indisponible",
         "beavers-crafting": "Activer l’intégration avec Beaver’s Crafting (D&D 5e)",
         "mastercrafted": "Activer l’intégration avec Mastercrafted",
         "Hint": "Utilise le total d’un test de fabrication pour choisir les objets dans une table BRT configurée. Rechargez le monde pour appliquer le changement."

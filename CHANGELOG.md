@@ -2,6 +2,26 @@
 
 ## [Unreleased]
 
+## [14.0.5] - 2026-12-29
+
+### Added
+
+- Fabricate recipes can award Item rows from world or compendium BRT tables using a successful stage’s check total. The GM links the recipe and stage in the table summary.
+- BRT sheets support table subtypes and optional overrides on individual results. GMs can extend the catalog in world settings. Modules can register additional English identifiers and read effective subtypes through the BRT API.
+
+### Changed
+
+- The RollTable footer explains Draw Result, Roll+ and Restock Tokens on hover. The restock button appears for GMs and assistant GMs when they select a token they own with an actor inventory.
+
+- GMs can link a recipe directly from a searchable list with a module filter or drop it onto a table’s summary. The sheet shows the linked recipe, its source, Change and Unlink actions, named stages and row quantities. Table-side links support Fabricate, Mastercrafted and Beaver’s Crafting on D&D 5e, including Beaver 5.6 checks that report a margin.
+- Replacing a linked crafting recipe preserves a disabled reward check. The table summary marks unsaved recipe or check changes until the GM saves or restores the saved values.
+- BRT chat cards reserve a fixed thumbnail column so item names and quantities stay legible in a narrow chat sidebar.
+
+- Roll cards wrap long names, align quantities and show the same type or subtype icon as the directory. Loot and Harvest cards show evaluated currency once and retain narrative row labels.
+- GMs can cycle through missing links on a table and use fuzzy name and tag search in the token restock chooser. World tables appear before compendium matches.
+- The GM's optional chat reroll action asks for confirmation before drawing and updates the existing card's dice, heading and results together.
+- Optional crafting integrations now use a shared provider registry. The recipe check field appears in the table summary once a provider has connected to its crafting module.
+
 ## [14.0.4] - 2026-12-21
 
 ### Fixed

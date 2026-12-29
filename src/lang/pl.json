@@ -1,5 +1,42 @@
 {
   "better-rolltables": {
+    "Crafting": {
+      "Recipe": "Receptura wytwarzania",
+      "ChooseRecipe": "Powiąż recepturę",
+      "ClearRecipe": "Odłącz",
+      "ChangeRecipe": "Zmień",
+      "Link": "Powiąż",
+      "CurrentRecipe": "Powiązana",
+      "AllProviders": "Wszystkie moduły",
+      "NoRecipes": "W aktywnych modułach rzemiosła nie ma dostępnych receptur.",
+      "PreviousPage": "Poprzednia strona",
+      "NextPage": "Następna strona",
+      "LinkedStepHint": "Wynik tego testu określa przyznawane przedmioty.",
+      "SearchRecipes": "Szukaj według receptury, systemu, księgi lub modułu",
+      "NoMatches": "Brak pasujących receptur",
+      "PendingSave": "Niezapisane zmiany",
+      "DropRecipe": "Upuść tutaj recepturę lub wyszukaj ją. Zapisz tabelę, aby zastosować powiązanie.",
+      "InvalidRecipe": "Wybierz recepturę z aktywnego modułu wytwarzania.",
+      "Off": "Wyłączone",
+      "Unavailable": "Niedostępne",
+      "Step": "Test wytwarzania określający nagrody",
+      "Hint": "Wpisz 1 dla pierwszego testu receptury lub 2 dla drugiego. Wynik wskazuje przedmioty z odpowiedniego przedziału. Wartość 0 wyłącza nagrody."
+    },
+    "Subtypes": {
+      "Subtype": "Podtyp",
+      "None": "Brak",
+      "Inherit": "Dziedzicz z tabeli",
+      "World": "Podtypy tabel",
+      "Type": "Typ tabeli",
+      "Label": "Nazwa wyświetlana",
+      "Icon": "Ikona Font Awesome",
+      "Invalid": "Użyj unikatowego identyfikatora pisanego małymi literami dla danego typu, nazwy i ikony, np. fa-hammer."
+    },
+    "TableActions": {
+      "Draw": "Losuj zgodnie z regułami tabel Foundry i pokaż wynik na czacie.",
+      "RollPlus": "Losuj zgodnie z regułami BRT tej tabeli i pokaż wynik na czacie.",
+      "Restock": "Po potwierdzeniu wylosuj wynik z tej tabeli, aby dodać przedmioty i opcjonalnie walutę do ekwipunku zaznaczonych tokenów."
+    },
     "TokenRewards": {
       "SharedTags": "Wspólne tagi · {tags}",
       "FilterTables": "Filtruj według nazwy, tagu, typu lub kolekcji",
@@ -58,6 +95,7 @@
       "NoUnits": "W Item Piles nie skonfigurowano walut dla tego systemu."
     },
     "ResultLinks": {
+      "NextMissing": "Przejdź do następnego brakującego odnośnika ({count})",
       "Column": "Odnośnik do dokumentu",
       "Linked": "Element powiązany",
       "Unlinked": "Element bez powiązania",
@@ -150,6 +188,11 @@
     "OpenRolltable": "Otwórz tabelę losową",
     "Settings": {
       "CraftingIntegrations": {
+        "fabricate": "Włącz integrację z Fabricate",
+        "Recipe": "Receptura Fabricate",
+        "RecipeHint": "Jeśli etap o podanym wyżej numerze zakończy się sukcesem, Fabricate doda do nagród przedmioty odpowiadające wynikowi rzutu.",
+        "NoRecipe": "Brak receptury",
+        "MissingRecipe": "Receptura niedostępna",
         "beavers-crafting": "Włącz integrację z Beaver’s Crafting (D&D 5e)",
         "mastercrafted": "Włącz integrację z Mastercrafted",
         "Hint": "Suma testu wytwarzania określa nagrody z wybranej tabeli BRT. Wczytaj świat ponownie, aby zastosować zmianę."

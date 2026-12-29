@@ -1,5 +1,7 @@
-import { registerWrapper } from "../../wrappers.js";
-import { craftingIntegrationEnabled, craftingNotice, craftingRewards, craftingStep } from "./tables.js";
+import { recipeRewardTables } from "../recipe-tables.js";
+import { registerWrapper } from "../../../../wrappers.js";
+import { CraftingProvider } from "../../crafting-provider.js";
+import { craftingNotice, craftingRewards, craftingStep } from "../../tables.js";
 
 const STATE = "betterRolltablesRewards";
 const craftClass = 'game["beavers-crafting"].Crafting.prototype';
@@ -43,11 +45,79 @@ function trackChoice(bsi, choice, state) {
   installed.add(factory);
 }
 
+async function tablesForRecipe(id) {
+  if (!id) return [];
+  const item = await foundry.utils.fromUuid(id, { strict: false });
+  return recipeRewardTables("beavers-crafting", [id, item?._stats?.compendiumSource, item?._stats?.duplicateSource, item?.getFlag("core", "sourceId")]);
+}
+
+// In Beaver 5.x the final log contains the measured margin, after rerolls.
+// Remember the chosen test's DC since two alternatives can have different DCs.
+function installModern() {
+  Hooks.on("beavers-crafting.start", (_recipe, _actor, waitFor, ctx) => {
+    if (!ctx?.recipeUuid || ctx.preview) return;
+    waitFor(tablesForRecipe(ctx.recipeUuid).then(tables => {
+      const native = new Set(ctx.recipe.results.flatMap(slot => slot.options.filter(i => i.kind === "table").map(i => i.ref)));
+      const linked = tables.filter(table => !native.has(table.uuid)).map(table => ({ uuid: table.uuid, step: craftingStep(table) }));
+      if (linked.length) ctx.data[STATE] = { linked, dcs: {} };
+    }));
+  });
+  Hooks.on("beavers-crafting.check", (ctx, info) => {
+    const state = ctx.data[STATE];
+    if (!state || ctx.preview || !ctx.crafting || !supported.has(info.check?.type)) return;
+    const dc = Number(info.check.data?.dc ?? 0);
+    if (Number.isFinite(dc)) state.dcs[ctx.crafting.checks.log.length] = dc;
+  });
+  Hooks.on("beavers-crafting.finish", (ctx, success) => {
+    if (success && !ctx.preview && ctx.data[STATE]) ctx.waitFor(addModernRewards(ctx, ctx.data[STATE]));
+  });
+  return true;
+}
+
+async function addModernRewards(ctx, state) {
+  const totals = new Map();
+  const stages = ctx.recipe.checks?.steps ?? [];
+  let hits = 0;
+  let index = 0;
+  for (const [i, check] of ctx.crafting.checks.log.entries()) {
+    while (index < stages.length && (!stages[index].options?.length || hits >= stages[index].hits)) {
+      hits -= stages[index].hits;
+      index++;
+    }
+    const dc = state.dcs[i];
+    if (check.success > 0) totals.set(index + 1, Number.isFinite(dc) && Number.isFinite(check.margin) ? dc + check.margin : undefined);
+    hits += check.success;
+  }
+  for (const { uuid, step } of state.linked) {
+    const table = await foundry.utils.fromUuid(uuid, { strict: false });
+    if (!table?.testUserPermission(game.user, "OBSERVER")) continue;
+    const total = totals.get(step);
+    if (!Number.isFinite(total)) { craftingNotice("MissingTotal", table); continue; }
+    for (const { item, quantity } of await craftingRewards(table, total)) {
+      ctx.results.add({ kind: "item", ref: item.uuid, name: item.name, img: item.img, qty: quantity });
+    }
+  }
+}
+
 /** Beaver resolves normal tables before any checks. Keep opted-in rewards inside the serialized crafting instead. */
-export function registerBeaverCrafting(api) {
-  if (!craftingIntegrationEnabled("beavers-crafting")) return;
+function install(api) {
   const bsi = globalThis.beaversSystemInterface;
-  if (!api?.Crafting?.prototype?._rollTableToComponents || !bsi) return;
+  if (typeof api?.recipeOf === "function" && typeof api?.craftingsOf === "function" && typeof api?.registerKind === "function") return installModern();
+  const prototype = api?.Crafting?.prototype;
+  if (!bsi || !["_rollTableToComponents", "checkTests", "executeOutputMacros"].every(key => typeof prototype?.[key] === "function")) {
+    return false;
+  }
+  if (typeof api.Recipe?.prototype?.addOutput === "function") {
+    Hooks.on("beavers-crafting.start", (recipe, _actor, waitFor) => {
+      if (!recipe?.uuid || typeof waitFor !== "function") return;
+      waitFor(tablesForRecipe(recipe.uuid).then(tables => {
+        const native = new Set(Object.values(recipe.output).flatMap(group => Object.values(group).map(c => c.uuid)));
+        for (const table of tables) {
+          if (!native.has(table.uuid)) recipe.addOutput(bsi.componentFromEntity(table), table.uuid);
+        }
+      }));
+    });
+  }
   registerWrapper(
     `${craftClass}._rollTableToComponents`,
     async function (wrapped, component, result) {
@@ -109,4 +179,12 @@ export function registerBeaverCrafting(api) {
     },
     "MIXED",
   );
+  return true;
 }
+
+export default new CraftingProvider({
+  id: "beavers-crafting",
+  systems: ["dnd5e"],
+  readyHook: "beavers-crafting.ready",
+  install,
+});

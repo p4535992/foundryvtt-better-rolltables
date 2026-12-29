@@ -1,3 +1,4 @@
+import { subtypeDefinition, TABLE_SUBTYPE, typeLabels } from "./subtypes.js";
 import { CONSTANTS } from "../constants/constants.js";
 import ItemPilesHelpers from "../lib/item-piles-helpers.js";
 import NameSearch from "../libs/name-search/name-search.js";
@@ -6,7 +7,6 @@ import { BRTBetterHelpers } from "./better/brt-helper.js";
 
 const { MODULE_ID, FLAGS } = CONSTANTS;
 const recentChoices = new Map();
-const typeLabels = { none: "TypeDefault", better: "BetterTable", loot: "TypeLoot", harvest: "TypeHarvest", story: "TypeStory" };
 
 function tableType(table) {
     return table.flags?.[MODULE_ID]?.[FLAGS.TABLE_TYPE_KEY] || "none";
@@ -45,7 +45,7 @@ export function isInventoryTable(table) {
 }
 
 async function compendiumTables(pack) {
-    const fields = [`flags.${MODULE_ID}.${FLAGS.TABLE_TYPE_KEY}`, `flags.${MODULE_ID}.${FLAGS.LOOT_CURRENCY_STRING_KEY}`, "flags.tagger.tags"];
+    const fields = [`flags.${MODULE_ID}.${FLAGS.TABLE_TYPE_KEY}`, `flags.${MODULE_ID}.${TABLE_SUBTYPE}`, `flags.${MODULE_ID}.${FLAGS.LOOT_CURRENCY_STRING_KEY}`, "flags.tagger.tags"];
     let index = await pack.getIndex({ fields });
     // Foundry can project embedded result fields. Typed inventory packs only need their basic index.
     if ([...index.values()].some(row => tableType(row) === "none" && !row.flags?.[MODULE_ID]?.[FLAGS.LOOT_CURRENCY_STRING_KEY])) {
@@ -64,7 +64,8 @@ async function compendiumTables(pack) {
 export function restockTableLabel(table) {
     const type = game.i18n.localize(`${MODULE_ID}.${typeLabels[tableType(table)] ?? "TypeDefault"}`);
     const source = table.compendium?.title ?? table.compendium?.metadata?.label ?? game.i18n.localize(`${MODULE_ID}.ResultLinks.World`);
-    return `${table.name} · ${type} · ${source}`;
+    const subtype = subtypeDefinition(table);
+    return [table.name, type, subtype?.label, source].filter(Boolean).join(" · ");
 }
 
 /** Describe each target's Item Piles links for both inventory choices in the restock dialog. */

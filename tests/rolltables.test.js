@@ -80,6 +80,29 @@ test("Foundry 14 registers the sheets, macro aliases and native gameplay queries
   assert.equal(typeof record.api.roll, "function");
   assert.equal(typeof record.api.generateLoot, "function");
   assert.equal(typeof record.api.openTokenRestock, "function");
+  const { getTableSubtype, listTableSubtypes, registerTableSubtype } = record.api;
+  const table = { flags: { [id]: { "table-subtype": "merchant" } } };
+  const row = (value) => ({ flags: { [id]: { "result-subtype": value } } });
+  for (const empty of [null, undefined, "", "none"]) {
+    assert.equal(getTableSubtype({}, row(empty)), null);
+    assert.equal(getTableSubtype(table, row(empty)), "merchant");
+  }
+  assert.equal(getTableSubtype(table, row("retired-definition")), "retired-definition");
+  assert.deepEqual(
+    listTableSubtypes("loot").map((entry) => entry.id),
+    ["loot", "merchant", "auctioneer"],
+  );
+  assert.deepEqual(
+    listTableSubtypes("harvest").map((entry) => entry.id),
+    ["loot", "butcher", "skin", "trophy", "venom", "essence"],
+  );
+  const def = { id: "enchanter", label: "Enchanting Materials", icon: "fa-wand-magic-sparkles" };
+  registerTableSubtype("loot", def);
+  registerTableSubtype("loot", def);
+  assert.throws(() => registerTableSubtype("loot", { ...def, label: "Other" }));
+  assert.throws(() => registerTableSubtype("loot", { ...def, icon: "fa-tag red" }));
+  settings.set("table-subtypes", [{ type: "loot", ...def, label: "Local materials" }]);
+  assert.equal(listTableSubtypes("loot").find((entry) => entry.id === "enchanter").label, "Local materials");
   assert.equal(typeof record.api.generateHarvest, "function");
   assert.equal(typeof record.api.getStoryResults, "function");
   for (const action of [
@@ -97,9 +120,12 @@ test("Foundry 14 registers the sheets, macro aliases and native gameplay queries
   assert.equal(record.socket.active, true);
   assert.equal(record.toJSON().socket, true);
   assert.equal(record.api.getStatus().socketProvider, "foundry");
-  assert.deepEqual(templates, [`modules/${id}/templates/module-settings.hbs`]);
+  assert.deepEqual(templates, [
+    `modules/${id}/templates/module-settings.hbs`,
+    `modules/${id}/templates/card/result-list.hbs`,
+  ]);
   assert.ok(helpers.has("format-currencies"));
-  assert.ok(hooks.has("renderChatMessage"));
+  assert.ok(hooks.has("renderChatMessageHTML"));
   assert.ok(hooks.has("getRollTableContextOptions"));
   assert.ok(hooks.has("getFolderContextOptions"));
   assert.ok(hooks.has("renderRollTableSheet"));

@@ -1,9 +1,46 @@
 {
   "better-rolltables": {
+    "Crafting": {
+      "Recipe": "Ricetta di crafting",
+      "ChooseRecipe": "Collega ricetta",
+      "ClearRecipe": "Scollega",
+      "ChangeRecipe": "Cambia",
+      "Link": "Collega",
+      "CurrentRecipe": "Collegata",
+      "AllProviders": "Tutti i moduli",
+      "NoRecipes": "Nessuna ricetta disponibile nei moduli di crafting abilitati.",
+      "PreviousPage": "Pagina precedente",
+      "NextPage": "Pagina successiva",
+      "LinkedStepHint": "Il totale di questa prova determina gli oggetti assegnati.",
+      "SearchRecipes": "Cerca per ricetta, sistema, ricettario o modulo",
+      "NoMatches": "Nessuna ricetta trovata",
+      "PendingSave": "Modifica da salvare",
+      "DropRecipe": "Trascina qui una ricetta o cercane una. Salva la tabella per applicare il collegamento.",
+      "InvalidRecipe": "Scegli una ricetta di un’integrazione di crafting attiva.",
+      "Off": "Disattivato",
+      "Unavailable": "Non disponibile",
+      "Step": "Prova di crafting per le ricompense",
+      "Hint": "Inserisci 1 per la prima prova della ricetta, 2 per la seconda. Il totale seleziona gli oggetti nell’intervallo corrispondente. Con 0 disattivi le ricompense."
+    },
+    "Subtypes": {
+      "Subtype": "Sottotipo",
+      "None": "Nessuno",
+      "Inherit": "Eredita dalla tabella",
+      "World": "Sottotipi delle tabelle",
+      "Type": "Tipo di tabella",
+      "Label": "Nome visualizzato",
+      "Icon": "Icona Font Awesome",
+      "Invalid": "Usa un ID univoco in minuscolo per tipo, un nome e un’icona come fa-hammer."
+    },
     "label": {
       "skill": "Abilità",
       "harvestCheck": "Prova di raccolta",
       "harvestCheckTotal": "Inserisci il totale della prova di abilità, inclusi i modificatori."
+    },
+    "TableActions": {
+      "Draw": "Estrai con le regole di Foundry e mostra il risultato in chat.",
+      "RollPlus": "Tira con le regole BRT di questa tabella e mostra il risultato in chat.",
+      "Restock": "Dopo la conferma, tira su questa tabella e aggiungi oggetti e, se richiesto, valuta agli inventari dei token selezionati."
     },
     "TokenRewards": {
       "SharedTags": "Tag in comune · {tags}",
@@ -63,6 +100,7 @@
       "NoUnits": "Item Piles non ha valute configurate per questo sistema."
     },
     "ResultLinks": {
+      "NextMissing": "Vai al prossimo collegamento mancante ({count})",
       "Column": "Collegamento al documento",
       "Linked": "Elemento collegato",
       "Unlinked": "Elemento non collegato",
@@ -137,6 +175,11 @@
     "OpenRolltable": "Apri tabella di tiro",
     "Settings": {
       "CraftingIntegrations": {
+        "fabricate": "Abilita l'integrazione con Fabricate",
+        "Recipe": "Ricetta di Fabricate",
+        "RecipeHint": "Se la fase con il numero indicato sopra riesce, Fabricate aggiunge alle ricompense gli oggetti nell’intervallo del tiro.",
+        "NoRecipe": "Nessuna ricetta",
+        "MissingRecipe": "Ricetta non disponibile",
         "beavers-crafting": "Abilita l'integrazione con Beaver's Crafting (D&D 5e)",
         "mastercrafted": "Abilita l'integrazione con Mastercrafted",
         "Hint": "Il totale di una prova di creazione seleziona gli oggetti da una tabella BRT configurata. La modifica ha effetto dopo il ricaricamento del mondo."

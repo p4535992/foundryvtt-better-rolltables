@@ -1,0 +1,21 @@
+<div class="brt-recipe-search">
+    <div class="brt-recipe-filters">
+        <label class="brt-recipe-query">
+            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+            <input type="search" aria-label="{{localize 'better-rolltables.Crafting.SearchRecipes'}}" placeholder="{{localize 'better-rolltables.Crafting.SearchRecipes'}}">
+        </label>
+        {{#if multipleProviders}}
+        <select aria-label="{{localize 'better-rolltables.Crafting.AllProviders'}}">
+            <option value="">{{localize 'better-rolltables.Crafting.AllProviders'}}</option>
+            {{#each providers}}<option value="{{id}}">{{name}}</option>{{/each}}
+        </select>
+        {{/if}}
+    </div>
+    <ul class="brt-recipe-results" aria-label="{{localize 'better-rolltables.Crafting.Recipe'}}"></ul>
+    <p class="brt-recipe-empty" hidden></p>
+    <div class="brt-recipe-pages">
+        <output aria-live="polite"></output>
+        <button type="button" class="brt-prev" aria-label="{{localize 'better-rolltables.Crafting.PreviousPage'}}" title="{{localize 'better-rolltables.Crafting.PreviousPage'}}"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+        <button type="button" class="brt-next" aria-label="{{localize 'better-rolltables.Crafting.NextPage'}}" title="{{localize 'better-rolltables.Crafting.NextPage'}}"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+    </div>
+</div>

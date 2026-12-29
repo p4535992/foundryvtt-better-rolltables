@@ -4,6 +4,23 @@ Access the module through `game.modules.get("better-rolltables").api`. A macro c
 
 For GM actions, the module exposes Foundry’s native user queries through `api.socket`. See the [JavaScript API](../../src/scripts/rolltables/api.js) and the [build guide](../../build/README.md#javascript-api-declarations-and-reference) for the current signatures and generated TypeScript declarations.
 
+### Table and result subtypes
+
+In a BRT sheet’s edit mode, select **Subtype** in the summary or the tag button beside an individual result. A result inherits the table subtype until the GM selects an override. The sidebar icon shows the table subtype in its parent type’s color. To add or rename a world definition, open **Configure Settings → Better Roll Tables → Table subtypes**. Keep the ID stable when renaming a display label. Removing a definition preserves its saved ID on tables and results.
+
+BRT includes `loot` (Search the Body) for Loot and Harvest, `merchant` and `auctioneer` for Loot, and `butcher`, `skin`, `trophy`, `venom` and `essence` for Harvest. The subtype describes content. Rolling, currency delivery and conversion use the existing BRT and Item Piles controls.
+
+Optional modules can register additional definitions on each client. For example, an integration for crafting and enchanting stations could register:
+
+```js
+Hooks.once("better-rolltables.ready", (api) => {
+  api.registerTableSubtype("loot", { id: "workbench", label: "Workbench Supplies", icon: "fa-hammer" });
+  api.registerTableSubtype("loot", { id: "enchanter", label: "Enchanting Materials", icon: "fa-wand-magic-sparkles" });
+});
+```
+
+Use `api.listTableSubtypes("loot")` for the effective catalog and `api.getTableSubtype(table, result)` for the effective ID. Omit the result to read just the table. Both world documents and compendium documents work. When querying a pack index, request `flags.better-rolltables.table-subtype`. A row override uses `flags.better-rolltables.result-subtype`. Missing, null, empty and legacy `"none"` values mean no explicit selection. World definitions override module labels and icons for the same type and ID.
+
 ### Open the token restock dialog
 
 Only Game Masters and Assistant Game Masters can call `openTokenRestock` to open **Restock tokens** for the tokens they control when the macro starts.

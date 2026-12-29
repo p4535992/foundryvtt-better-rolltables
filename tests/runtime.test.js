@@ -93,7 +93,10 @@ test("lifecycle exposes the public API and active socket after services are read
   assert.equal(installedModule.socket.compat, moduleApi.socket.compat);
   assert.equal(installedModule.socket.compat.active, true);
   assert.equal(installedModule.toObject(true).socket, true);
-  assert.deepEqual(loadedTemplates, [`${MODULE_PATH}/templates/module-settings.hbs`]);
+  assert.deepEqual(loadedTemplates, [
+    `${MODULE_PATH}/templates/module-settings.hbs`,
+    `${MODULE_PATH}/templates/card/result-list.hbs`,
+  ]);
   assert.deepEqual(emitted, [[`${MODULE_ID}.ready`, moduleApi]]);
   const status = await globalThis.CONFIG.queries[`${MODULE_ID}.getStatus`]({}, { user });
   assert.deepEqual(status, {

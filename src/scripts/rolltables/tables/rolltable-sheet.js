@@ -1,26 +1,61 @@
+import { resultQuantityFormula } from "../crafting/tables.js";
 import { ItemFiltersDialog } from "../apps/item-filters/item-filters-dialog.js";
 import { CONSTANTS } from "../constants/constants.js";
 import Logger from "../lib/logger.js";
-import { addCraftingControl } from "../crafting/tables.js";
+import { addSubtypeControls, editSubtype } from "./subtype-controls.js";
+import { addRecipeControls, updateRecipeSaveHint } from "../crafting/recipe-controls.js";
 import { addItemFiltersControl } from "./item-filters-control.js";
 import { addPercentageControls } from "./percentage-controls.js";
 import { addRowCurrencyControls, editRowCurrencies } from "./result-currencies.js";
 import { promptTokenRestock } from "./token-restock-dialog.js";
 import { addJournalPageResult, addResultNavigator, scrollPastResults, syncRollButton } from "./sheet-actions.js";
 
+const tooltipKey = action => `${CONSTANTS.MODULE_ID}.TableActions.${action}`;
+
+function selectedRestockTokens() {
+    if (!game.user.isGM || !globalThis.canvas?.ready) return [];
+    return (canvas.tokens?.controlled ?? []).filter(token => token.document.isOwner && token.actor);
+}
+
+function showRestockButton(sheet, visible) {
+    const button = sheet.element?.querySelector('[data-action="brtPopulateTokens"]');
+    if (button) button.hidden = !visible;
+}
+
+/** Keep open sheets in sync with the canvas without re-rendering an edited form. */
+export function registerRestockButtonHooks() {
+    function refresh(visible) {
+        for (const app of foundry.applications.instances.values()) {
+            if (app instanceof BetterRollTableSheet) showRestockButton(app, visible);
+        }
+    }
+    const sync = () => refresh(selectedRestockTokens().length > 0);
+    Hooks.on("controlToken", sync);
+    Hooks.on("canvasReady", sync);
+    Hooks.on("canvasTearDown", () => refresh(false));
+    Hooks.on("updateToken", (doc, changes) => {
+        if (doc.object?.controlled && "actorId" in changes) sync();
+    });
+}
+
 /** Foundry 14 sheet actions shared by the four Better Roll Tables sheets. */
 export class BetterRollTableSheet extends foundry.applications.sheets.RollTableSheet {
     static DEFAULT_OPTIONS = {
         classes: [`${CONSTANTS.MODULE_ID}-sheet`],
         actions: {
+            /** Edit the descriptive subtype on a table or result. */
+            brtEditSubtype(_event, button) {
+                return editSubtype(this, button);
+            },
             /** Edit the currency formulas on one result. */
             brtRowCurrencies(_event, button) {
                 return editRowCurrencies(this, button);
             },
             /** Add this table's rewards to the controlled scene tokens. */
             async brtPopulateTokens() {
-                const tokens = [...(canvas.tokens?.controlled ?? [])];
-                if (tokens.length && this.isEditMode && this.isEditable) await this.submit({ operation: { render: false } });
+                const tokens = selectedRestockTokens();
+                if (!tokens.length) return;
+                if (this.isEditMode && this.isEditable) await this.submit({ operation: { render: false } });
                 return promptTokenRestock(this.document, tokens, { rollAsTableType: this.constructor.brtTableType });
             },
             /** Draw from the current sheet using its Roll+ rules. */
@@ -47,16 +82,22 @@ export class BetterRollTableSheet extends foundry.applications.sheets.RollTableS
     /** Add the Roll+ action to the native sheet footer for eligible users. */
     async _preparePartContext(partId, context, options) {
         const part = await super._preparePartContext(partId, context, options);
-        if (partId === "footer" && this.document.testUserPermission(game.user, "OBSERVER")) {
+        if (partId !== "footer") return part;
+        const draw = part.buttons.find(button => button.action === "drawResult");
+        if (draw) draw.tooltip = tooltipKey("Draw");
+        if (this.document.testUserPermission(game.user, "OBSERVER")) {
             part.buttons.push({
                 type: "button",
                 action: "brtRollPlus",
                 icon: "fa-solid fa-dice",
                 label: `${CONSTANTS.MODULE_ID}.label.betterRolltableRollPlus`,
+                tooltip: tooltipKey("RollPlus"),
             });
-            if (game.user.isGM && globalThis.canvas?.scene) part.buttons.push({
+            if (game.user.isGM) part.buttons.push({
                 type: "button", action: "brtPopulateTokens", icon: "fa-solid fa-box-open",
                 label: `${CONSTANTS.MODULE_ID}.TokenRewards.Action`,
+                tooltip: tooltipKey("Restock"),
+                hidden: !selectedRestockTokens().length,
             });
         }
         return part;
@@ -66,9 +107,8 @@ export class BetterRollTableSheet extends foundry.applications.sheets.RollTableS
     async _renderHTML(context, options) {
         const parts = await super._renderHTML(context, options);
         // Include the controls before Foundry restores the focused field and the results scroll position.
-        if (parts.summary) {
-            addCraftingControl(parts.summary, this.document);
-        }
+        addSubtypeControls(parts, this);
+        if (parts.summary) await addRecipeControls(parts.summary, this);
         // A table with results opens in view mode, where Foundry renders the single `sheet` part.
         addItemFiltersControl(parts.summary ?? parts.sheet, this);
         if (parts.results) {
@@ -76,7 +116,20 @@ export class BetterRollTableSheet extends foundry.applications.sheets.RollTableS
             addRowCurrencyControls(parts.results, this);
         }
         const resultsPart = parts.results ?? parts.sheet;
-        if (resultsPart) addResultNavigator(resultsPart.querySelector("table[data-results]"));
+        if (resultsPart) {
+            addResultNavigator(resultsPart.querySelector("table[data-results]"));
+            if (game.user.isGM) {
+                for (const tr of resultsPart.querySelectorAll("tr[data-result-id]")) {
+                    const row = this.document.results.get(tr.dataset.resultId);
+                    const quantity = row && resultQuantityFormula(row);
+                    if (quantity == null || String(quantity).trim() === "" || Number(quantity) === 1) continue;
+                    const badge = document.createElement("small");
+                    badge.className = "brt-row-quantity";
+                    badge.textContent = "× " + quantity;
+                    tr.querySelector("td.details")?.append(badge);
+                }
+            }
+        }
         return parts;
     }
 
@@ -89,7 +142,17 @@ export class BetterRollTableSheet extends foundry.applications.sheets.RollTableS
         if (options.parts.includes("results") || options.parts.includes("sheet")) {
             this.element.querySelector("table[data-results] tbody")?.addEventListener("wheel", scrollPastResults, { passive: false });
         }
-        if (options.parts.includes("footer")) syncRollButton(this);
+        if (options.parts.includes("footer")) {
+            syncRollButton(this);
+            showRestockButton(this, selectedRestockTokens().length > 0);
+        }
+    }
+
+    /** Refresh the recipe hint even when a sheet action saves with render disabled. */
+    async _processSubmitData(event, form, submitData, options) {
+        const result = await super._processSubmitData(event, form, submitData, options);
+        updateRecipeSaveHint(form, this.document);
+        return result;
     }
 
     /** Resolve the linked document when preparing a result for the sheet. */

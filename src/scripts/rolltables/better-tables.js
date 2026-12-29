@@ -12,8 +12,12 @@ import { BetterChatCard } from "./tables/better/brt-chat-card.js";
 import { BetterRollTable, prepareRollPlus } from "./core/brt-table.js";
 import Logger from "./lib/logger.js";
 import { RetrieveHelpers } from "./lib/retrieve-helpers.js";
+import { StoryBuilder } from "./tables/story/story-builder.js";
+import { setTableTypeIcon } from "./tables/subtypes.js";
 import { tableRelinkOption } from "./tables/result-link-controls.js";
 import { promptTokenRestock } from "./tables/token-restock-dialog.js";
+
+const pendingRerolls = new WeakSet();
 
 /** Provide the legacy macro facade and coordinate Roll+ draws. */
 export class BetterTables {
@@ -386,47 +390,31 @@ export class BetterTables {
      * @returns {TableResult[]}
      */
     static async prepareCardData(tableEntity, options = {}) {
-        const brtTable = new BetterRollTable(tableEntity, options);
-        await brtTable.initialize();
-        const resultBrt = await brtTable.betterRoll();
-
-        const results = resultBrt?.results;
-
-        let rollMode = options?.rollMode || brtTable.rollMode || null;
-        let roll = options?.roll || brtTable.mainRoll || null;
-
-        const br = new BetterResults(tableEntity, results, options?.stackResultsWithBRTLogic, options?.rollAsTableType);
-        const betterResults = await br.buildResults(resultBrt?.rowCurrencies, resultBrt?.nestedCurrencies, resultBrt?.awardTableCurrency);
-
-        if (isRealBoolean(options.displayChat)) {
-            if (!options.displayChat) {
-                return betterResults;
-            }
+        const { brtTable, draw, additionalRolls } = await prepareRollPlus(tableEntity, options);
+        const { results, currenciesData, roll } = draw;
+        if (options.displayChat === false) return results;
+        const type = BRTUtils.retrieveBRTType(tableEntity, options.rollAsTableType);
+        const mode = brtTable.rollMode;
+        if (type === CONSTANTS.TABLE_TYPE_STORY) {
+            const builder = new StoryBuilder(tableEntity);
+            await builder.drawStory(results);
+            const text = options.gmDetails ? builder.getGeneratedStoryGM() : builder.getGeneratedStory();
+            const passage = text || game.i18n.format(`${CONSTANTS.MODULE_ID}.DrawNoMatch`, { name: foundry.utils.escapeHTML(tableEntity.name) });
+            return new StoryChatCard(results, mode, roll).prepareText(tableEntity, passage, { gmOnly: options.gmDetails, additionalRolls });
         }
-
-        const brtTypeToCheck = BRTUtils.retrieveBRTType(tableEntity, options?.rollAsTableType);
-
-        let chatData = null;
-        if (brtTypeToCheck === CONSTANTS.TABLE_TYPE_BETTER) {
-            const betterChatCard = new BetterChatCard(betterResults, rollMode, roll);
-            await betterChatCard.findOrCreateItems();
-            chatData = await betterChatCard.prepareCharCart(tableEntity);
-        } else if (brtTypeToCheck === CONSTANTS.TABLE_TYPE_LOOT) {
-            const currencyData = br.getCurrencyData();
-            const lootChatCard = new LootChatCard(betterResults, currencyData, rollMode, roll);
-            await lootChatCard.findOrCreateItems();
-            chatData = await lootChatCard.prepareCharCart(tableEntity);
-        } else if (brtTypeToCheck === CONSTANTS.TABLE_TYPE_STORY) {
-            const storyChatCard = new StoryChatCard(betterResults, rollMode, roll);
-            // await storyChatCard.findOrCreateItems();
-            chatData = await storyChatCard.prepareCharCart(tableEntity);
-        } else if (brtTypeToCheck === CONSTANTS.TABLE_TYPE_HARVEST) {
-            const harvestChatCard = new HarvestChatCard(betterResults, rollMode, roll, br.getCurrencyData());
-            await harvestChatCard.findOrCreateItems();
-            chatData = await harvestChatCard.prepareCharCart(tableEntity);
-        }
-
-        return chatData;
+        let card;
+        if (type === CONSTANTS.TABLE_TYPE_LOOT) card = new LootChatCard(results, currenciesData, mode, roll);
+        else if (type === CONSTANTS.TABLE_TYPE_HARVEST) card = new HarvestChatCard(results, mode, roll, currenciesData);
+        else card = new BetterChatCard(results, mode, roll);
+        await card.findOrCreateItems();
+        const privateOnly = card.atLeastOneRollIsHidden && !card.itemsData.length;
+        const gmDetails = options.gmDetails || privateOnly;
+        const data = gmDetails ? await card.prepareCharCartGM(tableEntity, additionalRolls) : await card.prepareCharCart(tableEntity, additionalRolls);
+        const miss = !results.length && roll?.options?.[CONSTANTS.MODULE_ID]?.percentageMiss;
+        if (miss) data.flavor = game.i18n.format(`${CONSTANTS.MODULE_ID}.DrawNoMatch`, { name: foundry.utils.escapeHTML(tableEntity.name) });
+        const hiddenOutcome = !results.length && String(tableEntity.getFlag(CONSTANTS.MODULE_ID, CONSTANTS.FLAGS.HIDDEN_TABLE)) === "true";
+        BRTUtils.addRollModeToChatData(data, gmDetails || hiddenOutcome ? "gmroll" : mode);
+        return data;
     }
 
     /** Toggle the currency distribution controls on the chat card. */
@@ -436,83 +424,83 @@ export class BetterTables {
         // await BetterTables.updateChatMessage(message, html, {"force":true});
     }
 
-    /** Bind BRT actions to the rendered chat card. */
-    static async _addButtonsToMessage(message, html) {
-        const tableDrawNode = $(html).find(".table-draw");
-        const id = $(tableDrawNode).data("id");
-        const pack = $(tableDrawNode).data("pack");
-        if (!id && !pack) {
-            return;
+    /** Decorate an actual BRT message, including cards saved before the V14 action bar. */
+    static _addButtonsToMessage(message, html) {
+        const flags = message.flags?.[CONSTANTS.MODULE_ID];
+        const type = ["better", "loot", "harvest", "story"].find(key => flags?.[key]?.id);
+        if (!type || message.isContentVisible === false) return;
+        const data = flags[type];
+        const content = html.querySelector(".message-content");
+        if (!content) return;
+        const heading = html.querySelector(".flavor-text") ?? content;
+        if (!heading.querySelector(".brt-table-type")) {
+            const icon = html.ownerDocument.createElement("i");
+            setTableTypeIcon(icon, data.tableData, type);
+            heading.prepend(icon);
         }
-        if (game.settings.get(CONSTANTS.MODULE_ID, CONSTANTS.SHOW_REROLL_BUTTONS)) {
-            // reroll button
-            const rerollButton = $(
-                `<a class="better-rolltables-roll-table-reroll-button" title="${game.i18n.localize(
-                    `${CONSTANTS.MODULE_ID}.DrawReroll`,
-                )}">`,
-            ).append("<i class='fas fa-dice-d20'></i>");
-            rerollButton.click(async () => {
-                let rolltable;
-                if (pack && id) {
-                    const myPack = await RetrieveHelpers.getCompendiumCollectionAsync(pack, true, false);
-                    rolltable = await myPack?.getDocument(id);
-                } else {
-                    rolltable = RetrieveHelpers.getRollTableSync(id, true);
-                }
-                if (rolltable) {
-                    const chatData = await BetterTables.prepareCardData(rolltable);
-                    const cardContent = chatData.content;
-                    const cardFlags = chatData.flags;
-                    await BetterTables.updateChatMessage(message, cardContent, {
-                        flags: cardFlags,
-                    });
-                } else {
-                    Logger.warn(`No rollTable find with reference pack = '${pack}' and id = '${id}'`, true);
+        if (!game.user.isGM || content.querySelector(".brt-card-actions")) return;
+        const reroll = game.settings.get(CONSTANTS.MODULE_ID, CONSTANTS.SHOW_REROLL_BUTTONS);
+        const open = game.settings.get(CONSTANTS.MODULE_ID, CONSTANTS.SHOW_OPEN_BUTTONS);
+        if (!reroll && !open) return;
+        const actions = html.ownerDocument.createElement("div");
+        actions.className = "brt-card-actions";
+        const uuid = data.compendium ? `Compendium.${data.compendium}.RollTable.${data.id}` : `RollTable.${data.id}`;
+        function button(key, glyph, action) {
+            const control = html.ownerDocument.createElement("button");
+            control.type = "button";
+            control.className = key === "DrawReroll" ? "better-rolltables-roll-table-reroll-button" : "better-rolltables-roll-table-open-table";
+            const icon = html.ownerDocument.createElement("i");
+            icon.className = "fa-solid " + glyph;
+            icon.setAttribute("aria-hidden", "true");
+            control.append(icon, game.i18n.localize(CONSTANTS.MODULE_ID + "." + key));
+            control.addEventListener("click", async () => {
+                control.disabled = true;
+                try {
+                    const table = await foundry.utils.fromUuid(uuid, { strict: false });
+                    if (!table) return ui.notifications.warn(game.i18n.format(CONSTANTS.MODULE_ID + ".label.WarningRollTableNotFoundName", { name: uuid }));
+                    await action(table);
+                } catch (error) {
+                    Logger.error(error, true);
+                } finally {
+                    control.disabled = false;
                 }
             });
-            $(html).find(".message-delete").before(rerollButton);
+            actions.append(control);
         }
+        if (reroll) button("DrawReroll", "fa-dice-d20", table => BetterTables.rerollMessage(message, table, type));
+        if (open) button("OpenRolltable", "fa-table-list", table => table.sheet.render({ force: true }));
+        content.append(actions);
+    }
 
-        // if (
-        //     game.settings.get(CONSTANTS.MODULE_ID, CONSTANTS.SHOW_CURRENCY_SHARE_BUTTON) &&
-        //     foundry.utils.getProperty(message, `flags.${CONSTANTS.MODULE_ID}.${CONSTANTS.FLAGS.LOOT_CURRENCY}`) && // message.flags?.betterTables?.loot.currency &&
-        //     Object.keys(foundry.utils.getProperty(message, `flags.${CONSTANTS.MODULE_ID}.${CONSTANTS.FLAGS.LOOT_CURRENCY}`)).length >
-        //         0 // message.flags.betterTables.loot.currency)
-        // ) {
-        //     // Currency share button
-        //     const currencyShareButton = $(
-        //         `<a class="better-rolltables-roll-table-share-currencies" title="${game.i18n.localize(
-        //             `${CONSTANTS.MODULE_ID}.Buttons.Currency.Share`,
-        //         )}">`,
-        //     ).append("<i class='fas fa-coins'></i>");
-        //     currencyShareButton.click(async () => BetterTables._toggleCurrenciesShareSection(message, html));
-        //     $(html).find(".message-delete").before(currencyShareButton);
-        //     const shareButton = html[0].querySelector(`button.${CONSTANTS.MODULE_ID}-share-currencies-button`);
-        //     shareButton.addEventListener("click", async (event) => {
-        //         await BetterTables._shareCurrenciesToPlayers(message, html);
-        //     });
-        // }
-
-        if (game.settings.get(CONSTANTS.MODULE_ID, CONSTANTS.SHOW_OPEN_BUTTONS)) {
-            // Open link
-            let document;
-            if (pack && id) {
-                const myPack = await RetrieveHelpers.getCompendiumCollectionAsync(pack, true, false);
-                document = await myPack?.getDocument(id);
-            } else {
-                document = RetrieveHelpers.getRollTableSync(id, true);
+    /** Replace one card after confirmation using a single Roll+ draw and its evaluated dice. */
+    static async rerollMessage(message, table, type) {
+        if (!game.user.isGM || pendingRerolls.has(message)) return;
+        pendingRerolls.add(message);
+        try {
+            if (game.settings.get(CONSTANTS.MODULE_ID, CONSTANTS.SHOW_WARNING_BEFORE_REROLL)) {
+                const confirmed = await foundry.applications.api.DialogV2.confirm({
+                    window: { title: CONSTANTS.MODULE_ID + ".Settings.RerollWarning.Title" },
+                    content: game.i18n.localize(CONSTANTS.MODULE_ID + ".Settings.RerollWarning.Description"),
+                    modal: true, rejectClose: false,
+                });
+                if (!confirmed) return;
             }
-            if (document) {
-                const openLink = $(
-                    `<a class="better-rolltables-roll-table-open-table" title="${game.i18n.localize(
-                        `${CONSTANTS.MODULE_ID}.OpenRolltable`,
-                    )}">`,
-                ).append("<i class='fas fa-th-list'></i>");
-                if (id) openLink.data("id", id);
-                if (pack) openLink.data("pack", pack);
-                openLink.click(async () => document.sheet.render(true));
-                $(html).find(".message-delete").before(openLink);
+            const previous = message.flags[CONSTANTS.MODULE_ID][type];
+            const data = await BetterTables.prepareCardData(table, {
+                rollAsTableType: type, gmDetails: Boolean(previous.gmTitleLabel || previous.gmOnly),
+                rollMode: "publicroll",
+            });
+            if (!data) return;
+            const update = { content: data.content, flavor: data.flavor, rolls: data.rolls,
+                [`flags.${CONSTANTS.MODULE_ID}.${type}`]: foundry.data.operators.ForcedReplacement.create(data.flags[CONSTANTS.MODULE_ID][type]) };
+            if (data.whisper?.length) {
+                const recipients = message.whisper?.length ? data.whisper.filter(id => message.whisper.includes(id)) : data.whisper;
+                update.whisper = recipients.length ? recipients : [game.user.id];
             }
+            if (data.blind) update.blind = true;
+            await message.update(update);
+        } finally {
+            pendingRerolls.delete(message);
         }
     }
 
@@ -614,10 +602,8 @@ export class BetterTables {
      * @returns {Promise<void>}
      */
     static async handleChatMessageButtons(message, html) {
-        if (game.user.isGM) {
-            BetterTables._addButtonsToMessage(message, html);
-            BetterTables._addRollButtonsToEntityLink(html);
-        }
+        BetterTables._addButtonsToMessage(message, html);
+        if (game.user.isGM) await BetterTables._addRollButtonsToEntityLink(html);
     }
 
     /**

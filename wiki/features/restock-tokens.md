@@ -1,8 +1,8 @@
 # Restock scene tokens from a table
 
-Only Game Masters and Assistant Game Masters can use **Restock tokens**. A delivery rolls a table and adds the items and coins to the selected scene tokens.
+Only Game Masters and Assistant Game Masters can use **Restock tokens**. The table sheet shows this button when at least one selected token has an actor and you have Owner permission for that token. The button follows the current selection. Confirming a delivery rolls the table and adds the items and optional coins to the eligible tokens.
 
-1. Right-click a token and choose **Restock from token** (the open-box icon). The chooser keeps tables configured in Item Piles or the actor’s BRT table list alongside suggestions based on the token and actor names. Name suggestions show world tables first, then matches from readable compendiums. Other eligible tables are listed under the world or their pack name.
+1. Right-click a token and choose **Restock from token** (the open-box icon). The chooser keeps tables configured in Item Piles or the actor’s BRT table list alongside suggestions based on the token and actor names. Name suggestions show world tables first, then matches from readable compendiums. The search field accepts approximate names and Tagger tags. Each match includes its source. Other eligible tables are listed under the world or their pack name.
 2. Pick the table, review the token and the options, then confirm. **Add the rolled quantity** adds the draw to existing stock; **Top up to the rolled quantity** adds only the shortfall. For a draw of three potions, a token with two receives one in top-up mode.
 3. Clear **Unlink from actor before restocking** to deliver to the shared actor inventory. Leave it checked to detach the token first and keep its own rolled inventory.
 
